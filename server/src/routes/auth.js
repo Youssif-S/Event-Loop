@@ -1,0 +1,25 @@
+import { Router } from 'express';
+import { register, registerVendor, login, me, logout, listAdmins, createAdmin, deleteAdmin, listRoleRequests, denyRoleRequest, sendRoleVerification, verifyRole } from '../controllers/authController.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
+
+const router = Router();
+
+router.post('/register', register);
+router.post('/register/vendor', registerVendor);
+router.post('/login', login);
+router.post('/logout', requireAuth, logout);
+router.get('/me', requireAuth, me);
+// admin management
+router.get('/admins', requireAuth, requireAdmin, listAdmins);
+router.post('/admins', requireAuth, requireAdmin, createAdmin);
+router.delete('/admins/:id', requireAuth, requireAdmin, deleteAdmin);
+
+// role request management
+router.get('/role-requests', requireAuth, requireAdmin, listRoleRequests);
+router.post('/role-requests/:id/deny', requireAuth, requireAdmin, denyRoleRequest);
+router.post('/role-requests/:id/send', requireAuth, requireAdmin, sendRoleVerification);
+
+// public verification endpoint (can be GET)
+router.get('/verify-role', verifyRole);
+
+export default router;

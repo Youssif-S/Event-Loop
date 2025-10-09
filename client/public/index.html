@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Event-Loop — Auth Test Client</title>
+  <style>
+    :root{--brand:#0b5cff;--muted:#6b7280}
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#f6f8fb; color:#0f172a}
+    .container{max-width:980px;margin:28px auto;padding:24px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(15,23,42,.06)}
+    h1{margin:0 0 12px;font-size:20px}
+    .flex{display:flex;gap:12px}
+    .tabs{display:flex;background:#f1f5f9;border-radius:8px;padding:6px}
+    .tabs button{border:0;background:transparent;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--muted)}
+    .tabs button.active{background:linear-gradient(90deg,var(--brand),#4f7cff);color:#fff;box-shadow:0 6px 18px rgba(11,92,255,.12)}
+    form{margin-top:16px;padding:12px;border-radius:8px;border:1px solid #eef2ff;background:linear-gradient(180deg,#ffffff, #fbfdff)}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+    input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6edf8;margin-top:6px;font-size:14px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    button.primary{margin-top:12px;background:var(--brand);color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .small{font-size:13px;color:var(--muted)}
+    .note{background:#f8fafc;padding:10px;border-radius:8px;border:1px dashed #e6eef9;margin-top:12px}
+    pre{background:#0f172a;color:#fff;padding:12px;border-radius:8px;overflow:auto}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    .panel{padding:12px;border-radius:8px;background:#fff;border:1px solid #eef2ff}
+    .inline{display:flex;gap:8px;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Event-Loop — Auth Test Client</h1>
+    <p class="small">Backend base: <code>http://localhost:4000/api/auth</code>. Make sure your backend allows CORS from <code>http://localhost:5000</code> if running separately.</p>
+
+  <div id="alert" style="display:none;margin-bottom:12px;padding:10px;border-radius:8px"></div>
+  <div class="grid">
+      <div>
+        <div class="tabs" role="tablist">
+          <button id="tab-univ" class="active">University</button>
+          <button id="tab-vendor">Vendor</button>
+        </div>
+
+        <form id="form-univ">
+          <h3>University Registration</h3>
+          <div class="row">
+            <div>
+              <label>First name</label>
+              <input name="firstName" placeholder="Kenshi" required />
+            </div>
+            <div>
+              <label>Last name</label>
+              <input name="lastName" placeholder="Man" required />
+            </div>
+          </div>
+          <label>Email</label>
+          <input name="email" placeholder="user@guc.edu.eg" required />
+          <label>Password</label>
+          <input name="password" type="password" placeholder="••••••••" required />
+          <label>University ID</label>
+          <input name="uniId" placeholder="58-1019" required />
+          <label>Requested role (optional)</label>
+          <select name="role" id="reg-role">
+            <option value="student">Student (default)</option>
+            <option value="staff">Staff</option>
+            <option value="ta">TA</option>
+            <option value="professor">Professor</option>
+          </select>
+          <button class="primary" type="submit">Register (University)</button>
+        </form>
+
+        <form id="form-vendor" style="display:none">
+          <h3>Vendor Registration</h3>
+          <label>Email</label>
+          <input name="email" placeholder="vendor@guc.edu.eg" required />
+          <label>Password</label>
+          <input name="password" type="password" placeholder="••••••" required />
+          <label>Company name</label>
+          <input name="companyName" placeholder="Acme Corp" required />
+          <button class="primary" type="submit">Register (Vendor)</button>
+        </form>
+
+        <form id="form-login" style="margin-top:14px">
+          <h3>Login</h3>
+          <label>Email</label>
+          <input name="email" placeholder="user@guc.edu.eg" required />
+          <label>Password</label>
+          <input name="password" type="password" required />
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="primary" type="submit">Login</button>
+            <button id="btn-logout" type="button">Logout</button>
+            <button id="btn-clear" type="button">Clear token</button>
+          </div>
+        </form>
+
+        <div class="note">
+          <div class="small">Tip: After login the token will be saved to <code>localStorage</code> and automatically used for protected requests.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h4>Status</h4>
+          <div class="inline"><strong>Token:</strong></div>
+          <pre id="token">none</pre>
+
+          <h4 style="margin-top:10px">/me (protected)</h4>
+          <div style="display:flex;gap:8px;margin-bottom:8px">
+            <button id="btn-me" class="primary">Get /me</button>
+            <button id="btn-refresh" type="button">Refresh /me</button>
+          </div>
+          <pre id="me">---</pre>
+        </div>
+        
+        <div id="admin-panel" class="panel" style="margin-top:12px; display:none">
+          <h4>Admin Panel</h4>
+          <div style="margin-bottom:8px">
+            <button id="btn-refresh-admins" class="primary">Refresh admins</button>
+            <button id="btn-refresh-requests" class="primary" style="margin-left:8px">Refresh role requests</button>
+          </div>
+          <div id="admin-list">(no data)</div>
+          <hr />
+          <h5>Role Requests</h5>
+          <div id="role-requests">(none)</div>
+          <hr />
+          <h5>Create admin / event office</h5>
+          <div>
+            <label>Name (first last)</label>
+            <input id="new-name" placeholder="First Last" />
+            <label>Email</label>
+            <input id="new-email" placeholder="email@guc.edu.eg" />
+            <label>Password</label>
+            <input id="new-password" type="password" />
+            <label>Role</label>
+            <select id="new-role"><option value="admin">Admin</option><option value="event_office">Event Office</option></select>
+            <div style="margin-top:8px"><button id="btn-create-admin" class="primary">Create</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:4000/api/auth';
+
+    function el(id){return document.getElementById(id)}
+    function updateTokenDisplay(){const t=localStorage.getItem('token');el('token').textContent=t? t :'none';}
+    updateTokenDisplay();
+
+    function showAlert(type, text) {
+      const container = el('alert');
+      container.style.display = 'block';
+      container.style.border = type === 'error' ? '1px solid #fecaca' : '1px solid #bbf7d0';
+      container.style.background = type === 'error' ? '#fff1f2' : '#ecfdf5';
+      container.style.color = type === 'error' ? '#991b1b' : '#065f46';
+      container.textContent = text;
+      // auto-hide after 6s
+      clearTimeout(window._alertT);
+      window._alertT = setTimeout(()=>{ container.style.display='none'; }, 6000);
+    }
+
+    function clearAlert(){ const c = el('alert'); c.style.display='none'; }
+
+    // tabs
+    el('tab-univ').addEventListener('click',()=>{el('form-univ').style.display='block';el('form-vendor').style.display='none';el('tab-univ').classList.add('active');el('tab-vendor').classList.remove('active');});
+    el('tab-vendor').addEventListener('click',()=>{el('form-univ').style.display='none';el('form-vendor').style.display='block';el('tab-vendor').classList.add('active');el('tab-univ').classList.remove('active');});
+
+    async function postJson(url, body, token){
+      const headers={'Content-Type':'application/json'};
+      if(token) headers['Authorization']='Bearer '+token;
+      try {
+        const res = await fetch(url, {method:'POST', headers, body: JSON.stringify(body)});
+        const text = await res.text();
+        try { return {status:res.status, body: JSON.parse(text)} } catch(e) { return {status:res.status, body:text} }
+      } catch (err) {
+        return { status: 0, body: { message: err.message || 'Network error' } };
+      }
+    }
+
+    // register uni
+    el('form-univ').addEventListener('submit', async (ev)=>{
+      ev.preventDefault(); const f=ev.target;
+      const selectedRole = document.getElementById('reg-role').value;
+      const body={firstName:f.firstName.value.trim(), lastName:f.lastName.value.trim(), email:f.email.value.trim(), password:f.password.value, uniId:f.uniId.value.trim(), role: selectedRole};
+      const r = await postJson(API + '/register', body);
+      if(r.status===201){ showAlert('success','Registered successfully'); if(r.body?.token){localStorage.setItem('token', r.body.token); updateTokenDisplay(); await fetchMe(); await checkAndShowAdmin(); } else { if (selectedRole && selectedRole !== 'student') showAlert('success','Role request submitted and pending admin approval'); } } else { showAlert('error','Register error: '+(r.body?.message || JSON.stringify(r.body))); }
+    });
+
+    // register vendor
+    el('form-vendor').addEventListener('submit', async (ev)=>{
+      ev.preventDefault(); const f=ev.target;
+      const body={email:f.email.value.trim(), password:f.password.value, companyName:f.companyName.value.trim()};
+      const r = await postJson(API + '/register/vendor', body);
+      if(r.status===201){ showAlert('success','Vendor registered'); if(r.body?.token){localStorage.setItem('token', r.body.token); updateTokenDisplay(); await fetchMe(); await checkAndShowAdmin();} } else { showAlert('error','Register vendor error: '+(r.body?.message || JSON.stringify(r.body))); }
+    });
+
+    // login
+    el('form-login').addEventListener('submit', async (ev)=>{
+      ev.preventDefault(); const f=ev.target;
+      const body={email:f.email.value.trim(), password:f.password.value};
+      const r = await postJson(API + '/login', body);
+      if(r.status===200){ showAlert('success','Login successful'); if(r.body?.token){localStorage.setItem('token', r.body.token); updateTokenDisplay(); await fetchMe(); await checkAndShowAdmin();} } else { showAlert('error','Login failed: '+(r.body?.message || JSON.stringify(r.body))); }
+    });
+
+    // logout
+    el('btn-logout').addEventListener('click', async ()=>{
+      const token = localStorage.getItem('token'); if(!token){ showAlert('error','No token stored'); return; }
+      const r = await postJson(API + '/logout', {}, token);
+      if(r.status===200){ showAlert('success','Logged out'); localStorage.removeItem('token'); updateTokenDisplay(); el('me').textContent='---'; await checkAndShowAdmin(); } else { showAlert('error','Logout failed: '+(r.body?.message || JSON.stringify(r.body))); }
+    });
+
+  el('btn-clear').addEventListener('click', ()=>{ localStorage.removeItem('token'); updateTokenDisplay(); el('me').textContent='---'; checkAndShowAdmin(); });
+
+    async function fetchMe(){
+      const token = localStorage.getItem('token'); if(!token){ el('me').textContent='no token'; return; }
+      try {
+        const res = await fetch(API + '/me', { headers: { 'Authorization': 'Bearer ' + token } });
+        const text = await res.text();
+        try{ el('me').textContent = JSON.stringify(JSON.parse(text), null, 2); } catch(e){ el('me').textContent = text; }
+        if (!res.ok) {
+          // if server returned error message in body show it
+          try { const parsed = JSON.parse(text); showAlert('error', parsed.message || text); } catch(e) { showAlert('error', text); }
+        }
+      } catch (err) {
+        showAlert('error','Network error: '+ err.message);
+      }
+    }
+
+    el('btn-me').addEventListener('click', fetchMe);
+    el('btn-refresh').addEventListener('click', fetchMe);
+    
+    // Admin panel logic
+    async function renderAdmins(){
+      const token = localStorage.getItem('token'); if(!token){ el('admin-panel').style.display='none'; return; }
+      const res = await fetch(API + '/admins', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (res.status === 200) {
+        const data = await res.json();
+        const users = data.users || [];
+        const list = users.map(u => {
+          const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || '--';
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f1f5f9"><div><strong>${name}</strong><div class="small">${u.email} • ${u.role}</div></div><div><button data-id="${u.id}" class="btn-del">Delete</button></div></div>`;
+        }).join('') || '<div class="small">(no admin users)</div>';
+        el('admin-list').innerHTML = list;
+        // attach delete handlers
+        Array.from(document.getElementsByClassName('btn-del')).forEach(btn=>btn.addEventListener('click', async (ev)=>{
+          const id = btn.getAttribute('data-id');
+          if(!confirm('Delete this user?')) return;
+          const r = await fetch(API + '/admins/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+          if (r.status === 200) { showAlert('success','Deleted'); await renderAdmins(); } else { const t = await r.text(); showAlert('error','Delete failed: '+t); }
+        }));
+      } else {
+        // hide admin panel if not allowed
+        el('admin-panel').style.display='none';
+      }
+    }
+
+    el('btn-refresh-admins').addEventListener('click', renderAdmins);
+  el('btn-refresh-requests').addEventListener('click', renderRoleRequests);
+    el('btn-create-admin').addEventListener('click', async ()=>{
+      const token = localStorage.getItem('token'); if(!token){ showAlert('error','Not authenticated'); return; }
+      const name = el('new-name').value.trim(); const [firstName,lastName] = name.split(/\s+/,2);
+      const body = { email: el('new-email').value.trim(), password: el('new-password').value, role: el('new-role').value };
+      if (firstName) body.firstName = firstName;
+      if (lastName) body.lastName = lastName;
+      const r = await postJson(API + '/admins', body, token);
+      if (r.status === 201) { showAlert('success','Created'); el('new-name').value=''; el('new-email').value=''; el('new-password').value=''; await renderAdmins(); } else { showAlert('error','Create failed: '+(r.body?.message || JSON.stringify(r.body))); }
+    });
+
+    // Automatically show admin panel if logged in user is admin
+    async function checkAndShowAdmin(){
+      const token = localStorage.getItem('token'); if(!token){ el('admin-panel').style.display='none'; return; }
+      try{
+        const res = await fetch(API + '/me', { headers: { 'Authorization': 'Bearer ' + token } });
+  if (res.ok){ const data = await res.json(); const role = data.user?.role; if(role === 'admin'){ el('admin-panel').style.display='block'; await renderAdmins(); await renderRoleRequests(); } else { el('admin-panel').style.display='none'; } }
+      } catch(e){ el('admin-panel').style.display='none'; }
+    }
+
+    // render role requests for admins
+    async function renderRoleRequests(){
+      const token = localStorage.getItem('token');
+      if(!token){ el('role-requests').textContent='(not authenticated)'; return; }
+      try{
+        const res = await fetch(API + '/role-requests', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (res.status === 200){
+          const data = await res.json();
+          const requests = data.requests || [];
+          if (requests.length === 0) { el('role-requests').innerHTML = '<div class="small">(no requests)</div>'; return; }
+          const html = requests.map(r => {
+            const u = r.user || {};
+            const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || '--';
+            return `<div style="padding:8px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center"><div><strong>${name}</strong><div class="small">${u.email} • requested: <strong>${r.requestedRole}</strong></div><div class="small">status: ${r.status}</div></div><div style="display:flex;gap:8px">${r.status === 'pending' ? `<button data-id="${r.id}" class="btn-deny">Deny</button><button data-id="${r.id}" class="btn-send">Send Email</button>` : ''}</div></div>`;
+          }).join('');
+          el('role-requests').innerHTML = html;
+          // attach handlers
+          Array.from(document.getElementsByClassName('btn-deny')).forEach(btn=>btn.addEventListener('click', async ()=>{
+            const id = btn.getAttribute('data-id');
+            if(!confirm('Deny this role request?')) return;
+            const r = await postJson(API + '/role-requests/' + id + '/deny', {}, token);
+            if (r.status === 200) { showAlert('success','Denied'); await renderRoleRequests(); await renderAdmins(); } else { showAlert('error','Deny failed: '+(r.body?.message || JSON.stringify(r.body))); }
+          }));
+
+          Array.from(document.getElementsByClassName('btn-send')).forEach(btn=>btn.addEventListener('click', async ()=>{
+            const id = btn.getAttribute('data-id');
+            if(!confirm('Send verification email for this request?')) return;
+            const r = await postJson(API + '/role-requests/' + id + '/send', {}, token);
+            if (r.status === 200) { showAlert('success','Email sent'); await renderRoleRequests(); await renderAdmins(); } else { showAlert('error','Send failed: '+(r.body?.message || JSON.stringify(r.body))); }
+          }));
+
+        } else if (res.status === 403 || res.status === 401) {
+          el('role-requests').innerHTML = '<div class="small">(not authorized)</div>';
+        } else {
+          const txt = await res.text(); el('role-requests').innerHTML = '<div class="small">Error: '+txt+'</div>';
+        }
+      } catch (err){ el('role-requests').innerHTML = '<div class="small">Network error: '+ err.message +'</div>'; }
+    }
+
+    // run on load
+    checkAndShowAdmin();
+  </script>
+</body>
+</html>
