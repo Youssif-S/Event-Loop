@@ -1,11 +1,20 @@
 import express from 'express';
 import morgan from 'morgan';
+import cors from 'cors';
+import authRoutes from './routes/auth.js';
 
 const app = express();
 
 app.use(morgan('dev'));
 app.use(express.json());
+// Enable CORS for the test client running on port 5000
+app.use(cors({
+  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5000',
+  credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 
+app.use('/api/auth', authRoutes);
 
 // Not found
 app.use((req, res, next) => {
