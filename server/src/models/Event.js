@@ -1,0 +1,21 @@
+import mongoose from 'mongoose';
+
+const VendorSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  description: { type: String },
+  contact: { type: String }
+}, { _id: false });
+
+const EventSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  description: { type: String },
+  location: { type: String },
+  startAt: { type: Date, required: true },
+  endAt: { type: Date },
+  registrationDeadline: { type: Date },
+  type: { type: String, enum: ['lecture','workshop','bazaar','booth','other'], default: 'other' },
+  vendors: [VendorSchema],
+  createdAt: { type: Date, default: () => new Date() }
+});
+
+export const Event = mongoose.model('Event', EventSchema);
