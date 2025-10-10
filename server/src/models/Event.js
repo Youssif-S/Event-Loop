@@ -13,6 +13,12 @@ const EventSchema = new mongoose.Schema({
   startAt: { type: Date, required: true },
   endAt: { type: Date },
   registrationDeadline: { type: Date },
+  // Conference-specific fields
+  fullAgenda: { type: String },
+  website: { type: String },
+  requiredBudget: { type: Number },
+  fundingSource: { type: String, enum: ['external','GUC'] },
+  extraResources: { type: [String] },
   type: { type: String, enum: ['bazaar','trip','workshop','conference','booth','other'], default: 'other' },
   vendors: [VendorSchema],
   createdAt: { type: Date, default: () => new Date() }
