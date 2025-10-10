@@ -4,6 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Event-Loop — Auth Test Client</title>
+  <script type="text/javascript"
+        src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js">
+</script>
+<script src="scripts.js"></script>
   <style>
     :root{--brand:#0b5cff;--muted:#6b7280}
     body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#f6f8fb; color:#0f172a}
@@ -34,62 +38,71 @@
   <div id="alert" style="display:none;margin-bottom:12px;padding:10px;border-radius:8px"></div>
   <div class="grid">
       <div>
-        <div class="tabs" role="tablist">
-          <button id="tab-univ" class="active">University</button>
-          <button id="tab-vendor">Vendor</button>
+        <div class="tabs" role="tablist" style="margin-bottom: 16px;">
+          <button id="main-tab-register" class="active">Register</button>
+          <button id="main-tab-login">Login</button>
         </div>
 
-        <form id="form-univ">
-          <h3>University Registration</h3>
-          <div class="row">
-            <div>
-              <label>First name</label>
-              <input name="firstName" placeholder="Kenshi" required />
-            </div>
-            <div>
-              <label>Last name</label>
-              <input name="lastName" placeholder="Man" required />
-            </div>
+        <div id="view-register">
+          <div class="tabs" role="tablist">
+            <button id="tab-univ" class="active">University</button>
+            <button id="tab-vendor">Vendor</button>
           </div>
-          <label>Email</label>
-          <input name="email" placeholder="user@guc.edu.eg" required />
-          <label>Password</label>
-          <input name="password" type="password" placeholder="••••••••" required />
-          <label>University ID</label>
-          <input name="uniId" placeholder="58-1019" required />
-          <label>Requested role (optional)</label>
-          <select name="role" id="reg-role">
-            <option value="student">Student (default)</option>
-            <option value="staff">Staff</option>
-            <option value="ta">TA</option>
-            <option value="professor">Professor</option>
-          </select>
-          <button class="primary" type="submit">Register (University)</button>
-        </form>
 
-        <form id="form-vendor" style="display:none">
-          <h3>Vendor Registration</h3>
-          <label>Email</label>
-          <input name="email" placeholder="vendor@guc.edu.eg" required />
-          <label>Password</label>
-          <input name="password" type="password" placeholder="••••••" required />
-          <label>Company name</label>
-          <input name="companyName" placeholder="Acme Corp" required />
-          <button class="primary" type="submit">Register (Vendor)</button>
-        </form>
+          <form id="form-univ">
+            <h3>University Registration</h3>
+            <div class="row">
+              <div>
+                <label>First name</label>
+                <input name="firstName" placeholder="Kenshi" required />
+              </div>
+              <div>
+                <label>Last name</label>
+                <input name="lastName" placeholder="Man" required />
+              </div>
+            </div>
+            <label>Email</label>
+            <input name="email" placeholder="user@guc.edu.eg" required />
+            <label>Password</label>
+            <input name="password" type="password" placeholder="••••••••" required />
+            <label>University ID</label>
+            <input name="uniId" placeholder="58-1019" required />
+            <label>Requested role (optional)</label>
+            <select name="role" id="reg-role">
+              <option value="student">Student (default)</option>
+              <option value="staff">Staff</option>
+              <option value="ta">TA</option>
+              <option value="professor">Professor</option>
+            </select>
+            <button class="primary" type="submit">Register (University)</button>
+          </form>
 
-        <form id="form-login" style="margin-top:14px">
-          <h3>Login</h3>
-          <label>Email</label>
-          <input name="email" placeholder="user@guc.edu.eg" required />
-          <label>Password</label>
-          <input name="password" type="password" required />
-          <div style="display:flex;gap:8px;margin-top:12px">
-            <button class="primary" type="submit">Login</button>
-            <button id="btn-logout" type="button">Logout</button>
-            <button id="btn-clear" type="button">Clear token</button>
-          </div>
-        </form>
+          <form id="form-vendor" style="display:none">
+            <h3>Vendor Registration</h3>
+            <label>Email</label>
+            <input name="email" placeholder="vendor@guc.edu.eg" required />
+            <label>Password</label>
+            <input name="password" type="password" placeholder="••••••" required />
+            <label>Company name</label>
+            <input name="companyName" placeholder="Acme Corp" required />
+            <button class="primary" type="submit">Register (Vendor)</button>
+          </form>
+        </div>
+
+        <div id="view-login" style="display:none;">
+          <form id="form-login">
+            <h3>Login</h3>
+            <label>Email</label>
+            <input name="email" placeholder="user@guc.edu.eg" required />
+            <label>Password</label>
+            <input name="password" type="password" required />
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="primary" type="submit">Login</button>
+              <button id="btn-logout" type="button">Logout</button>
+              <button id="btn-clear" type="button">Clear token</button>
+            </div>
+          </form>
+        </div>
 
         <div class="note">
           <div class="small">Tip: After login the token will be saved to <code>localStorage</code> and automatically used for protected requests.</div>
@@ -114,7 +127,7 @@
           <h4>Admin Panel</h4>
           <div style="margin-bottom:8px">
             <button id="btn-refresh-admins" class="primary">Refresh admins</button>
-            <button id="btn-refresh-requests" class="primary" style="margin-left:8px">Refresh role requests</button>
+            <button id="btn-refresh-requests" class="primary" style="margin-left:8px">Refresh</button>
           </div>
           <div id="admin-list">(no data)</div>
           <hr />
@@ -145,13 +158,17 @@
     function updateTokenDisplay(){const t=localStorage.getItem('token');el('token').textContent=t? t :'none';}
     updateTokenDisplay();
 
-    function showAlert(type, text) {
+    function showAlert(type, text, rawHtml = false) {
       const container = el('alert');
       container.style.display = 'block';
       container.style.border = type === 'error' ? '1px solid #fecaca' : '1px solid #bbf7d0';
       container.style.background = type === 'error' ? '#fff1f2' : '#ecfdf5';
       container.style.color = type === 'error' ? '#991b1b' : '#065f46';
-      container.textContent = text;
+      if (rawHtml) {
+        container.innerHTML = text;
+      } else {
+        container.textContent = text;
+      }
       // auto-hide after 6s
       clearTimeout(window._alertT);
       window._alertT = setTimeout(()=>{ container.style.display='none'; }, 6000);
@@ -162,6 +179,16 @@
     // tabs
     el('tab-univ').addEventListener('click',()=>{el('form-univ').style.display='block';el('form-vendor').style.display='none';el('tab-univ').classList.add('active');el('tab-vendor').classList.remove('active');});
     el('tab-vendor').addEventListener('click',()=>{el('form-univ').style.display='none';el('form-vendor').style.display='block';el('tab-vendor').classList.add('active');el('tab-univ').classList.remove('active');});
+
+    // Main view tabs
+    function showView(viewName) {
+      el('view-register').style.display = viewName === 'register' ? 'block' : 'none';
+      el('view-login').style.display = viewName === 'login' ? 'block' : 'none';
+      el('main-tab-register').classList.toggle('active', viewName === 'register');
+      el('main-tab-login').classList.toggle('active', viewName === 'login');
+    }
+    el('main-tab-register').addEventListener('click', () => showView('register'));
+    el('main-tab-login').addEventListener('click', () => showView('login'));
 
     async function postJson(url, body, token){
       const headers={'Content-Type':'application/json'};
@@ -286,7 +313,29 @@
           const html = requests.map(r => {
             const u = r.user || {};
             const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || '--';
-            return `<div style="padding:8px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center"><div><strong>${name}</strong><div class="small">${u.email} • requested: <strong>${r.requestedRole}</strong></div><div class="small">status: ${r.status}</div></div><div style="display:flex;gap:8px">${r.status === 'pending' ? `<button data-id="${r.id}" class="btn-deny">Deny</button><button data-id="${r.id}" class="btn-send">Send Email</button>` : ''}</div></div>`;
+            
+            let actions = '';
+            if (r.status === 'pending') {
+              actions = `
+                <div style="display:flex;gap:8px;margin-top:4px">
+                  <select class="role-select" data-id="${r.id}" style="padding: 4px; border-radius: 4px;">
+                    <option value="staff" ${r.requestedRole === 'staff' ? 'selected' : ''}>Staff</option>
+                    <option value="ta" ${r.requestedRole === 'ta' ? 'selected' : ''}>TA</option>
+                    <option value="professor" ${r.requestedRole === 'professor' ? 'selected' : ''}>Professor</option>
+                  </select>
+                  <button data-id="${r.id}" class="btn-deny">Deny</button>
+                  <button data-id="${r.id}" class="btn-send">Send Email</button>
+                </div>`;
+            } else if (r.status === 'email_sent') {
+              actions = `<div style="display:flex;gap:8px;margin-top:4px"><button data-id="${r.id}" class="btn-resend">Resend Email</button><button data-id="${r.id}" class="btn-del-req">Delete</button></div>`;
+            } else {
+              actions = `<div style="display:flex;gap:8px;margin-top:4px"><button data-id="${r.id}" class="btn-del-req">Delete</button></div>`;
+            }
+
+            return `<div style="padding:8px;border-bottom:1px solid #f1f5f9;">
+              <div><strong>${name}</strong><div class="small">${u.email} • requested: <strong>${r.requestedRole}</strong></div><div class="small">status: ${r.status}</div></div>
+              ${actions}
+            </div>`;
           }).join('');
           el('role-requests').innerHTML = html;
           // attach handlers
@@ -294,14 +343,50 @@
             const id = btn.getAttribute('data-id');
             if(!confirm('Deny this role request?')) return;
             const r = await postJson(API + '/role-requests/' + id + '/deny', {}, token);
-            if (r.status === 200) { showAlert('success','Denied'); await renderRoleRequests(); await renderAdmins(); } else { showAlert('error','Deny failed: '+(r.body?.message || JSON.stringify(r.body))); }
+            if (r.status === 200) { showAlert('success','Denied'); await renderRoleRequests(); } else { showAlert('error','Deny failed: '+(r.body?.message || JSON.stringify(r.body))); }
           }));
 
           Array.from(document.getElementsByClassName('btn-send')).forEach(btn=>btn.addEventListener('click', async ()=>{
             const id = btn.getAttribute('data-id');
-            if(!confirm('Send verification email for this request?')) return;
-            const r = await postJson(API + '/role-requests/' + id + '/send', {}, token);
-            if (r.status === 200) { showAlert('success','Email sent'); await renderRoleRequests(); await renderAdmins(); } else { showAlert('error','Send failed: '+(r.body?.message || JSON.stringify(r.body))); }
+            const roleSelect = document.querySelector('.role-select[data-id="' + id + '"]');
+            const role = roleSelect.value;
+            if(!confirm(`Send verification email for this request with role '${role}'?`)) return;
+            const r = await postJson(API + '/role-requests/' + id + '/send', { role }, token);
+            if (r.status === 200) {
+              const result = await window.sendMail(r.body.recipient.name, r.body.recipient.email, r.body.verificationLink);
+              if (result.success) {
+                showAlert('success', 'Verification email sent successfully!');
+              } else {
+                showAlert('error', `Failed to send email: ${result.error}`);
+              }
+              await renderRoleRequests();
+            } else {
+              showAlert('error','Send failed: '+(r.body?.message || JSON.stringify(r.body)));
+            }
+          }));
+
+          Array.from(document.getElementsByClassName('btn-resend')).forEach(btn=>btn.addEventListener('click', async ()=>{
+            const id = btn.getAttribute('data-id');
+            if(!confirm('Resend verification email for this request?')) return;
+            const r = await postJson(API + '/role-requests/' + id + '/resend', {}, token);
+            if (r.status === 200) {
+              const result = await window.sendMail(r.body.recipient.name, r.body.recipient.email, r.body.verificationLink);
+              if (result.success) {
+                showAlert('success', 'Verification email resent successfully!');
+              } else {
+                showAlert('error', `Failed to resend email: ${result.error}`);
+              }
+              await renderRoleRequests();
+            } else {
+              showAlert('error','Resend failed: '+(r.body?.message || JSON.stringify(r.body)));
+            }
+          }));
+
+          Array.from(document.getElementsByClassName('btn-del-req')).forEach(btn=>btn.addEventListener('click', async ()=>{
+            const id = btn.getAttribute('data-id');
+            if(!confirm('Delete this role request permanently?')) return;
+            const r = await fetch(API + '/role-requests/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            if (r.status === 200) { showAlert('success','Deleted'); await renderRoleRequests(); } else { const t = await r.text(); showAlert('error','Delete failed: '+t); }
           }));
 
         } else if (res.status === 403 || res.status === 401) {
@@ -314,6 +399,15 @@
 
     // run on load
     checkAndShowAdmin();
+
+    // Handle view switching from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('view') === 'login') {
+      showView('login');
+      showAlert('success', 'Role verified successfully. You can now log in.');
+      // Clean the URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
   </script>
 </body>
 </html>
