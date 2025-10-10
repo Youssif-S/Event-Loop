@@ -53,8 +53,8 @@ export async function getEvent(req, res, next) {
   }
 }
 
-// POST /api/events (create a bazaar) - restricted to event_office / admin
-export async function createBazaar(req, res, next) {
+// POST /api/events - create an event (bazaar, conference, etc.) - restricted to event_office / admin
+export async function createEvent(req, res, next) {
   try {
     const schema = Joi.object({
       title: Joi.string().min(1).max(200).required(),
@@ -63,9 +63,17 @@ export async function createBazaar(req, res, next) {
       startAt: Joi.date().required(),
       endAt: Joi.date().optional(),
       registrationDeadline: Joi.date().optional(),
+      type: Joi.string().valid('bazaar','trip','workshop','conference','booth','other').default('other'),
+      // Bazaar-specific fields
       vendors: Joi.array().items(
         Joi.object({ name: Joi.string().required(), description: Joi.string().optional(), contact: Joi.string().optional() })
-      ).optional()
+      ).optional(),
+      // Conference-specific fields
+      fullAgenda: Joi.string().allow('').max(10000).optional(),
+      website: Joi.string().uri().optional(),
+      requiredBudget: Joi.number().min(0).optional(),
+      fundingSource: Joi.string().valid('external','GUC').optional(),
+      extraResources: Joi.array().items(Joi.string().max(200)).optional()
     });
 
     const { value, error } = schema.validate(req.body);
@@ -83,8 +91,15 @@ export async function createBazaar(req, res, next) {
       startAt: value.startAt,
       endAt: value.endAt,
       registrationDeadline: value.registrationDeadline,
-      type: 'bazaar',
-      vendors: value.vendors || []
+      type: value.type || 'other',
+      // Bazaar fields
+      vendors: value.vendors || [],
+      // Conference fields
+      fullAgenda: value.fullAgenda,
+      website: value.website,
+      requiredBudget: value.requiredBudget,
+      fundingSource: value.fundingSource,
+      extraResources: value.extraResources || []
     });
 
     res.status(201).json(event);
@@ -93,8 +108,8 @@ export async function createBazaar(req, res, next) {
   }
 }
 
-// PATCH /api/events/:id - update bazaar details (only if event hasn't started yet)
-export async function updateBazaar(req, res, next) {
+// PATCH /api/events/:id - update event details (only if event hasn't started yet)
+export async function updateEvent(req, res, next) {
   try {
     const { id } = req.params;
     const schema = Joi.object({
@@ -104,9 +119,17 @@ export async function updateBazaar(req, res, next) {
       startAt: Joi.date().optional(),
       endAt: Joi.date().optional(),
       registrationDeadline: Joi.date().optional(),
+      type: Joi.string().valid('bazaar','trip','workshop','conference','booth','other').optional(),
+      // Bazaar-specific fields
       vendors: Joi.array().items(
         Joi.object({ name: Joi.string().required(), description: Joi.string().optional(), contact: Joi.string().optional() })
-      ).optional()
+      ).optional(),
+      // Conference-specific fields
+      fullAgenda: Joi.string().allow('').max(10000).optional(),
+      website: Joi.string().uri().optional(),
+      requiredBudget: Joi.number().min(0).optional(),
+      fundingSource: Joi.string().valid('external','GUC').optional(),
+      extraResources: Joi.array().items(Joi.string().max(200)).optional()
     }).min(1);
 
     const { value, error } = schema.validate(req.body);
@@ -150,3 +173,4 @@ export async function updateBazaar(req, res, next) {
     next(err);
   }
 }
+
