@@ -3,10 +3,8 @@ import bcrypt from 'bcryptjs';
 import Joi from 'joi';
 import { User } from '../models/User.js';
 import { BlacklistedToken } from '../models/BlacklistedToken.js';
-import { Router } from 'express';
 import { RoleRequest } from '../models/RoleRequest.js';
 import crypto from 'crypto';
-import nodemailer from 'nodemailer';
 
 const registerSchema = Joi.object({
   firstName: Joi.string().min(1).max(60).required(),
@@ -100,6 +98,11 @@ export async function login(req, res, next) {
   value.email = value.email.toLowerCase();
     const user = await User.findOne({ email: value.email });
     if (!user) return res.status(401).json({ message: 'Invalid email or password' });
+
+    // Allow admin to bypass verification check
+    if (user.role !== 'admin' && !user.isVerified) {
+      return res.status(403).json({ message: 'Account not verified. Please check your email for a verification link.' });
+    }
 
     const passwordMatch = await bcrypt.compare(value.password, user.passwordHash);
     if (!passwordMatch) return res.status(401).json({ message: 'Invalid email or password' });
@@ -202,7 +205,8 @@ export async function createAdmin(req, res, next) {
       lastName: value.lastName,
       email: value.email,
       passwordHash,
-      role: value.role
+      role: value.role,
+      isVerified: true // Admins are auto-verified
     });
     res.status(201).json({ user: publicUser(user) });
   } catch (err) { next(err); }
@@ -238,36 +242,66 @@ export async function denyRoleRequest(req, res, next) {
   } catch (err) { next(err); }
 }
 
+const sendRoleVerificationSchema = Joi.object({
+  role: Joi.string().valid('staff', 'ta', 'professor').required()
+});
+
 export async function sendRoleVerification(req, res, next) {
   try {
+    const { value, error } = sendRoleVerificationSchema.validate(req.body);
+    if (error) return res.status(400).json({ message: error.message });
+
     const id = req.params.id;
     const reqDoc = await RoleRequest.findById(id).populate('userId');
     if (!reqDoc) return res.status(404).json({ message: 'Not found' });
     if (reqDoc.status !== 'pending') return res.status(400).json({ message: 'Invalid status' });
-    // generate token
+    
     const token = crypto.randomBytes(24).toString('hex');
     reqDoc.token = token;
     reqDoc.expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24); // 24h
     reqDoc.status = 'email_sent';
+    reqDoc.assignedRole = value.role;
     await reqDoc.save();
 
-    // send email (basic transporter using environment config)
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: process.env.SMTP_PORT,
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-    });
-    const verifyUrl = `${process.env.CLIENT_ORIGIN || 'http://localhost:5000'}/verify-role?token=${token}`;
-    const info = await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'no-reply@example.com',
-      to: reqDoc.userId.email,
-      subject: 'Role verification',
-      text: `Click to verify your role: ${verifyUrl}`,
-      html: `<p>Click to verify your role: <a href="${verifyUrl}">${verifyUrl}</a></p>`
-    });
+    const verificationLink = `${process.env.API_URL || 'http://localhost:4000/api/auth'}/verify-role?token=${token}`;
+    const user = reqDoc.userId;
 
-    res.json({ message: 'Email sent', info });
+    // Provide data for EmailJS on the frontend
+    res.json({
+      message: 'Token generated',
+      verificationLink,
+      recipient: {
+        name: `${user.firstName} ${user.lastName}`,
+        email: user.email
+      }
+    });
+  } catch (err) { next(err); }
+}
+
+export async function resendRoleVerification(req, res, next) {
+  try {
+    const id = req.params.id;
+    const reqDoc = await RoleRequest.findById(id).populate('userId');
+    if (!reqDoc) return res.status(404).json({ message: 'Not found' });
+    if (reqDoc.status !== 'email_sent') return res.status(400).json({ message: 'Can only resend for requests with status "email_sent"' });
+
+    const token = crypto.randomBytes(24).toString('hex');
+    reqDoc.token = token;
+    reqDoc.expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24); // 24h
+    await reqDoc.save();
+
+    const verificationLink = `${process.env.API_URL || 'http://localhost:4000/api/auth'}/verify-role?token=${token}`;
+    const user = reqDoc.userId;
+
+    // Provide data for EmailJS on the frontend
+    res.json({
+      message: 'Token generated',
+      verificationLink,
+      recipient: {
+        name: `${user.firstName} ${user.lastName}`,
+        email: user.email
+      }
+    });
   } catch (err) { next(err); }
 }
 
@@ -279,12 +313,30 @@ export async function verifyRole(req, res, next) {
     const reqDoc = await RoleRequest.findOne({ token }).populate('userId');
     if (!reqDoc) return res.status(404).json({ message: 'Invalid token' });
     if (reqDoc.expiresAt && reqDoc.expiresAt < new Date()) return res.status(400).json({ message: 'Token expired' });
-    // assign role
+    
+    // Update user role and set as verified
     const user = await User.findById(reqDoc.userId._id);
-    user.role = reqDoc.requestedRole;
+    user.role = reqDoc.assignedRole || reqDoc.requestedRole;
+    user.isVerified = true; // Mark user as verified
     await user.save();
+
     reqDoc.status = 'completed';
+    reqDoc.token = undefined; // Clear token after use
+    reqDoc.expiresAt = undefined;
     await reqDoc.save();
-    res.json({ message: 'Role verified' });
+    // Redirect to the login page on the client
+    res.redirect(`${process.env.CLIENT_ORIGIN || 'http://localhost:5000'}?view=login`);
+  } catch (err) { next(err); }
+}
+
+export async function deleteRoleRequest(req, res, next) {
+  try {
+    const id = req.params.id;
+    const reqDoc = await RoleRequest.findById(id);
+    if (!reqDoc) return res.status(404).json({ message: 'Not found' });
+    // allow deleting only non-pending requests to avoid accidents
+    if (reqDoc.status === 'pending') return res.status(400).json({ message: 'Cannot delete a pending request. Deny it first.' });
+    await reqDoc.deleteOne();
+    res.json({ message: 'Deleted' });
   } catch (err) { next(err); }
 }

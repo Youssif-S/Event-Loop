@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
 
 const userSchema = new mongoose.Schema(
   {
@@ -32,7 +31,9 @@ const userSchema = new mongoose.Schema(
       trim: true,
       required: function () { return this.role === 'vendor'; }
     },
-  role: { type: String, enum: ['student', 'admin', 'vendor', 'staff', 'ta', 'professor', 'event_office'], default: 'student' }
+  role: { type: String, enum: ['student', 'admin', 'vendor', 'staff', 'ta', 'professor', 'event_office'], default: 'student' },
+  isVerified: { type: Boolean, default: false },
+  createdAt: { type: Date, default: () => new Date() }
   },
   { timestamps: true }
 );
