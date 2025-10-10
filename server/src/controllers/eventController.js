@@ -92,3 +92,61 @@ export async function createBazaar(req, res, next) {
     next(err);
   }
 }
+
+// PATCH /api/events/:id - update bazaar details (only if event hasn't started yet)
+export async function updateBazaar(req, res, next) {
+  try {
+    const { id } = req.params;
+    const schema = Joi.object({
+      title: Joi.string().min(1).max(200).optional(),
+      description: Joi.string().allow('').max(2000).optional(),
+      location: Joi.string().allow('').max(200).optional(),
+      startAt: Joi.date().optional(),
+      endAt: Joi.date().optional(),
+      registrationDeadline: Joi.date().optional(),
+      vendors: Joi.array().items(
+        Joi.object({ name: Joi.string().required(), description: Joi.string().optional(), contact: Joi.string().optional() })
+      ).optional()
+    }).min(1);
+
+    const { value, error } = schema.validate(req.body);
+    if (error) return res.status(400).json({ message: error.message });
+
+    const event = await Event.findById(id);
+    if (!event) return res.status(404).json({ message: 'Event not found' });
+    if (event.startAt && new Date(event.startAt) <= new Date()) {
+      return res.status(400).json({ message: 'Cannot edit an event that already started or is in progress' });
+    }
+
+    // date guards when updating:
+    // - if new startAt provided and there is an existing endAt (or new endAt), ensure new startAt <= effective endAt
+    // - if new endAt provided and there is an existing startAt (or new startAt), ensure effective endAt >= startAt
+    const existingStart = event.startAt ? new Date(event.startAt) : null;
+    const existingEnd = event.endAt ? new Date(event.endAt) : null;
+
+    const newStart = value.startAt ? new Date(value.startAt) : null;
+    const newEnd = value.endAt ? new Date(value.endAt) : null;
+
+    // if start is being updated
+    if (newStart) {
+      const compareEnd = newEnd || existingEnd;
+      if (compareEnd && newStart > compareEnd) {
+        return res.status(400).json({ message: 'startAt cannot be after endAt' });
+      }
+    }
+
+    // if end is being updated
+    if (newEnd) {
+      const compareStart = newStart || existingStart;
+      if (compareStart && newEnd < compareStart) {
+        return res.status(400).json({ message: 'endAt cannot be before startAt' });
+      }
+    }
+
+    Object.assign(event, value);
+    await event.save();
+    res.json(event);
+  } catch (err) {
+    next(err);
+  }
+}
