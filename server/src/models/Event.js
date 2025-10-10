@@ -13,7 +13,7 @@ const EventSchema = new mongoose.Schema({
   startAt: { type: Date, required: true },
   endAt: { type: Date },
   registrationDeadline: { type: Date },
-  type: { type: String, enum: ['lecture','workshop','bazaar','booth','other'], default: 'other' },
+  type: { type: String, enum: ['bazaar','trip','workshop','conference','booth','other'], default: 'other' },
   vendors: [VendorSchema],
   createdAt: { type: Date, default: () => new Date() }
 });
