@@ -1,17 +1,73 @@
-Client test UI for Event-Loop
+# Event Loop - Client
 
-Quick start
-1. Open a terminal and change to the client folder:
-   cd client
-2. Install dependencies and start the static server:
-   npm install
-   npm start
-3. Open http://localhost:5000 in your browser.
+React frontend for the GUC Event Management System.
 
-Notes
-- The client calls the backend API at http://localhost:4000/api/auth. Make sure your backend server is running and allows CORS from http://localhost:5000. Example in Express backend:
+## Setup
 
-  import cors from 'cors';
-  app.use(cors({ origin: 'http://localhost:5000', credentials: true }));
+1. Install dependencies:
 
-- This client stores the JWT in localStorage and sends it in the Authorization header for protected requests. For production consider using HttpOnly cookies and CSRF protection.
+```bash
+npm install
+```
+
+2. Start the development server:
+
+```bash
+npm run dev
+```
+
+The app will run on `http://localhost:5000` and proxy API requests to `http://localhost:4000`.
+
+## Available Scripts
+
+- `npm run dev` - Start development server with hot reload
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+
+## Tech Stack
+
+- **React 18** - UI library
+- **Vite** - Build tool and dev server
+- **React Router** - Client-side routing
+- **Axios** - HTTP client for API calls
+
+## Project Structure
+
+```
+client/
+├── src/
+│   ├── main.jsx       # Entry point
+│   ├── App.jsx        # Root component
+│   ├── App.css        # App styles
+│   └── index.css      # Global styles
+├── public/            # Static assets
+├── index.html         # HTML template
+└── vite.config.js     # Vite configuration
+```
+
+## API Integration
+
+The Vite dev server is configured to proxy `/api` requests to the backend server at `http://localhost:4000`.
+
+Example:
+
+```javascript
+import axios from "axios";
+
+// This will proxy to http://localhost:4000/api/events
+const response = await axios.get("/api/events");
+```
+
+## Backend CORS Setup
+
+Your backend is already configured to allow CORS from `http://localhost:5000`:
+
+```javascript
+app.use(
+  cors({
+    origin: process.env.CLIENT_ORIGIN || "http://localhost:5000",
+    credentials: true,
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+```
