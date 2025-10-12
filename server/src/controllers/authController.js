@@ -41,6 +41,10 @@ export async function register(req, res, next) {
     if (existing) return res.status(409).json({ message: 'Email already used' });
 
     const passwordHash = await bcrypt.hash(value.password, 10);
+    
+    // Auto-verify students, others remain unverified
+    const isStudent = !value.role || value.role === 'student';
+
     // always create as student initially
     const user = await User.create({
       firstName: value.firstName,
@@ -48,12 +52,15 @@ export async function register(req, res, next) {
       email: value.email,
       uniId: value.uniId,
       role: 'student',
-      passwordHash
+      passwordHash,
+      isVerified: isStudent // Auto-verify students
     });
+    
     // if user requested another role, create a role request for admins to review
     if (value.role && value.role !== 'student') {
       await RoleRequest.create({ userId: user._id, requestedRole: value.role, status: 'pending' });
     }
+    
     const token = signToken(user);
     res.status(201).json({ token, user: publicUser(user) });
   } catch (err) { next(err); }
@@ -94,13 +101,14 @@ export async function login(req, res, next) {
   try {
     const { value, error } = loginSchema.validate(req.body);
     if (error) return res.status(400).json({ message: error.message });
-  // normalize email to lowercase for consistent lookup
-  value.email = value.email.toLowerCase();
+    
+    value.email = value.email.toLowerCase();
     const user = await User.findOne({ email: value.email });
     if (!user) return res.status(401).json({ message: 'Invalid email or password' });
 
-    // Allow admin to bypass verification check
-    if (user.role !== 'admin' && !user.isVerified) {
+    // Allow admin AND students to bypass verification check
+    // Only require verification for Staff/TA/Professor
+    if (!user.isVerified && !['admin', 'student'].includes(user.role)) {
       return res.status(403).json({ message: 'Account not verified. Please check your email for a verification link.' });
     }
 
