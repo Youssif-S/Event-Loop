@@ -1,6 +1,18 @@
 {
-  "dependencies": {
-    "express": "^5.1.0",
-    "mongodb": "^6.20.0"
+    "name": "event-loop-vite",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+      "dev": "concurrently \"npm run server:dev\" \"npm run client:dev\"",
+      "server:dev": "cd server && npm run dev",
+      "client:dev": "cd client && npm run dev",
+      "server:start": "cd server && npm start",
+      "client:build": "cd client && npm run build",
+      "client:preview": "cd client && npm run preview",
+      "install:all": "npm install && cd server && npm install && cd client && npm install"
+    },
+    "devDependencies": {
+      "concurrently": "^8.2.2"
+    }
   }
-}
