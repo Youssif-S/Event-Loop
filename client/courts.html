@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Court Reservations</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .court-card {
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        .court-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .reservation-item {
+            background-color: #f8f9fa;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            border-left: 4px solid #0d6efd;
+        }
+        .btn-reserve {
+            background-color: #28a745;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">Sports Complex</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="courts.html">Courts</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="loginBtn">Login</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <h1 class="text-center mb-5">Available Courts</h1>
+        
+        <div class="row" id="courtsList">
+            <!-- Courts will be displayed here -->
+            <div class="col-12 text-center">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reservation Modal -->
+    <div class="modal fade" id="reservationModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reserve Court</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="reservationForm">
+                        <input type="hidden" id="courtId">
+                        <div class="mb-3">
+                            <label for="courtName" class="form-label">Court</label>
+                            <input type="text" class="form-control" id="courtName" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reservationDate" class="form-label">Date</label>
+                            <input type="date" class="form-control" id="reservationDate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="startTime" class="form-label">Start Time</label>
+                            <input type="time" class="form-control" id="startTime" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="endTime" class="form-label">End Time</label>
+                            <input type="time" class="form-control" id="endTime" required>
+                        </div>
+                        <div class="alert alert-danger d-none" id="reservationError"></div>
+                        <button type="submit" class="btn btn-reserve w-100">Make Reservation</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        const API_URL = 'http://localhost:4000/api';
+        let reservationModal;
+        let token = localStorage.getItem('token');
+
+        // Check if user is logged in and update UI
+        function updateAuthStatus() {
+            const loginBtn = document.getElementById('loginBtn');
+            if (token) {
+                loginBtn.textContent = 'Logout';
+                loginBtn.addEventListener('click', logout);
+            } else {
+                loginBtn.textContent = 'Login';
+                loginBtn.addEventListener('click', () => window.location.href = 'login.html');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        // Fetch all courts
+        async function fetchCourts() {
+            try {
+                const response = await fetch(`${API_URL}/courts`);
+                const courts = await response.json();
+                displayCourts(courts);
+            } catch (error) {
+                console.error('Error fetching courts:', error);
+                document.getElementById('courtsList').innerHTML = 
+                    `<div class="col-12 text-center">
+                        <p class="text-danger">Failed to load courts. Please try again later.</p>
+                    </div>`;
+            }
+        }
+
+        // Display courts on the page
+        function displayCourts(courts) {
+            const courtsListElement = document.getElementById('courtsList');
+            
+            if (!courts.length) {
+                courtsListElement.innerHTML = `
+                    <div class="col-12 text-center">
+                        <p>No courts are currently available.</p>
+                    </div>`;
+                return;
+            }
+
+            courtsListElement.innerHTML = courts.map(court => `
+                <div class="col-md-4 mb-4">
+                    <div class="card court-card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">${court.name}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">${court.type}</h6>
+                            <p class="card-text">Location: ${court.location}</p>
+                            <button class="btn btn-outline-primary view-reservations-btn mb-2" 
+                                data-court-id="${court._id}">
+                                View Reservations
+                            </button>
+                            <div class="reservations-container d-none" id="reservations-${court._id}">
+                                <hr>
+                                <h6>Current Reservations</h6>
+                                <div class="reservations-list">
+                                    ${displayReservations(court.reservations)}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-reserve w-100 reserve-btn" data-court-id="${court._id}" 
+                                data-court-name="${court.name}">
+                                Reserve
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add event listeners for reservation buttons
+            document.querySelectorAll('.reserve-btn').forEach(button => {
+                button.addEventListener('click', openReservationModal);
+            });
+
+            // Add event listeners for view reservations buttons
+            document.querySelectorAll('.view-reservations-btn').forEach(button => {
+                button.addEventListener('click', toggleReservations);
+            });
+        }
+
+        // Format date and time for display
+        function formatDateTime(dateString) {
+            const date = new Date(dateString);
+            return `${date.toLocaleDateString()} at ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+        }
+
+        // Display reservations for a court
+        function displayReservations(reservations) {
+            if (!reservations || reservations.length === 0) {
+                return '<p>No current reservations.</p>';
+            }
+
+            return reservations.map(reservation => `
+                <div class="reservation-item">
+                    <div><strong>From:</strong> ${formatDateTime(reservation.startAt)}</div>
+                    <div><strong>To:</strong> ${formatDateTime(reservation.endAt)}</div>
+                </div>
+            `).join('');
+        }
+
+        // Toggle showing reservations
+        function toggleReservations() {
+            const courtId = this.dataset.courtId;
+            const reservationsContainer = document.getElementById(`reservations-${courtId}`);
+            reservationsContainer.classList.toggle('d-none');
+            
+            if (!reservationsContainer.classList.contains('d-none')) {
+                this.textContent = 'Hide Reservations';
+            } else {
+                this.textContent = 'View Reservations';
+            }
+        }
+
+        // Open reservation modal
+        function openReservationModal() {
+            if (!token) {
+                alert('Please log in to make a reservation.');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const courtId = this.dataset.courtId;
+            const courtName = this.dataset.courtName;
+            
+            document.getElementById('courtId').value = courtId;
+            document.getElementById('courtName').value = courtName;
+            
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('reservationDate').min = today;
+            
+            reservationModal.show();
+        }
+
+        // Submit reservation form
+        async function submitReservation(event) {
+            event.preventDefault();
+            
+            const errorElement = document.getElementById('reservationError');
+            errorElement.classList.add('d-none');
+            
+            const courtId = document.getElementById('courtId').value;
+            const date = document.getElementById('reservationDate').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            
+            // Validate time inputs
+            if (startTime >= endTime) {
+                errorElement.textContent = 'End time must be after start time.';
+                errorElement.classList.remove('d-none');
+                return;
+            }
+            
+            // Create datetime objects
+            const startAt = new Date(`${date}T${startTime}`);
+            const endAt = new Date(`${date}T${endTime}`);
+            
+            try {
+                const response = await fetch(`${API_URL}/courts/${courtId}/reserve`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ startAt, endAt })
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.message || 'Failed to create reservation');
+                }
+                
+                // Success
+                reservationModal.hide();
+                alert('Reservation created successfully!');
+                
+                // Refresh the court list to show updated reservations
+                fetchCourts();
+                
+            } catch (error) {
+                errorElement.textContent = error.message;
+                errorElement.classList.remove('d-none');
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            reservationModal = new bootstrap.Modal(document.getElementById('reservationModal'));
+            document.getElementById('reservationForm').addEventListener('submit', submitReservation);
+            updateAuthStatus();
+            fetchCourts();
+        });
+    </script>
+</body>
+</html>

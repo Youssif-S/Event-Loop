@@ -208,7 +208,20 @@
       const selectedRole = document.getElementById('reg-role').value;
       const body={firstName:f.firstName.value.trim(), lastName:f.lastName.value.trim(), email:f.email.value.trim(), password:f.password.value, uniId:f.uniId.value.trim(), role: selectedRole};
       const r = await postJson(API + '/register', body);
-      if(r.status===201){ showAlert('success','Registered successfully'); if(r.body?.token){localStorage.setItem('token', r.body.token); updateTokenDisplay(); await fetchMe(); await checkAndShowAdmin(); } else { if (selectedRole && selectedRole !== 'student') showAlert('success','Role request submitted and pending admin approval'); } } else { showAlert('error','Register error: '+(r.body?.message || JSON.stringify(r.body))); }
+      if(r.status===201){
+        showAlert('success','Registered successfully');
+        if(r.body?.token){
+          localStorage.setItem('token', r.body.token);
+          updateTokenDisplay();
+          const meData = await fetchMe();
+          await checkAndShowAdmin();
+          if (meData?.user?.role === 'student') {
+            window.location.href = 'courts.html';
+          }
+        } else {
+          if (selectedRole && selectedRole !== 'student') showAlert('success','Role request submitted and pending admin approval');
+        }
+      } else { showAlert('error','Register error: '+(r.body?.message || JSON.stringify(r.body))); }
     });
 
     // register vendor
@@ -224,7 +237,18 @@
       ev.preventDefault(); const f=ev.target;
       const body={email:f.email.value.trim(), password:f.password.value};
       const r = await postJson(API + '/login', body);
-      if(r.status===200){ showAlert('success','Login successful'); if(r.body?.token){localStorage.setItem('token', r.body.token); updateTokenDisplay(); await fetchMe(); await checkAndShowAdmin();} } else { showAlert('error','Login failed: '+(r.body?.message || JSON.stringify(r.body))); }
+      if(r.status===200){
+        showAlert('success','Login successful');
+        if(r.body?.token){
+          localStorage.setItem('token', r.body.token);
+          updateTokenDisplay();
+          const meData = await fetchMe();
+          await checkAndShowAdmin();
+          if (meData?.user?.role === 'student') {
+            window.location.href = 'courts.html';
+          }
+        }
+      } else { showAlert('error','Login failed: '+(r.body?.message || JSON.stringify(r.body))); }
     });
 
     // logout
@@ -237,17 +261,25 @@
   el('btn-clear').addEventListener('click', ()=>{ localStorage.removeItem('token'); updateTokenDisplay(); el('me').textContent='---'; checkAndShowAdmin(); });
 
     async function fetchMe(){
-      const token = localStorage.getItem('token'); if(!token){ el('me').textContent='no token'; return; }
+      const token = localStorage.getItem('token'); if(!token){ el('me').textContent='no token'; return null; }
       try {
         const res = await fetch(API + '/me', { headers: { 'Authorization': 'Bearer ' + token } });
         const text = await res.text();
-        try{ el('me').textContent = JSON.stringify(JSON.parse(text), null, 2); } catch(e){ el('me').textContent = text; }
-        if (!res.ok) {
-          // if server returned error message in body show it
-          try { const parsed = JSON.parse(text); showAlert('error', parsed.message || text); } catch(e) { showAlert('error', text); }
+        let data = null;
+        try{
+          data = JSON.parse(text);
+          el('me').textContent = JSON.stringify(data, null, 2);
+        } catch(e){
+          el('me').textContent = text;
         }
+        if (!res.ok) {
+          try { const parsed = JSON.parse(text); showAlert('error', parsed.message || text); } catch(e) { showAlert('error', text); }
+          return null;
+        }
+        return data;
       } catch (err) {
         showAlert('error','Network error: '+ err.message);
+        return null;
       }
     }
 
