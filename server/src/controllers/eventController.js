@@ -73,7 +73,10 @@ export async function createEvent(req, res, next) {
       website: Joi.string().uri().optional(),
       requiredBudget: Joi.number().min(0).optional(),
       fundingSource: Joi.string().valid('external','GUC').optional(),
-      extraResources: Joi.array().items(Joi.string().max(200)).optional()
+      extraResources: Joi.array().items(Joi.string().max(200)).optional(),
+      // Registration fields
+      capacity: Joi.number().min(0).optional(),
+      registrationEnabled: Joi.boolean().optional()
     });
 
     const { value, error } = schema.validate(req.body);
@@ -101,7 +104,10 @@ export async function createEvent(req, res, next) {
       fundingSource: value.fundingSource,
       extraResources: value.extraResources || [],
       // Attendees (empty by default)
-      attendees: []
+      attendees: [],
+      // Registration fields
+      capacity: value.capacity,
+      registrationEnabled: value.registrationEnabled !== undefined ? value.registrationEnabled : true
     });
 
     res.status(201).json(event);
@@ -131,7 +137,10 @@ export async function updateEvent(req, res, next) {
       website: Joi.string().uri().optional(),
       requiredBudget: Joi.number().min(0).optional(),
       fundingSource: Joi.string().valid('external','GUC').optional(),
-      extraResources: Joi.array().items(Joi.string().max(200)).optional()
+      extraResources: Joi.array().items(Joi.string().max(200)).optional(),
+      // Registration fields
+      capacity: Joi.number().min(0).optional(),
+      registrationEnabled: Joi.boolean().optional()
     }).min(1);
 
     const { value, error } = schema.validate(req.body);
