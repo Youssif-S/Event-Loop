@@ -42,6 +42,9 @@ export default function StudentDashboard({ user, onLogout, showAlert }) {
               <Link to="/courts">
                 <button className="primary">View & Reserve Courts</button>
               </Link>
+              <Link to="/gym-schedule">
+                <button>Gym Schedule</button>
+              </Link>
             </div>
           </div>
         </div>

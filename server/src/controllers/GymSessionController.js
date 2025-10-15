@@ -1,0 +1,141 @@
+import { GymSession } from '../models/GymSession.js';
+import Joi from 'joi';
+
+// --- Helper Functions ---
+
+function buildDateFilter(month, year) {
+  const now = new Date();
+  const y = Number.isFinite(+year) ? +year : now.getFullYear();
+  if (month != null) {
+    const mIdx = Math.max(1, Math.min(12, parseInt(month, 10) || 1)) - 1;
+    const start = new Date(y, mIdx, 1);
+    const end = new Date(y, mIdx + 1, 1);
+    return { date: { $gte: start, $lt: end } };
+  }
+  if (year != null) {
+    const start = new Date(y, 0, 1);
+    const end = new Date(y + 1, 0, 1);
+    return { date: { $gte: start, $lt: end } };
+  }
+  return {};
+}
+
+function calculateEndTime(startTime, durationMinutes) {
+  const [hours, minutes] = startTime.split(':').map(Number);
+  const totalMinutes = hours * 60 + minutes + durationMinutes;
+  const endHours = Math.floor(totalMinutes / 60) % 24;
+  const endMinutes = totalMinutes % 60;
+  return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`;
+}
+
+function normalizeDateToMidnight(date) {
+  const normalized = new Date(date);
+  normalized.setHours(0, 0, 0, 0);
+  return normalized;
+}
+
+// --- Implemented Controller Functions ---
+
+export async function seedDatabase(req, res, next) {
+  try {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth(); // 0-indexed
+
+    await GymSession.deleteMany({
+      date: {
+        $gte: new Date(year, month, 1),
+        $lt: new Date(year, month + 1, 1),
+      },
+    });
+
+    const sessionsToCreate = [
+      { name: 'Yoga', type: 'Mind-Body', date: new Date(year, month, 3), startTime: '09:00', durationMinutes: 60, maxParticipants: 20 },
+      { name: 'Pilates', type: 'Flexibility', date: new Date(year, month, 5), startTime: '11:00', durationMinutes: 50, maxParticipants: 15 },
+      { name: 'Aerobics', type: 'Cardio', date: new Date(year, month, 7), startTime: '17:00', durationMinutes: 45, maxParticipants: 25 },
+      { name: 'Zumba', type: 'Dance', date: new Date(year, month, 10), startTime: '18:00', durationMinutes: 60, maxParticipants: 30 },
+      { name: 'Cross Circuit', type: 'HIIT', date: new Date(year, month, 12), startTime: '08:00', durationMinutes: 45, maxParticipants: 15 },
+      { name: 'Kick-boxing', type: 'Combat', date: new Date(year, month, 14), startTime: '19:00', durationMinutes: 60, maxParticipants: 18 },
+      { name: 'Yoga', type: 'Mind-Body', date: new Date(year, month, 17), startTime: '09:00', durationMinutes: 60, maxParticipants: 20 },
+      { name: 'Zumba', type: 'Dance', date: new Date(year, month, 21), startTime: '18:00', durationMinutes: 60, maxParticipants: 30 },
+    ].map(s => ({ ...s, endTime: calculateEndTime(s.startTime, s.durationMinutes) }));
+
+    const inserted = await GymSession.insertMany(sessionsToCreate);
+    res.status(201).json({ message: `Seeded ${inserted.length} sessions for the current month.` });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAllSessions(req, res, next) {
+  try {
+    const { month, year } = req.query;
+    const filter = buildDateFilter(month, year);
+    const sessions = await GymSession.find(filter).sort({ date: 1, startTime: 1 }).lean();
+    res.json(sessions);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createSession(req, res, next) {
+  try {
+    const schema = Joi.object({
+      name: Joi.string().required(),
+      type: Joi.string().required(),
+      date: Joi.date().required(),
+      startTime: Joi.string().pattern(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/).required(),
+      durationMinutes: Joi.number().integer().min(15).required(),
+      maxParticipants: Joi.number().integer().min(1).required(),
+    });
+
+    const { error, value } = schema.validate(req.body);
+    if (error) return res.status(400).json({ message: error.message });
+
+    const { name, type, date, startTime, durationMinutes, maxParticipants } = value;
+    const endTime = calculateEndTime(startTime, durationMinutes);
+    const normalizedDate = normalizeDateToMidnight(date);
+
+    // Robust conflict check: (start1 < end2) and (end1 > start2)
+    const conflictingSession = await GymSession.findOne({
+      date: normalizedDate,
+      startTime: { $lt: endTime },   // Existing session starts before the new one ends
+      endTime: { $gt: startTime },    // Existing session ends after the new one starts
+    });
+
+    if (conflictingSession) {
+      return res.status(409).json({
+        message: 'Scheduling conflict with an existing session',
+        conflict: { name: conflictingSession.name, time: `${conflictingSession.startTime} - ${conflictingSession.endTime}` },
+      });
+    }
+
+    const newSession = new GymSession({
+      name, type, date: normalizedDate, startTime, endTime, durationMinutes, maxParticipants,
+    });
+
+    const savedSession = await newSession.save();
+    res.status(201).json(savedSession);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const messages = Object.values(err.errors).map(val => val.message);
+      return res.status(400).json({ message: 'Validation failed', errors: messages });
+    }
+    console.error('Create session error:', err);
+    res.status(500).json({ message: 'An unexpected error occurred' });
+  }
+}
+
+// --- Stubbed Controller Functions ---
+
+export async function bookSession(req, res) {
+  res.status(501).json({ message: 'bookSession not implemented' });
+}
+
+export async function updateSession(req, res) {
+  res.status(501).json({ message: 'updateSession not implemented' });
+}
+
+export async function deleteSession(req, res) {
+  res.status(501).json({ message: 'deleteSession not implemented' });
+}

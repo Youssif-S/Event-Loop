@@ -15,6 +15,11 @@ const StudentDashboard = () => {
           View Available Courts
         </Link>
       </div>
+      <div className="dashboard-action" style={{ marginTop: '1rem' }}>
+        <Link to="/gym-schedule-viewer" className="btn btn-secondary">
+          View Gym Schedule
+        </Link>
+      </div>
     </div>
   );
 };
