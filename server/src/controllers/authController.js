@@ -106,6 +106,11 @@ export async function login(req, res, next) {
     const user = await User.findOne({ email: value.email });
     if (!user) return res.status(401).json({ message: 'Invalid email or password' });
 
+    // Check if user is blocked
+    if (user.isBlocked) {
+      return res.status(403).json({ message: 'Your account has been blocked. Please contact support.' });
+    }
+
     // Allow admin AND students to bypass verification check
     // Only require verification for Staff/TA/Professor
     if (!user.isVerified && !['admin', 'student'].includes(user.role)) {
@@ -147,7 +152,10 @@ function publicUser(u) {
     email: u.email,
     uniId: u.uniId,
     companyName: u.companyName,
-    role: u.role
+    role: u.role,
+    isVerified: u.isVerified,
+    isBlocked: u.isBlocked,
+    createdAt: u.createdAt
   };
 }
 
@@ -347,4 +355,117 @@ export async function deleteRoleRequest(req, res, next) {
     await reqDoc.deleteOne();
     res.json({ message: 'Deleted' });
   } catch (err) { next(err); }
+}
+
+// --- User management (list all users with filters) ---
+export async function listUsers(req, res, next) {
+  try {
+    const { role, status, search } = req.query;
+    const filter = {};
+    const andConditions = [];
+    
+    // Filter by role
+    if (role) {
+      filter.role = role;
+    }
+    
+    // Filter by status (active/blocked)
+    if (status === 'blocked') {
+      filter.isBlocked = true;
+    } else if (status === 'active') {
+      andConditions.push({
+        $or: [
+          { isBlocked: false },
+          { isBlocked: { $exists: false } }
+        ]
+      });
+    }
+    
+    // Search by name or email
+    if (search) {
+      const searchRegex = new RegExp(search.trim(), 'i');
+      const searchTerm = search.trim();
+      
+      andConditions.push({
+        $or: [
+          { firstName: searchRegex },
+          { lastName: searchRegex },
+          { email: searchRegex },
+          { companyName: searchRegex },
+          { uniId: searchRegex },
+          // Search for full name (firstName + space + lastName)
+          {
+            $expr: {
+              $regexMatch: {
+                input: { $concat: [{ $ifNull: ['$firstName', ''] }, ' ', { $ifNull: ['$lastName', ''] }] },
+                regex: searchTerm,
+                options: 'i'
+              }
+            }
+          }
+        ]
+      });
+    }
+    
+    // Combine all conditions
+    if (andConditions.length > 0) {
+      filter.$and = andConditions;
+    }
+    
+    const users = await User.find(filter)
+      .select('-passwordHash')
+      .sort({ createdAt: -1 })
+      .lean();
+    
+    res.json({ users: users.map(publicUser) });
+  } catch (err) { 
+    next(err); 
+  }
+}
+
+// Block a user
+export async function blockUser(req, res, next) {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    
+    // Prevent blocking admin accounts
+    if (user.role === 'admin') {
+      return res.status(400).json({ message: 'Cannot block admin accounts' });
+    }
+    
+    if (user.isBlocked) {
+      return res.status(400).json({ message: 'User is already blocked' });
+    }
+    
+    user.isBlocked = true;
+    await user.save();
+    
+    res.json({ message: 'User blocked successfully', user: publicUser(user) });
+  } catch (err) { 
+    next(err); 
+  }
+}
+
+// Unblock a user
+export async function unblockUser(req, res, next) {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    
+    if (!user.isBlocked) {
+      return res.status(400).json({ message: 'User is not blocked' });
+    }
+    
+    user.isBlocked = false;
+    await user.save();
+    
+    res.json({ message: 'User unblocked successfully', user: publicUser(user) });
+  } catch (err) { 
+    next(err); 
+  }
 }

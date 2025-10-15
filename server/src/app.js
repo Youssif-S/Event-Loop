@@ -4,8 +4,15 @@ import cors from 'cors';
 import authRoutes from './routes/auth.js';
 import eventsRoutes from './routes/events.js';
 import registrationRoutes from './routes/registrations.js';
+import courtsRoutes from './routes/courts.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import gymSessionRouter from './routes/GymSessionRouter.js';
+import { GymSession } from './models/GymSession.js';
 
 const app = express();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 app.use(morgan('dev'));
 app.use(express.json());
@@ -19,6 +26,68 @@ app.use(cors({
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api', registrationRoutes);
+app.use('/api/courts', courtsRoutes);
+app.use('/api/sessions', gymSessionRouter);
+
+// TEMP: Seed mock gym sessions for quick testing
+app.post('/api/sessions/seed', async (req, res) => {
+  try {
+    const now = new Date();
+    const body = req.body || {};
+    const year = Number.isFinite(+body.year) ? +body.year : now.getFullYear();
+    const month = Number.isFinite(+body.month) ? +body.month : (now.getMonth() + 1); // 1-12
+    const reset = !!body.reset;
+
+    const monthStart = new Date(year, month - 1, 1);
+    const monthEnd = new Date(year, month, 1);
+
+    if (reset) {
+      await GymSession.deleteMany({ date: { $gte: monthStart, $lt: monthEnd } });
+    }
+
+    const mk = (name, type, day, startTime, endTime) => ({
+      name,
+      type,
+      date: new Date(year, month - 1, day),
+      startTime,
+      endTime,
+      bookings: []
+    });
+
+    const docs = [
+      mk('Yoga', 'Mind-Body', 2, '10:00', '11:00'),
+      mk('Pilates', 'Mind-Body', 3, '12:00', '13:00'),
+      mk('Aerobics', 'Cardio', 5, '09:00', '10:00'),
+      mk('Zumba', 'Dance', 8, '17:00', '18:00'),
+      mk('Cross Circuit', 'HIIT', 12, '18:00', '19:00'),
+      mk('Kick-boxing', 'Combat', 16, '19:00', '20:00'),
+      mk('Yoga', 'Mind-Body', 20, '08:00', '09:00'),
+      mk('Zumba', 'Dance', 22, '16:00', '17:00')
+    ];
+
+    const inserted = await GymSession.insertMany(docs);
+    return res.status(201).json({
+      message: 'Seeded gym sessions',
+      seeded: inserted.length,
+      month,
+      year
+    });
+  } catch (err) {
+    console.error('Seed error:', err);
+    return res.status(500).json({ message: err.message || 'Seed failed' });
+  }
+});
+
+// Serve client in production
+if (process.env.NODE_ENV === 'production') {
+  const clientDist = path.resolve(__dirname, '../../client/dist');
+  app.use(express.static(clientDist));
+  // Catch-all for client-side routes (exclude API)
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
 
 // Not found
 app.use((req, res, next) => {

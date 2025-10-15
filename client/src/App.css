@@ -292,3 +292,19 @@ hr {
     grid-template-columns: 1fr;
   }
 }
+
+.actions-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.actions-row a {
+  text-decoration: none;
+}
+
+.actions-row button {
+  min-width: 180px;
+}

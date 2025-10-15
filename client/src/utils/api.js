@@ -38,4 +38,45 @@ export async function getJson(url, token) {
   }
 }
 
+export async function patchJson(url, body, token) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  
+  try {
+    const res = await fetch(url, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(body)
+    });
+    const text = await res.text();
+    try {
+      return { status: res.status, body: JSON.parse(text) };
+    } catch (e) {
+      return { status: res.status, body: text };
+    }
+  } catch (err) {
+    return { status: 0, body: { message: err.message || 'Network error' } };
+  }
+}
+
+export async function deleteJson(url, token) {
+  const headers = {};
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  
+  try {
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers
+    });
+    const text = await res.text();
+    try {
+      return { status: res.status, body: JSON.parse(text) };
+    } catch (e) {
+      return { status: res.status, body: text };
+    }
+  } catch (err) {
+    return { status: 0, body: { message: err.message || 'Network error' } };
+  }
+}
+
 export { API };

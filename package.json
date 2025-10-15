@@ -4,15 +4,20 @@
     "private": true,
     "type": "module",
     "scripts": {
-      "dev": "concurrently \"npm run server:dev\" \"npm run client:dev\"",
-      "server:dev": "cd server && npm run dev",
-      "client:dev": "cd client && npm run dev",
-      "server:start": "cd server && npm start",
-      "client:build": "cd client && npm run build",
-      "client:preview": "cd client && npm run preview",
-      "install:all": "npm install && cd server && npm install && cd client && npm install"
+        "dev": "concurrently \"npm run server:dev\" \"npm run client:dev\"",
+        "server:dev": "cd server && npm run dev",
+        "client:dev": "cd client && npm run dev",
+        "server:start": "cd server && npm start",
+        "client:build": "cd client && npm run build",
+        "client:preview": "cd client && npm run preview",
+        "install:all": "npm install && cd server && npm install && cd client && npm install"
     },
     "devDependencies": {
-      "concurrently": "^8.2.2"
+        "concurrently": "^8.2.2"
+    },
+    "dependencies": {
+        "jsonwebtoken": "^9.0.2",
+        "moment": "^2.30.1",
+        "react-router-dom": "^7.9.4"
     }
-  }
+}

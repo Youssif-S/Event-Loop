@@ -1,0 +1,13 @@
+.court-listing-container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+.court-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.back-link { color: #0b5cff; text-decoration: none; }
+.courts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+.court-card { border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); background: #fff; }
+.court-card.basketball { border-top: 4px solid #ff7b00; }
+.court-card.tennis { border-top: 4px solid #00aa55; }
+.court-card.football { border-top: 4px solid #0055ff; }
+.court-location { color: #555; margin: 8px 0 12px; }
+.availability { margin: 8px 0; }
+.day-slot { margin-bottom: 8px; }
+.reserve-btn { background: #0b5cff; color: #fff; border: none; padding: 10px 12px; border-radius: 6px; cursor: pointer; width: 100%; }
+.reserve-btn:hover { background: #0a52e6; }

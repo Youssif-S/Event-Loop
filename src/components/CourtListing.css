@@ -1,0 +1,106 @@
+.court-listing-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.court-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.back-link {
+  color: #007bff;
+  text-decoration: none;
+}
+
+.court-filters {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.filter-btn {
+  padding: 8px 16px;
+  border: 1px solid #ddd;
+  background: #f8f8f8;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.filter-btn.active {
+  background: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+.courts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+
+.court-card {
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  background: white;
+  margin-bottom: 20px;
+}
+
+.court-card.basketball {
+  border-top: 4px solid #ff7b00;
+}
+
+.court-card.tennis {
+  border-top: 4px solid #00aa55;
+}
+
+.court-card.football {
+  border-top: 4px solid #0055ff;
+}
+
+.court-location {
+  color: #666;
+  margin-bottom: 15px;
+}
+
+.availability {
+  margin: 15px 0;
+}
+
+.day-slot {
+  margin-bottom: 10px;
+}
+
+.day-slot h4 {
+  margin: 5px 0;
+  color: #444;
+}
+
+.day-slot ul {
+  padding-left: 20px;
+}
+
+.reserve-btn {
+  background: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 4px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.reserve-btn:hover {
+  background: #0069d9;
+}
+
+.loading, .error {
+  text-align: center;
+  padding: 40px;
+  font-size: 18px;
+}
