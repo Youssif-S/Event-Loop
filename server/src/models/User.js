@@ -33,6 +33,7 @@ const userSchema = new mongoose.Schema(
     },
   role: { type: String, enum: ['student', 'admin', 'vendor', 'staff', 'ta', 'professor', 'event_office'], default: 'student' },
   isVerified: { type: Boolean, default: false },
+  isBlocked: { type: Boolean, default: false },
   createdAt: { type: Date, default: () => new Date() }
   },
   { timestamps: true }
