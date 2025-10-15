@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { register, registerVendor, login, me, logout, listAdmins, createAdmin, deleteAdmin, listRoleRequests, denyRoleRequest, sendRoleVerification, verifyRole, deleteRoleRequest, resendRoleVerification } from '../controllers/authController.js';
+import { register, registerVendor, login, me, logout, listAdmins, createAdmin, deleteAdmin, listRoleRequests, denyRoleRequest, sendRoleVerification, verifyRole, deleteRoleRequest, resendRoleVerification, listUsers, blockUser, unblockUser } from '../controllers/authController.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
@@ -23,5 +23,10 @@ router.delete('/role-requests/:id', requireAuth, requireAdmin, deleteRoleRequest
 
 // public verification endpoint (can be GET)
 router.get('/verify-role', verifyRole);
+
+// user management
+router.get('/users', requireAuth, requireAdmin, listUsers);
+router.post('/users/:id/block', requireAuth, requireAdmin, blockUser);
+router.post('/users/:id/unblock', requireAuth, requireAdmin, unblockUser);
 
 export default router;
