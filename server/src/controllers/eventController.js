@@ -99,7 +99,9 @@ export async function createEvent(req, res, next) {
       website: value.website,
       requiredBudget: value.requiredBudget,
       fundingSource: value.fundingSource,
-      extraResources: value.extraResources || []
+      extraResources: value.extraResources || [],
+      // Attendees (empty by default)
+      attendees: []
     });
 
     res.status(201).json(event);
@@ -174,3 +176,27 @@ export async function updateEvent(req, res, next) {
   }
 }
 
+// DELETE /api/events/:id - delete event (only if no one has registered yet)
+export async function deleteEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+    
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+    
+    // Check if anyone has registered for this event
+    if (event.attendees && event.attendees.length > 0) {
+      return res.status(400).json({ 
+        message: 'Cannot delete event with registered attendees',
+        attendeeCount: event.attendees.length 
+      });
+    }
+    
+    await Event.findByIdAndDelete(id);
+    res.json({ message: 'Event deleted successfully', event });
+  } catch (err) {
+    next(err);
+  }
+}
