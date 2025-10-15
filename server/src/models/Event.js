@@ -21,6 +21,8 @@ const EventSchema = new mongoose.Schema({
   extraResources: { type: [String] },
   type: { type: String, enum: ['bazaar','trip','workshop','conference','booth','other'], default: 'other' },
   vendors: [VendorSchema],
+  // Track registered attendees
+  attendees: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   createdAt: { type: Date, default: () => new Date() }
 });
 
