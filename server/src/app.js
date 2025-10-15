@@ -3,6 +3,7 @@ import morgan from 'morgan';
 import cors from 'cors';
 import authRoutes from './routes/auth.js';
 import eventsRoutes from './routes/events.js';
+import registrationRoutes from './routes/registrations.js';
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.use(cors({
 
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api', registrationRoutes);
 
 // Not found
 app.use((req, res, next) => {

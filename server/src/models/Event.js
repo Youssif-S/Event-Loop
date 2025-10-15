@@ -21,7 +21,10 @@ const EventSchema = new mongoose.Schema({
   extraResources: { type: [String] },
   type: { type: String, enum: ['bazaar','trip','workshop','conference','booth','other'], default: 'other' },
   vendors: [VendorSchema],
-  createdAt: { type: Date, default: () => new Date() }
+  createdAt: { type: Date, default: () => new Date() },
+  // Registration fields
+  capacity: { type: Number, min: 0 },
+  registrationEnabled: { type: Boolean, default: true }
 });
 
 export const Event = mongoose.model('Event', EventSchema);
