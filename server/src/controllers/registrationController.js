@@ -122,8 +122,11 @@ export async function registerForEvent(req, res) {
     }
     
     console.error('Event registration error:', error);
+    console.error('Error stack:', error.stack);
+    console.error('Error message:', error.message);
     res.status(500).json({ 
-      message: 'An error occurred during registration. Please try again.' 
+      message: 'An error occurred during registration. Please try again.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
 }
@@ -191,6 +194,93 @@ export async function cancelRegistration(req, res) {
     console.error('Cancel registration error:', error);
     res.status(500).json({ 
       message: 'An error occurred while cancelling the registration' 
+    });
+  }
+}
+
+/**
+ * Get current user's registrations
+ * Can filter by upcoming or past events
+ */
+export async function getMyRegistrations(req, res) {
+  try {
+    const { email } = req.query;
+    
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required' });
+    }
+
+    // Get all confirmed registrations for this email
+    const registrations = await EventRegistration.find({ 
+      email: email.toLowerCase(),
+      status: 'confirmed'
+    }).lean();
+
+    if (registrations.length === 0) {
+      return res.json({
+        upcoming: [],
+        past: [],
+        total: 0
+      });
+    }
+
+    // Get all event IDs
+    const eventIds = registrations.map(reg => reg.eventId);
+
+    // Fetch all events
+    const events = await Event.find({ _id: { $in: eventIds } }).lean();
+
+    // Create a map for quick event lookup
+    const eventMap = {};
+    events.forEach(event => {
+      eventMap[event._id.toString()] = event;
+    });
+
+    // Combine registration data with event data
+    const now = new Date();
+    const upcomingEvents = [];
+    const pastEvents = [];
+
+    registrations.forEach(registration => {
+      const event = eventMap[registration.eventId.toString()];
+      if (event) {
+        const eventData = {
+          registrationId: registration._id,
+          eventId: event._id,
+          title: event.title,
+          description: event.description,
+          location: event.location,
+          type: event.type,
+          startAt: event.startAt,
+          endAt: event.endAt,
+          registeredAt: registration.registeredAt,
+          registrationStatus: registration.status
+        };
+
+        // Check if event is upcoming or past
+        const eventStart = new Date(event.startAt);
+        if (eventStart >= now) {
+          upcomingEvents.push(eventData);
+        } else {
+          pastEvents.push(eventData);
+        }
+      }
+    });
+
+    // Sort by start date
+    upcomingEvents.sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
+    pastEvents.sort((a, b) => new Date(b.startAt) - new Date(a.startAt)); // Most recent first
+
+    res.json({
+      upcoming: upcomingEvents,
+      past: pastEvents,
+      total: upcomingEvents.length + pastEvents.length
+    });
+
+  } catch (error) {
+    console.error('Get my registrations error:', error);
+    res.status(500).json({ 
+      message: 'An error occurred while fetching your registrations' 
     });
   }
 }

@@ -21,6 +21,7 @@ import AdminEvents from '../pages/AdminEvents';
 import CourtListing from '../components/CourtListing';
 import GymSchedule from '../pages/GymSchedule';
 import GymScheduleViewer from '../pages/GymScheduleViewer';
+import MyRegistrations from '../components/MyRegistrations';
 
 export default function AppRouter() {
   return (
@@ -35,6 +36,7 @@ export default function AppRouter() {
       <Route path="/gym-schedule" element={<GymSchedule />} />
       <Route path="/gym-schedule-viewer" element={<GymScheduleViewer />} />
       <Route path="/my-events" element={<MyEvents />} />
+      <Route path="/my-registrations" element={<MyRegistrations />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/events/create" element={<EventCreate />} />
       <Route path="/events/manage" element={<EventsManage />} />
