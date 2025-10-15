@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 export default function StudentDashboard({ user, onLogout, showAlert }) {
     return (
       <div className="container">
@@ -30,11 +32,16 @@ export default function StudentDashboard({ user, onLogout, showAlert }) {
               <li>View your event history</li>
               <li>Get notifications about new events</li>
             </ul>
-            <div style={{ marginTop: '16px' }}>
-              <button className="primary" style={{ marginRight: '8px' }}>
-                Browse Events
-              </button>
-              <button>My Registrations</button>
+            <div className="actions-row">
+              <Link to="/events/browse">
+                <button className="primary">Browse Events</button>
+              </Link>
+              <Link to="/my-events">
+                <button>My Registrations</button>
+              </Link>
+              <Link to="/courts">
+                <button className="primary">View & Reserve Courts</button>
+              </Link>
             </div>
           </div>
         </div>
