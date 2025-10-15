@@ -18,6 +18,7 @@ import AdminDashboard from '../pages/AdminDashboard';
 import AdminUsers from '../pages/AdminUsers';
 import AdminRoleRequests from '../pages/AdminRoleRequests';
 import AdminEvents from '../pages/AdminEvents';
+import CourtListing from '../components/CourtListing';
 
 export default function AppRouter() {
   return (
@@ -28,6 +29,7 @@ export default function AppRouter() {
       <Route path="/events/browse" element={<EventsBrowse />} />
       <Route path="/events/:id" element={<EventDetail />} />
       <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/courts" element={<CourtListing />} />
       <Route path="/my-events" element={<MyEvents />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/events/create" element={<EventCreate />} />

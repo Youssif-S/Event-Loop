@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs'; // add
 
 const userSchema = new mongoose.Schema(
   {
