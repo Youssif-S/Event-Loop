@@ -94,7 +94,10 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
               <button className="primary" style={{ marginRight: '8px' }}>
                 {roleInfo.buttons[0]}
               </button>
-              <button>{roleInfo.buttons[1]}</button>
+              <button style={{ marginRight: '8px' }}>{roleInfo.buttons[1]}</button>
+              <a href="/gym-schedule">
+                <button>Gym Schedule</button>
+              </a>
             </div>
           </div>
         </div>
