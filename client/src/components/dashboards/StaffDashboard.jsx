@@ -20,7 +20,10 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
               'Manage student groups',
               'Approve student events'
             ],
-            buttons: ['Create Academic Event', 'My Courses']
+            buttons: [
+              { label: 'Create Academic Event', link: '/events/create' },
+              { label: 'Browse Events', link: '/events/browse' }
+            ]
           };
         case 'ta':
           return {
@@ -31,7 +34,10 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
               'Manage lab sessions',
               'Assist with course events'
             ],
-            buttons: ['Schedule Session', 'My Classes']
+            buttons: [
+              { label: 'Browse Events', link: '/events/browse' },
+              { label: 'Event Calendar', link: '/events/calendar' }
+            ]
           };
         case 'event_office':
           return {
@@ -42,7 +48,10 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
               'Coordinate with departments',
               'Handle event logistics'
             ],
-            buttons: ['Review Events', 'Event Calendar']
+            buttons: [
+              { label: 'Create Event', link: '/events/create' },
+              { label: 'Event Calendar', link: '/events/calendar' }
+            ]
           };
         default:
           return {
@@ -53,7 +62,10 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
               'Manage facilities',
               'Support campus activities'
             ],
-            buttons: ['Create Event', 'Department Calendar']
+            buttons: [
+              { label: 'Create Event', link: '/events/create' },
+              { label: 'Event Calendar', link: '/events/calendar' }
+            ]
           };
       }
     };
@@ -91,10 +103,14 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
               ))}
             </ul>
             <div style={{ marginTop: '16px' }}>
-              <button className="primary" style={{ marginRight: '8px' }}>
-                {roleInfo.buttons[0]}
-              </button>
-              <button style={{ marginRight: '8px' }}>{roleInfo.buttons[1]}</button>
+              <a href={roleInfo.buttons[0].link}>
+                <button className="primary" style={{ marginRight: '8px' }}>
+                  {roleInfo.buttons[0].label}
+                </button>
+              </a>
+              <a href={roleInfo.buttons[1].link}>
+                <button style={{ marginRight: '8px' }}>{roleInfo.buttons[1].label}</button>
+              </a>
               <a href="/gym-schedule">
                 <button>Gym Schedule</button>
               </a>

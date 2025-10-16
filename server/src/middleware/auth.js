@@ -16,20 +16,28 @@ export async function requireAuth(req, res, next) {
     token = req.cookies.token;
   }
 
-  if (!token) return res.status(401).json({ message: 'Missing token' });
+  if (!token) {
+    console.log('[AUTH] Missing token. Headers:', req.headers);
+    return res.status(401).json({ message: 'Missing token' });
+  }
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
+    console.log('[AUTH] Token verified. Payload:', payload);
     // check blacklist
     try {
       const found = await BlacklistedToken.findOne({ token }).lean();
-      if (found) return res.status(401).json({ message: 'Token revoked' });
+      if (found) {
+        console.log('[AUTH] Token is blacklisted');
+        return res.status(401).json({ message: 'Token revoked' });
+      }
     } catch (err) {
       // if blacklist check fails, proceed with verification result
     }
     req.user = payload;
     return next();
   } catch (err) {
+    console.log('[AUTH] Token verification failed:', err.message);
     return res.status(401).json({ message: 'Invalid or expired token' });
   }
 }
@@ -42,8 +50,13 @@ export function requireAdmin(req, res, next) {
 
 export function requireRoles(...allowed) {
   return (req, res, next) => {
+    console.log('[requireRoles] Checking roles. Allowed:', allowed, 'User role:', req.user?.role);
     if (!req.user) return res.status(401).json({ message: 'Missing user' });
-    if (!allowed.includes(req.user.role)) return res.status(403).json({ message: 'Insufficient role' });
+    if (!allowed.includes(req.user.role)) {
+      console.log('[requireRoles] Access denied. User role:', req.user.role, 'Allowed roles:', allowed);
+      return res.status(403).json({ message: 'Insufficient role' });
+    }
+    console.log('[requireRoles] Access granted');
     return next();
   };
 }

@@ -209,3 +209,28 @@ export async function deleteEvent(req, res, next) {
     next(err);
   }
 }
+
+// GET /api/events/bazaars/upcoming - list upcoming bazaars for vendors
+export async function listUpcomingBazaars(req, res, next) {
+  try {
+    console.log('[listUpcomingBazaars] User:', req.user);
+    const now = new Date();
+    
+    // Find all bazaars that haven't started yet
+    const bazaars = await Event.find({
+      type: 'bazaar',
+      startAt: { $gte: now }
+    })
+      .sort({ startAt: 1 }) // Sort by start date (earliest first)
+      .lean();
+    
+    console.log('[listUpcomingBazaars] Found', bazaars.length, 'bazaars');
+    
+    res.json({
+      count: bazaars.length,
+      bazaars
+    });
+  } catch (err) {
+    next(err);
+  }
+}
