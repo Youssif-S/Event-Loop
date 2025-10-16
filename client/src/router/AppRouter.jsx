@@ -18,10 +18,12 @@ import AdminDashboard from '../pages/AdminDashboard';
 import AdminUsers from '../pages/AdminUsers';
 import AdminRoleRequests from '../pages/AdminRoleRequests';
 import AdminEvents from '../pages/AdminEvents';
+import AdminAccounts from '../pages/AdminAccounts';
 import CourtListing from '../components/CourtListing';
 import GymSchedule from '../pages/GymSchedule';
 import GymScheduleViewer from '../pages/GymScheduleViewer';
 import MyRegistrations from '../components/MyRegistrations';
+import EventCalendar from '../pages/EventCalendar';
 
 export default function AppRouter() {
   return (
@@ -30,6 +32,7 @@ export default function AppRouter() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/events/browse" element={<EventsBrowse />} />
+      <Route path="/events/calendar" element={<EventCalendar />} />
       <Route path="/events/:id" element={<EventDetail />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/courts" element={<CourtListing />} />
@@ -48,6 +51,7 @@ export default function AppRouter() {
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
       <Route path="/admin/events" element={<AdminEvents />} />
+      <Route path="/admin/admins" element={<AdminAccounts />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

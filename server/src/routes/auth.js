@@ -1,11 +1,21 @@
 import { Router } from 'express';
-import { register, registerVendor, login, me, logout, listAdmins, createAdmin, deleteAdmin, listRoleRequests, denyRoleRequest, sendRoleVerification, verifyRole, deleteRoleRequest, resendRoleVerification, listUsers, blockUser, unblockUser } from '../controllers/authController.js';
+import multer from 'multer';
+import { register, registerVendor, login, me, logout, listAdmins, createAdmin, deleteAdmin, listRoleRequests, denyRoleRequest, sendRoleVerification, verifyRole, deleteRoleRequest, resendRoleVerification, listUsers, blockUser, unblockUser, verifyVendor } from '../controllers/authController.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
+// Configure multer for file uploads (store in memory for now)
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+});
+
 router.post('/register', register);
-router.post('/register/vendor', registerVendor);
+router.post('/register/vendor', upload.fields([
+  { name: 'taxCard', maxCount: 1 },
+  { name: 'logo', maxCount: 1 }
+]), registerVendor);
 router.post('/login', login);
 router.post('/logout', requireAuth, logout);
 router.get('/me', requireAuth, me);
@@ -28,5 +38,6 @@ router.get('/verify-role', verifyRole);
 router.get('/users', requireAuth, requireAdmin, listUsers);
 router.post('/users/:id/block', requireAuth, requireAdmin, blockUser);
 router.post('/users/:id/unblock', requireAuth, requireAdmin, unblockUser);
+router.post('/users/:id/verify-vendor', requireAuth, requireAdmin, verifyVendor);
 
 export default router;
