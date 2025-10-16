@@ -10,7 +10,7 @@ const registerSchema = Joi.object({
   firstName: Joi.string().min(1).max(60).required(),
   lastName: Joi.string().min(1).max(60).required(),
   email: Joi.string()
-    .pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]*guc\.edu\.eg$/i)
+    .pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.guc\.edu\.eg$/i)
     .required()
     .messages({ 
       'string.pattern.base': 'Email must be a valid email ending with guc.edu.eg (e.g., name@guc.edu.eg, name@student.guc.edu.eg)' 
