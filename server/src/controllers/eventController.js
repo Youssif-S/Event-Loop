@@ -48,10 +48,12 @@ export async function listEvents(req, res, next) {
 export async function getEvent(req, res, next) {
   try {
     const { id } = req.params;
-    const event = await Event.findById(id)
-      .populate("createdBy", "firstName lastName email")
-      .lean();
-    if (!event) return res.status(404).json({ message: "Event not found" });
+    const event = await Event.findById(id).lean();
+    if (!event) return res.status(404).json({ message: 'Event not found' });
+    
+    // Add registeredUsers field for frontend compatibility
+    event.registeredUsers = event.attendees || [];
+    
     res.json(event);
   } catch (err) {
     next(err);
@@ -186,7 +188,8 @@ export async function updateEvent(req, res, next) {
       });
     }
 
-    // Authorization: allow admin and event_office to edit any event.
+    // Authorization: allow admin to edit any event.
+    // Event office can edit non-workshop events only.
     // Professors may edit only workshops they created.
     if (!req.user) return res.status(401).json({ message: "Missing user" });
     const role = req.user.role;
@@ -203,8 +206,13 @@ export async function updateEvent(req, res, next) {
           .status(403)
           .json({ message: "You do not own this workshop" });
       }
-    } else if (role === "admin" || role === "event_office") {
-      // allowed
+    } else if (role === 'event_office') {
+      // Event office cannot edit workshops - they can only approve/reject them
+      if (event.type === 'workshop') {
+        return res.status(403).json({ message: 'Event Office cannot edit workshops. Use the approval system instead.' });
+      }
+    } else if (role === 'admin') {
+      // Admin can edit everything
     } else {
       return res
         .status(403)
@@ -271,7 +279,12 @@ export async function deleteEvent(req, res, next) {
     if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
-
+    
+    // Event Office cannot delete workshops
+    if (req.user && req.user.role === 'event_office' && event.type === 'workshop') {
+      return res.status(403).json({ message: 'Event Office cannot delete workshops. Use the approval system to reject them instead.' });
+    }
+    
     // Check if anyone has registered for this event
     if (event.attendees && event.attendees.length > 0) {
       return res.status(400).json({
@@ -403,112 +416,209 @@ export async function getMyWorkshops(req, res, next) {
   }
 }
 
-export const getPendingWorkshops = async (req, res) => {
+// GET /api/events/pending-workshops - list pending workshops (for Events Office)
+export async function getPendingWorkshops(req, res, next) {
   try {
-    const workshops = await Event.find({
-      type: "workshop",
-      pendingApproval: "Pending",
+    // Only allow event_office and admin to view pending workshops
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    const workshops = await Event.find({ 
+      type: 'workshop', 
+      pendingApproval: 'Pending' 
     })
-      .populate("createdBy", "firstName lastName email")
-      .sort({ createdAt: -1 });
+      .populate('createdBy', 'name email')
+      .sort({ createdAt: -1 })
+      .lean();
 
-    res.json(workshops);
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error fetching workshops", error: error.message });
+    res.json({ count: workshops.length, workshops });
+  } catch (err) {
+    next(err);
   }
-};
+}
 
-export const acceptWorkshop = async (req, res) => {
+// PATCH /api/events/:id/approve-workshop - approve a workshop
+export async function approveWorkshop(req, res, next) {
   try {
     const { id } = req.params;
 
-    const workshop = await Event.findOne({ _id: id, type: "workshop" });
+    console.log('✅ APPROVE WORKSHOP called for workshop:', id);
 
-    if (!workshop) {
-      return res.status(404).json({ message: "Workshop not found" });
+    // Only allow event_office and admin
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
     }
 
-    workshop.pendingApproval = "Accepted";
-    workshop.reviewedBy = req.user.id;
-    workshop.reviewedAt = new Date();
+    const workshop = await Event.findById(id);
+    if (!workshop) {
+      return res.status(404).json({ message: 'Workshop not found' });
+    }
+
+    if (workshop.type !== 'workshop') {
+      return res.status(400).json({ message: 'This event is not a workshop' });
+    }
+
+    console.log('📊 Before approve - Status:', workshop.pendingApproval);
+
+    workshop.pendingApproval = 'Accepted';
+    workshop.needsRevision = false; // Clear needsRevision flag when approving
+    workshop.editFeedback = ''; // Clear edit feedback when approving
     await workshop.save();
 
-    res.json({ message: "Workshop accepted and published", workshop });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error accepting workshop", error: error.message });
-  }
-};
+    console.log('✅ After approve - Status:', workshop.pendingApproval);
 
-export const rejectWorkshop = async (req, res) => {
+    res.json({ message: 'Workshop approved successfully', workshop });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/events/:id/reject-workshop - reject a workshop
+export async function rejectWorkshop(req, res, next) {
   try {
     const { id } = req.params;
     const { reason } = req.body;
 
-    const workshop = await Event.findOne({ _id: id, type: "workshop" });
+    console.log('❌ REJECT WORKSHOP called for workshop:', id);
+    console.log('📝 Reason:', reason);
 
+    // Only allow event_office and admin
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    const workshop = await Event.findById(id);
     if (!workshop) {
-      return res.status(404).json({ message: "Workshop not found" });
+      return res.status(404).json({ message: 'Workshop not found' });
     }
 
-    workshop.pendingApproval = "Rejected";
-    workshop.reviewedBy = req.user.id;
-    workshop.reviewedAt = new Date();
+    if (workshop.type !== 'workshop') {
+      return res.status(400).json({ message: 'This event is not a workshop' });
+    }
 
-    // Add rejection reason to edit requests for tracking
+    console.log('📊 Before reject - Status:', workshop.pendingApproval);
+
+    workshop.pendingApproval = 'Rejected';
+    workshop.needsRevision = false; // Clear needsRevision flag when rejecting
+    workshop.editFeedback = ''; // Clear edit feedback when rejecting
+    // Optionally store rejection reason if needed
     if (reason) {
-      workshop.editRequests.push({
-        requestedBy: req.user.id,
-        comments: `Rejection reason: ${reason}`,
-        requestedAt: new Date(),
-      });
+      workshop.rejectionReason = reason;
     }
-
     await workshop.save();
 
-    res.json({ message: "Workshop rejected", workshop });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error rejecting workshop", error: error.message });
-  }
-};
+    console.log('✅ After reject - Status:', workshop.pendingApproval);
 
-export const requestEdits = async (req, res) => {
+    res.json({ message: 'Workshop rejected successfully', workshop });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/events/:id/request-edits - request edits to a workshop
+export async function requestWorkshopEdits(req, res, next) {
   try {
     const { id } = req.params;
-    const { comments } = req.body;
+    const { feedback } = req.body;
 
-    if (!comments) {
-      return res
-        .status(400)
-        .json({ message: "Comments are required for edit requests" });
+    console.log('🔧 REQUEST EDITS called for workshop:', id);
+    console.log('📝 Feedback:', feedback);
+
+    // Only allow event_office and admin
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
     }
 
-    const workshop = await Event.findOne({ _id: id, type: "workshop" });
+    if (!feedback || !feedback.trim()) {
+      return res.status(400).json({ message: 'Feedback is required when requesting edits' });
+    }
 
+    const workshop = await Event.findById(id);
     if (!workshop) {
-      return res.status(404).json({ message: "Workshop not found" });
+      return res.status(404).json({ message: 'Workshop not found' });
     }
 
-    workshop.editRequests.push({
-      requestedBy: req.user.id,
-      comments,
-      requestedAt: new Date(),
-    });
+    if (workshop.type !== 'workshop') {
+      return res.status(400).json({ message: 'This event is not a workshop' });
+    }
 
-    workshop.reviewedBy = req.user.id;
-    workshop.reviewedAt = new Date();
+    console.log('📊 Before update - Status:', workshop.pendingApproval, 'needsRevision:', workshop.needsRevision);
 
+    // Keep status as Pending but store feedback
+    workshop.editFeedback = feedback;
+    workshop.needsRevision = true;
+    // Explicitly keep it pending
+    workshop.pendingApproval = 'Pending';
     await workshop.save();
 
-    res.json({ message: "Edit request sent to professor", workshop });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error requesting edits", error: error.message });
+    console.log('✅ After update - Status:', workshop.pendingApproval, 'needsRevision:', workshop.needsRevision);
+
+    res.json({ message: 'Edit request sent to professor successfully', workshop });
+  } catch (err) {
+    next(err);
   }
-};
+}
+
+// POST /api/events/:id/register - register for an event
+export async function registerForEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Check if event has already passed
+    if (new Date(event.startAt) < new Date()) {
+      return res.status(400).json({ message: 'Cannot register for past events' });
+    }
+
+    // Check if already registered
+    if (event.attendees && event.attendees.includes(userId)) {
+      return res.status(400).json({ message: 'You are already registered for this event' });
+    }
+
+    // Check capacity for trips
+    if (event.capacity && event.attendees && event.attendees.length >= event.capacity) {
+      return res.status(400).json({ message: 'Event is full' });
+    }
+
+    // Add user to attendees
+    event.attendees = event.attendees || [];
+    event.attendees.push(userId);
+    await event.save();
+
+    res.json({ message: 'Successfully registered for event', event });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/events/:id/unregister - unregister from an event
+export async function unregisterFromEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Check if registered
+    if (!event.attendees || !event.attendees.includes(userId)) {
+      return res.status(400).json({ message: 'You are not registered for this event' });
+    }
+
+    // Remove user from attendees
+    event.attendees = event.attendees.filter(attendeeId => attendeeId.toString() !== userId);
+    await event.save();
+
+    res.json({ message: 'Successfully unregistered from event', event });
+  } catch (err) {
+    next(err);
+  }
+}

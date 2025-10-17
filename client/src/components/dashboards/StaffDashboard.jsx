@@ -1,4 +1,39 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+const API_BASE = 'http://localhost:4000/api';
+
 export default function StaffDashboard({ user, onLogout, showAlert }) {
+    const navigate = useNavigate();
+    const [workshopsNeedingRevision, setWorkshopsNeedingRevision] = useState([]);
+    const [loadingWorkshops, setLoadingWorkshops] = useState(false);
+
+    useEffect(() => {
+      // Only fetch for professors
+      if (user.role === 'professor') {
+        fetchWorkshopsNeedingRevision();
+      }
+    }, [user.role]);
+
+    const fetchWorkshopsNeedingRevision = async () => {
+      setLoadingWorkshops(true);
+      try {
+        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+        const res = await fetch(`${API_BASE}/events/my-workshops`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const needsRevision = (data.workshops || []).filter(w => w.needsRevision === true);
+          setWorkshopsNeedingRevision(needsRevision);
+        }
+      } catch (err) {
+        console.error('Failed to fetch workshops:', err);
+      } finally {
+        setLoadingWorkshops(false);
+      }
+    };
+
     const getRoleTitle = () => {
       switch(user.role) {
         case 'professor': return '👨‍🏫 Professor Dashboard';
@@ -84,6 +119,90 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
             <button onClick={onLogout} className="logout-btn">Logout</button>
           </div>
         </div>
+
+        {/* Edit Requests Alert for Professors */}
+        {user.role === 'professor' && workshopsNeedingRevision.length > 0 && (
+          <div style={{ 
+            backgroundColor: '#fff3cd', 
+            border: '2px solid #ffc107',
+            borderRadius: '8px',
+            padding: '16px',
+            margin: '16px 0',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'start', gap: '12px' }}>
+              <div style={{ fontSize: '24px' }}>⚠️</div>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ margin: '0 0 8px 0', fontWeight: 'bold', color: '#856404' }}>
+                  Attention Required: {workshopsNeedingRevision.length} Workshop{workshopsNeedingRevision.length > 1 ? 's' : ''} Need{workshopsNeedingRevision.length === 1 ? 's' : ''} Revision
+                </h3>
+                <p style={{ margin: '0 0 12px 0', color: '#856404' }}>
+                  The Events Office has requested changes to the following workshop{workshopsNeedingRevision.length > 1 ? 's' : ''}:
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {workshopsNeedingRevision.map(workshop => (
+                    <div 
+                      key={workshop._id} 
+                      style={{ 
+                        backgroundColor: 'white',
+                        padding: '12px',
+                        borderRadius: '6px',
+                        border: '1px solid #ffc107'
+                      }}
+                    >
+                      <div style={{ fontWeight: 'bold', marginBottom: '4px', color: '#333' }}>
+                        📝 {workshop.title}
+                      </div>
+                      {workshop.editFeedback && (
+                        <div style={{ 
+                          fontSize: '14px', 
+                          color: '#666',
+                          backgroundColor: '#fff8e1',
+                          padding: '8px',
+                          borderRadius: '4px',
+                          marginTop: '8px',
+                          fontStyle: 'italic'
+                        }}>
+                          <strong>Feedback:</strong> {workshop.editFeedback}
+                        </div>
+                      )}
+                      <button
+                        onClick={() => navigate(`/events/${workshop._id}/edit`)}
+                        style={{
+                          marginTop: '8px',
+                          padding: '6px 12px',
+                          backgroundColor: '#ffc107',
+                          color: '#333',
+                          border: 'none',
+                          borderRadius: '4px',
+                          cursor: 'pointer',
+                          fontWeight: 'bold'
+                        }}
+                      >
+                        Edit Workshop →
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={() => navigate('/events/my-workshops')}
+                  style={{
+                    marginTop: '12px',
+                    padding: '8px 16px',
+                    backgroundColor: '#856404',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    fontWeight: 'bold'
+                  }}
+                >
+                  View All My Workshops →
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
   
         <div className="dashboard-content">
           <div className="user-panel">
