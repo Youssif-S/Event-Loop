@@ -3,6 +3,8 @@ import AdminPanel from '../AdminPanel';
 import { postJson, getJson, API } from '../../utils/api';
 import { sendMail } from '../../utils/email';
 
+const getToken = () => localStorage.getItem('token') || sessionStorage.getItem('token');
+
 export default function AdminDashboard({ user, onLogout, showAlert }) {
   const [adminData, setAdminData] = useState({ users: [], requests: [] });
 
@@ -10,28 +12,56 @@ export default function AdminDashboard({ user, onLogout, showAlert }) {
     fetchAdminData();
   }, []);
 
+  const safeRedirectLogin = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
+    window.location.href = '/login';
+  };
+
   const fetchAdminData = async () => {
     await Promise.all([fetchAdmins(), fetchRoleRequests()]);
   };
 
   const fetchAdmins = async () => {
-    const currentToken = localStorage.getItem('token');
+    const currentToken = getToken();
     const r = await getJson(API + '/admins', currentToken);
     if (r.status === 200) {
       setAdminData(prev => ({ ...prev, users: r.body.users || [] }));
+    } else if (r.status === 401 || r.status === 403) {
+      safeRedirectLogin();
     }
   };
 
   const fetchRoleRequests = async () => {
-    const currentToken = localStorage.getItem('token');
+    const currentToken = getToken();
     const r = await getJson(API + '/role-requests', currentToken);
     if (r.status === 200) {
       setAdminData(prev => ({ ...prev, requests: r.body.requests || [] }));
+    } else if (r.status === 401 || r.status === 403) {
+      safeRedirectLogin();
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      const currentToken = getToken();
+      if (currentToken) {
+        await fetch(API + '/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${currentToken}` }
+        });
+      }
+    } catch (_) {
+      // ignore errors on logout
+    } finally {
+      safeRedirectLogin();
     }
   };
 
   const handleAdminAction = async (action, data) => {
-    const currentToken = localStorage.getItem('token');
+    const currentToken = getToken();
     
     switch (action) {
       case 'refreshAdmins':
@@ -150,7 +180,7 @@ export default function AdminDashboard({ user, onLogout, showAlert }) {
         <div className="user-info">
           <span>Welcome, {user.firstName} {user.lastName}</span>
           <span className="role-badge">{user.role}</span>
-          <button onClick={onLogout} className="logout-btn">Logout</button>
+          <button onClick={handleLogout} className="logout-btn">Logout</button>
         </div>
       </div>
 

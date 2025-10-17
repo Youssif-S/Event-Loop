@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import DashboardComponent from '../components/Dashboard';
+import { API } from '../utils/api'; // + use auth API base
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -9,10 +10,23 @@ export default function Dashboard() {
     try { return s ? JSON.parse(s) : null; } catch { return null; }
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token'); localStorage.removeItem('user');
-    sessionStorage.removeItem('token'); sessionStorage.removeItem('user');
-    navigate('/login');
+  const handleLogout = async () => {
+    // + call backend logout then clear storages
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      if (token) {
+        await fetch(`${API}/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+    } catch (_) {
+      // ignore
+    } finally {
+      localStorage.removeItem('token'); localStorage.removeItem('user');
+      sessionStorage.removeItem('token'); sessionStorage.removeItem('user');
+      navigate('/login');
+    }
   };
 
   const showAlert = (type, msg) => {

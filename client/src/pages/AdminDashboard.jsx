@@ -1,9 +1,28 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaUsers, FaCalendarAlt, FaUserShield, FaClipboardList } from 'react-icons/fa';
+import { API } from '../utils/api';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      if (token) {
+        await fetch(`${API}/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+    } catch (_) {
+      // ignore
+    } finally {
+      localStorage.removeItem('token'); localStorage.removeItem('user');
+      sessionStorage.removeItem('token'); sessionStorage.removeItem('user');
+      navigate('/login');
+    }
+  };
 
   const dashboardCards = [
     {
@@ -39,6 +58,11 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
+        {/* Top bar with Logout */}
+        <div className="flex justify-end mb-4">
+          <button onClick={handleLogout} className="btn btn-sm btn-outline">Logout</button>
+        </div>
+
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-5xl font-bold text-gray-900 mb-4">
