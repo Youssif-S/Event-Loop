@@ -15,7 +15,7 @@ export default function WorkshopCreate() {
   const [startAt, setStartAt] = useState('');
   const [endAt, setEndAt] = useState('');
   const [registrationDeadline, setRegistrationDeadline] = useState('');
-  const [shortDescription, setShortDescription] = useState('');
+  const [description, setDescription] = useState('');
   const [fullAgenda, setFullAgenda] = useState('');
   const [facultyResponsible, setFacultyResponsible] = useState('MET');
   const [professors, setProfessors] = useState('');
@@ -71,30 +71,43 @@ export default function WorkshopCreate() {
       const token = localStorage.getItem('token');
       if (!token) return navigate('/login');
 
+      // Client-side required field checks (server enforces these too)
       if (!title || !startAt) {
         setError('Title and start date/time are required');
         setLoading(false);
         return;
       }
 
+  if (!description) { setError('Short description is required'); setLoading(false); return; }
+  if (!endAt) { setError('End date/time is required'); setLoading(false); return; }
+  if (!registrationDeadline) { setError('Registration deadline is required'); setLoading(false); return; }
+      if (!facultyResponsible) { setError('Faculty responsible is required'); setLoading(false); return; }
+      const profList = parseList(professors);
+      if (profList.length === 0) { setError('At least one professor is required'); setLoading(false); return; }
+  // extraResources is optional
+      if (!requiredBudget && requiredBudget !== 0) { setError('Required budget is required'); setLoading(false); return; }
+      if (isNaN(Number(requiredBudget)) || Number(requiredBudget) < 0) { setError('Required budget must be a positive number'); setLoading(false); return; }
+      if (!fundingSource) { setError('Funding source is required'); setLoading(false); return; }
+      if (!capacity && capacity !== 0) { setError('Capacity is required'); setLoading(false); return; }
+      if (!Number.isInteger(Number(capacity)) || Number(capacity) < 1) { setError('Capacity must be an integer >= 1'); setLoading(false); return; }
+
       const body = {
         title,
-        shortDescription,
-        description: shortDescription,
+        description,
         location,
         startAt: startAt ? new Date(startAt).toISOString() : undefined,
         endAt: endAt ? new Date(endAt).toISOString() : undefined,
         registrationDeadline: registrationDeadline ? new Date(registrationDeadline).toISOString() : undefined,
-        type: 'workshop',
+        
         facultyResponsible,
-        professors: parseList(professors),
-        requiredBudget: requiredBudget ? Number(requiredBudget) : undefined,
-        fundingSource: fundingSource || undefined,
+        professors: profList,
+        requiredBudget: Number(requiredBudget),
+        fundingSource: fundingSource,
         extraResources: extraResources.filter(r => r && r.trim()),
-        capacity: capacity ? Number(capacity) : undefined
+        capacity: Number(capacity)
       };
 
-      const res = await fetch(`${API_BASE}/events`, {
+      const res = await fetch(`${API_BASE}/events/workshop`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -154,13 +167,13 @@ export default function WorkshopCreate() {
             </div>
 
             <div className="mb-4">
-              <label className="label"><span className="label-text font-semibold">Short description</span></label>
-              <textarea className="textarea textarea-bordered w-full" rows={3} value={shortDescription} onChange={e => setShortDescription(e.target.value)} />
+              <label className="label"><span className="label-text font-semibold">Short description *</span></label>
+              <textarea className="textarea textarea-bordered w-full" rows={4} value={description} onChange={e => setDescription(e.target.value)} />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
-                <label className="label"><span className="label-text font-semibold">Location</span></label>
+                <label className="label"><span className="label-text font-semibold">Location *</span></label>
                 <select className="select select-bordered w-full" value={location} onChange={e => setLocation(e.target.value)}>
                   <option>GUC Cairo</option>
                   <option>GUC Berlin</option>
@@ -169,7 +182,7 @@ export default function WorkshopCreate() {
               </div>
 
               <div>
-                <label className="label"><span className="label-text font-semibold">Faculty Responsible</span></label>
+                <label className="label"><span className="label-text font-semibold">Faculty Responsible *</span></label>
                 <select className="select select-bordered w-full" value={facultyResponsible} onChange={e => setFacultyResponsible(e.target.value)}>
                   <option value="MET">MET</option>
                   <option value="IET">IET</option>
@@ -184,18 +197,18 @@ export default function WorkshopCreate() {
                 <input type="datetime-local" className="input input-bordered w-full" value={startAt} onChange={e => setStartAt(e.target.value)} required />
               </div>
               <div>
-                <label className="label"><span className="label-text font-semibold">End Date & Time</span></label>
+                <label className="label"><span className="label-text font-semibold">End Date & Time *</span></label>
                 <input type="datetime-local" className="input input-bordered w-full" value={endAt} onChange={e => setEndAt(e.target.value)} />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
-                <label className="label"><span className="label-text font-semibold">Registration Deadline</span></label>
+                <label className="label"><span className="label-text font-semibold">Registration Deadline *</span></label>
                 <input type="datetime-local" className="input input-bordered w-full" value={registrationDeadline} onChange={e => setRegistrationDeadline(e.target.value)} />
               </div>
               <div>
-                <label className="label"><span className="label-text font-semibold">Capacity</span></label>
+                <label className="label"><span className="label-text font-semibold">Capacity *</span></label>
                 <input type="number" min="1" className="input input-bordered w-full" value={capacity} onChange={e => setCapacity(e.target.value)} />
               </div>
             </div>
@@ -206,18 +219,18 @@ export default function WorkshopCreate() {
             </div>
 
             <div className="mb-4">
-              <label className="label"><span className="label-text font-semibold">Professors (comma-separated)</span></label>
+              <label className="label"><span className="label-text font-semibold">Professors (comma-separated) *</span></label>
               <input className="input input-bordered w-full" value={professors} onChange={e => setProfessors(e.target.value)} placeholder="Prof. A, Prof. B" />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
-                <label className="label"><span className="label-text font-semibold">Required Budget</span></label>
+                <label className="label"><span className="label-text font-semibold">Required Budget *</span></label>
                 <input type="number" min="0" className="input input-bordered w-full" value={requiredBudget} onChange={e => setRequiredBudget(e.target.value)} />
               </div>
 
               <div>
-                <label className="label"><span className="label-text font-semibold">Funding Source</span></label>
+                <label className="label"><span className="label-text font-semibold">Funding Source *</span></label>
                 <select className="select select-bordered w-full" value={fundingSource} onChange={e => setFundingSource(e.target.value)}>
                   <option value="GUC">GUC</option>
                   <option value="external">external</option>

@@ -259,19 +259,20 @@ export async function createWorkshop(req, res, next) {
 
     const schema = Joi.object({
       title: Joi.string().min(1).max(300).required(),
-      description: Joi.string().allow('').max(2000).optional(),
-      shortDescription: Joi.string().allow('').max(1000).optional(),
+      // Description is required; shortDescription removed per UI decision
+      description: Joi.string().min(1).max(2000).required(),
       location: Joi.string().valid('GUC Cairo','GUC Berlin','Other').required(),
       startAt: Joi.date().required(),
-      endAt: Joi.date().optional(),
-      registrationDeadline: Joi.date().optional(),
+      endAt: Joi.date().required(),
+      registrationDeadline: Joi.date().required(),
+      // fullAgenda made optional to avoid false empty validation errors
       fullAgenda: Joi.string().allow('').max(20000).optional(),
-      facultyResponsible: Joi.string().valid('MET','IET','others').optional(),
-      professors: Joi.array().items(Joi.string().max(200)).optional(),
-      requiredBudget: Joi.number().min(0).optional(),
-      fundingSource: Joi.string().valid('external','GUC').optional(),
+      facultyResponsible: Joi.string().valid('MET','IET','others').required(),
+      professors: Joi.array().items(Joi.string().max(200)).min(1).required(),
+      requiredBudget: Joi.number().min(0).required(),
+      fundingSource: Joi.string().valid('external','GUC').required(),
       extraResources: Joi.array().items(Joi.string().max(200)).optional(),
-      capacity: Joi.number().integer().min(1).optional()
+      capacity: Joi.number().integer().min(1).required()
     });
 
     const { value, error } = schema.validate(req.body);
@@ -288,7 +289,6 @@ export async function createWorkshop(req, res, next) {
     const workshop = await Event.create({
       title: value.title,
       description: value.description,
-      shortDescription: value.shortDescription,
       location: value.location,
       startAt: value.startAt,
       endAt: value.endAt,
