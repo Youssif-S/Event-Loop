@@ -27,7 +27,28 @@ export default function EventsBrowse() {
       if (!response.ok) throw new Error('Failed to fetch events');
       
       const data = await response.json();
-      setEvents(data);
+      let merged = data || [];
+
+      // Ensure workshops created by professors appear in browse results.
+      // If no explicit type filter is set (or user requested workshops), fetch workshops and merge any missing ones.
+      if (!typeFilter || typeFilter === 'workshop') {
+        try {
+          const wParams = new URLSearchParams({ upcoming: 'true', type: 'workshop' });
+          if (searchQuery) wParams.append('q', searchQuery);
+          const wRes = await fetch(`${API_BASE}/events?${wParams}`);
+          if (wRes.ok) {
+            const wData = await wRes.json();
+            const existingIds = new Set(merged.map(e => e._id));
+            const toAdd = (wData || []).filter(e => !existingIds.has(e._id));
+            if (toAdd.length) merged = merged.concat(toAdd);
+          }
+        } catch (err) {
+          // ignore secondary fetch errors — main list remains shown
+          console.warn('Failed to fetch workshops for merge', err);
+        }
+      }
+
+      setEvents(merged);
     } catch (err) {
       setError(err.message);
     } finally {

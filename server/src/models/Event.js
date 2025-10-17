@@ -28,7 +28,12 @@ const EventSchema = new mongoose.Schema({
   capacity: { type: Number, min: 0 },
   registrationEnabled: { type: Boolean, default: true },
   // Trip-specific field
-  price: { type: Number, min: 0 }
+  price: { type: Number, min: 0 },
+  // workshop-specific field
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User'},
+  professors: [{ type: String, trim: true }],
+  facultyResponsible: { type: String, trim: true },
+  pendingApproval: { type: String, enum: ["Accepted", "Rejected","Pending"], default: "Pending" }
 });
 
 export const Event = mongoose.model('Event', EventSchema);
