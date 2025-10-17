@@ -1,0 +1,314 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+
+const API_BASE = 'http://localhost:4000/api';
+
+// Helper function to get token from localStorage or sessionStorage
+const getToken = () => {
+  return localStorage.getItem('token') || sessionStorage.getItem('token');
+};
+
+export default function VendorBazaarApply() {
+  const { bazaarId } = useParams();
+  const navigate = useNavigate();
+  
+  const [bazaar, setBazaar] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  
+  const [boothSize, setBoothSize] = useState('2x2');
+  const [attendees, setAttendees] = useState([{ name: '', email: '' }]);
+
+  useEffect(() => {
+    fetchBazaar();
+  }, [bazaarId]);
+
+  const fetchBazaar = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const token = getToken();
+      const response = await fetch(`${API_BASE}/events/${bazaarId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.status === 401) {
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        navigate('/login');
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch bazaar details');
+      }
+
+      const data = await response.json();
+      
+      if (data.type !== 'bazaar') {
+        setError('This event is not a bazaar');
+        return;
+      }
+      
+      setBazaar(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addAttendee = () => {
+    if (attendees.length < 5) {
+      setAttendees([...attendees, { name: '', email: '' }]);
+    }
+  };
+
+  const removeAttendee = (index) => {
+    if (attendees.length > 1) {
+      setAttendees(attendees.filter((_, i) => i !== index));
+    }
+  };
+
+  const updateAttendee = (index, field, value) => {
+    const updated = [...attendees];
+    updated[index][field] = value;
+    setAttendees(updated);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    setSuccess('');
+
+    // Validate attendees
+    const validAttendees = attendees.filter(a => a.name.trim() && a.email.trim());
+    if (validAttendees.length === 0) {
+      setError('Please add at least one attendee');
+      setSubmitting(false);
+      return;
+    }
+
+    try {
+      const token = getToken();
+      const response = await fetch(`${API_BASE}/bazaars/${bazaarId}/applications`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          attendees: validAttendees,
+          boothSize
+        })
+      });
+
+      if (response.status === 401) {
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        navigate('/login');
+        return;
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to submit application');
+      }
+
+      setSuccess('Application submitted successfully!');
+      setTimeout(() => {
+        navigate('/vendor/applications');
+      }, 2000);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-base-200 flex items-center justify-center">
+        <span className="loading loading-spinner loading-lg"></span>
+      </div>
+    );
+  }
+
+  if (error && !bazaar) {
+    return (
+      <div className="min-h-screen bg-base-200 p-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="alert alert-error">
+            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{error}</span>
+          </div>
+          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-primary mt-4">
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-base-200 p-8">
+      <div className="max-w-4xl mx-auto">
+        <button onClick={() => navigate(-1)} className="btn btn-ghost mb-4">
+          ← Back
+        </button>
+
+        <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">{bazaar?.title}</h1>
+          <p className="text-gray-600 mb-4">{bazaar?.description}</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div>
+              <span className="font-semibold text-gray-700">Date:</span>
+              <p className="text-gray-600">
+                {bazaar?.startAt ? new Date(bazaar.startAt).toLocaleDateString() : 'TBA'}
+              </p>
+            </div>
+            <div>
+              <span className="font-semibold text-gray-700">Location:</span>
+              <p className="text-gray-600">{bazaar?.location || 'TBA'}</p>
+            </div>
+            <div>
+              <span className="font-semibold text-gray-700">Registration Deadline:</span>
+              <p className="text-gray-600">
+                {bazaar?.registrationDeadline ? new Date(bazaar.registrationDeadline).toLocaleDateString() : 'TBA'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow-lg p-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-6">Apply to Join Bazaar</h2>
+
+          {error && (
+            <div className="alert alert-error mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          )}
+
+          {success && (
+            <div className="alert alert-success mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>{success}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit}>
+            {/* Booth Size */}
+            <div className="form-control mb-6">
+              <label className="label">
+                <span className="label-text font-semibold text-gray-900">Booth Size *</span>
+              </label>
+              <select
+                className="select select-bordered bg-white"
+                value={boothSize}
+                onChange={(e) => setBoothSize(e.target.value)}
+                required
+              >
+                <option value="2x2">2x2 meters</option>
+                <option value="4x4">4x4 meters</option>
+              </select>
+            </div>
+
+            {/* Attendees */}
+            <div className="mb-6">
+              <label className="label">
+                <span className="label-text font-semibold text-gray-900">Attendees (1-5) *</span>
+              </label>
+              
+              {attendees.map((attendee, index) => (
+                <div key={index} className="border border-gray-300 rounded-lg p-4 mb-4">
+                  <div className="flex justify-between items-center mb-3">
+                    <h4 className="font-semibold text-gray-700">Attendee {index + 1}</h4>
+                    {attendees.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeAttendee(index)}
+                        className="btn btn-sm btn-error btn-outline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="form-control">
+                      <label className="label">
+                        <span className="label-text text-gray-700">Name</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="input input-bordered bg-white"
+                        value={attendee.name}
+                        onChange={(e) => updateAttendee(index, 'name', e.target.value)}
+                        placeholder="John Doe"
+                        required
+                      />
+                    </div>
+                    
+                    <div className="form-control">
+                      <label className="label">
+                        <span className="label-text text-gray-700">Email</span>
+                      </label>
+                      <input
+                        type="email"
+                        className="input input-bordered bg-white"
+                        value={attendee.email}
+                        onChange={(e) => updateAttendee(index, 'email', e.target.value)}
+                        placeholder="john@example.com"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {attendees.length < 5 && (
+                <button
+                  type="button"
+                  onClick={addAttendee}
+                  className="btn btn-outline btn-primary"
+                >
+                  + Add Another Attendee
+                </button>
+              )}
+            </div>
+
+            <div className="flex gap-4 justify-end">
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                className="btn btn-ghost"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={submitting}
+              >
+                {submitting ? <span className="loading loading-spinner"></span> : 'Submit Application'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

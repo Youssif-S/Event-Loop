@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const API_BASE = 'http://localhost:4000/api';
 
 export default function EventCreate() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [eventType, setEventType] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -49,11 +50,17 @@ export default function EventCreate() {
         setError('Only Event Office members can create events');
         setTimeout(() => navigate('/dashboard'), 2000);
       }
+      
+      // Check if event type is pre-selected from URL query parameter
+      const typeParam = searchParams.get('type');
+      if (typeParam && ['bazaar', 'trip', 'conference', 'workshop', 'seminar', 'other'].includes(typeParam)) {
+        setEventType(typeParam);
+      }
     } catch (e) {
       console.error('Failed to decode token', e);
       navigate('/login');
     }
-  }, [navigate]);
+  }, [navigate, searchParams]);
 
   const handleAddVendor = () => {
     setVendors([...vendors, { name: '', description: '', contact: '' }]);
@@ -102,12 +109,12 @@ export default function EventCreate() {
         startAt,
         endAt,
         type: eventType,
-        capacity: capacity ? parseInt(capacity) : undefined,
         registrationDeadline: registrationDeadline || undefined
       };
 
       if (eventType === 'trip') {
         eventData.price = price ? parseFloat(price) : undefined;
+        eventData.capacity = capacity ? parseInt(capacity) : undefined; // Only trips have capacity
       } else if (eventType === 'bazaar') {
         eventData.vendors = vendors.filter(v => v.name.trim());
       } else if (eventType === 'conference') {
@@ -234,7 +241,24 @@ export default function EventCreate() {
           <div className="flex items-center gap-4 mb-8">
             <button 
               className="btn btn-ghost btn-sm"
-              onClick={() => setEventType('')}
+              onClick={() => {
+                // If user came from a direct link with type parameter, go back to their dashboard
+                // Otherwise, clear the type to show selection
+                const typeParam = searchParams.get('type');
+                if (typeParam) {
+                  // They came from a direct link, go to dashboard
+                  if (userRole === 'event_office') {
+                    navigate('/events-office/dashboard');
+                  } else if (userRole === 'admin') {
+                    navigate('/admin/dashboard');
+                  } else {
+                    navigate('/dashboard');
+                  }
+                } else {
+                  // They selected from this page, go back to selection
+                  setEventType('');
+                }
+              }}
             >
               ← Back
             </button>
@@ -331,20 +355,40 @@ export default function EventCreate() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Capacity</span>
-                  </label>
-                  <input
-                    type="number"
-                    className="input input-bordered"
-                    value={capacity}
-                    onChange={(e) => setCapacity(e.target.value)}
-                    min="1"
-                  />
-                </div>
+              {/* Capacity only for trips */}
+              {eventType === 'trip' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="form-control">
+                    <label className="label">
+                      <span className="label-text font-semibold">Capacity *</span>
+                    </label>
+                    <input
+                      type="number"
+                      className="input input-bordered"
+                      value={capacity}
+                      onChange={(e) => setCapacity(e.target.value)}
+                      min="1"
+                      required
+                      placeholder="Maximum number of participants"
+                    />
+                    <label className="label">
+                      <span className="label-text-alt">Maximum number of people who can register</span>
+                    </label>
+                  </div>
 
+                  <div className="form-control">
+                    <label className="label">
+                      <span className="label-text font-semibold">Registration Deadline</span>
+                    </label>
+                    <input
+                      type="datetime-local"
+                      className="input input-bordered"
+                      value={registrationDeadline}
+                      onChange={(e) => setRegistrationDeadline(e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : (
                 <div className="form-control">
                   <label className="label">
                     <span className="label-text font-semibold">Registration Deadline</span>
@@ -356,7 +400,7 @@ export default function EventCreate() {
                     onChange={(e) => setRegistrationDeadline(e.target.value)}
                   />
                 </div>
-              </div>
+              )}
             </div>
           </div>
 

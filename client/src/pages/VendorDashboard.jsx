@@ -93,6 +93,52 @@ export default function VendorDashboard() {
           <p className="text-gray-600 text-lg">View and manage your participation in upcoming bazaars</p>
         </div>
 
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          <button
+            onClick={() => navigate('/vendor/applications')}
+            className="btn btn-lg bg-purple-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+            style={{
+              backgroundImage: 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #7e22ce 0%, #6b21a8 100%)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)'}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            My Applications
+          </button>
+          <button
+            onClick={() => navigate('/vendor/platform/apply')}
+            className="btn btn-lg bg-indigo-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+            style={{
+              backgroundImage: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)'}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+            Apply for Platform Booth
+          </button>
+          <button
+            onClick={() => navigate('/events/browse')}
+            className="btn btn-lg bg-blue-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+            style={{
+              backgroundImage: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            Browse All Events
+          </button>
+        </div>
+
         {/* Error Message */}
         {error && (
           <div className="alert alert-error shadow-lg mb-6">
@@ -168,10 +214,21 @@ export default function VendorDashboard() {
 
                     <div className="card-actions justify-end mt-4">
                       <button 
-                        className="btn btn-primary btn-sm"
+                        className="btn btn-outline btn-sm border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white hover:border-purple-600 transition-all duration-200"
                         onClick={() => navigate(`/events/${bazaar._id}`)}
                       >
                         View Details
+                      </button>
+                      <button 
+                        className="btn btn-sm text-white border-none shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200"
+                        style={{
+                          backgroundImage: 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)'
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #7e22ce 0%, #6b21a8 100%)'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)'}
+                        onClick={() => navigate(`/vendor/bazaar/${bazaar._id}/apply`)}
+                      >
+                        Apply Now
                       </button>
                     </div>
                   </div>

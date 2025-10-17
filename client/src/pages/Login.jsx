@@ -44,8 +44,10 @@ export default function Login() {
 
         // Navigate based on role
         const role = user.role;
-        if (role === 'admin' || role === 'event_office') {
+        if (role === 'admin') {
           navigate('/admin/dashboard');
+        } else if (role === 'event_office') {
+          navigate('/events-office/dashboard');
         } else if (role === 'vendor') {
           navigate('/vendor/dashboard');
         } else {
