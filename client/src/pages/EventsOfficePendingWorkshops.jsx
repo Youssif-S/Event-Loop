@@ -1,25 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaCheck, FaTimes, FaEdit, FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers } from 'react-icons/fa';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FaArrowLeft,
+  FaCheck,
+  FaTimes,
+  FaEdit,
+  FaCalendarAlt,
+  FaMapMarkerAlt,
+  FaClock,
+  FaUsers,
+} from "react-icons/fa";
 
-const API_BASE = 'http://localhost:4000/api';
+const API_BASE = "http://localhost:4000/api";
 
 // Helper function to get token
 const getToken = () => {
-  return localStorage.getItem('token') || sessionStorage.getItem('token');
+  return localStorage.getItem("token") || sessionStorage.getItem("token");
 };
 
 export default function EventsOfficePendingWorkshops() {
   const navigate = useNavigate();
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [processingId, setProcessingId] = useState(null);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showEditRequestModal, setShowEditRequestModal] = useState(false);
   const [selectedWorkshop, setSelectedWorkshop] = useState(null);
-  const [rejectionReason, setRejectionReason] = useState('');
-  const [editFeedback, setEditFeedback] = useState('');
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [editFeedback, setEditFeedback] = useState("");
 
   useEffect(() => {
     fetchPendingWorkshops();
@@ -27,16 +36,16 @@ export default function EventsOfficePendingWorkshops() {
 
   const fetchPendingWorkshops = async () => {
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       const token = getToken();
       const response = await fetch(`${API_BASE}/events/pending-workshops`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.status === 401) {
-        navigate('/login');
+        navigate("/login");
         return;
       }
 
@@ -44,7 +53,7 @@ export default function EventsOfficePendingWorkshops() {
         const data = await response.json();
         setWorkshops(data.workshops || []);
       } else {
-        throw new Error('Failed to fetch pending workshops');
+        throw new Error("Failed to fetch pending workshops");
       }
     } catch (err) {
       setError(err.message);
@@ -54,132 +63,145 @@ export default function EventsOfficePendingWorkshops() {
   };
 
   const handleApprove = async (workshopId) => {
-    if (!window.confirm('Are you sure you want to approve this workshop? It will be published and visible to students.')) {
+    if (
+      !window.confirm(
+        "Are you sure you want to approve this workshop? It will be published and visible to students."
+      )
+    ) {
       return;
     }
 
     setProcessingId(workshopId);
     try {
       const token = getToken();
-      const response = await fetch(`${API_BASE}/events/${workshopId}/approve-workshop`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+      const response = await fetch(
+        `${API_BASE}/events/${workshopId}/approve-workshop`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
         }
-      });
+      );
 
       if (response.ok) {
-        alert('Workshop approved successfully!');
+        alert("Workshop approved successfully!");
         fetchPendingWorkshops();
       } else {
         const data = await response.json();
-        alert(data.message || 'Failed to approve workshop');
+        alert(data.message || "Failed to approve workshop");
       }
     } catch (err) {
-      alert('Error: ' + err.message);
+      alert("Error: " + err.message);
     } finally {
       setProcessingId(null);
     }
   };
 
   const handleReject = (workshop) => {
-    console.log('Opening reject modal for workshop:', workshop._id);
+    console.log("Opening reject modal for workshop:", workshop._id);
     setSelectedWorkshop(workshop);
-    setRejectionReason('');
+    setRejectionReason("");
     setShowRejectModal(true);
   };
 
   const submitRejection = async () => {
-    console.log('Submitting rejection for workshop:', selectedWorkshop?._id);
+    console.log("Submitting rejection for workshop:", selectedWorkshop?._id);
     if (!selectedWorkshop) return;
 
     setProcessingId(selectedWorkshop._id);
     try {
       const token = getToken();
-      console.log('Sending rejection request...');
-      const response = await fetch(`${API_BASE}/events/${selectedWorkshop._id}/reject-workshop`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ reason: rejectionReason })
-      });
+      console.log("Sending rejection request...");
+      const response = await fetch(
+        `${API_BASE}/events/${selectedWorkshop._id}/reject-workshop`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ reason: rejectionReason }),
+        }
+      );
 
-      console.log('Rejection response status:', response.status);
+      console.log("Rejection response status:", response.status);
       if (response.ok) {
-        alert('Workshop rejected successfully!');
+        alert("Workshop rejected successfully!");
         setShowRejectModal(false);
         setSelectedWorkshop(null);
         fetchPendingWorkshops();
       } else {
         const data = await response.json();
-        console.error('Rejection failed:', data);
-        alert(data.message || 'Failed to reject workshop');
+        console.error("Rejection failed:", data);
+        alert(data.message || "Failed to reject workshop");
       }
     } catch (err) {
-      console.error('Rejection error:', err);
-      alert('Error: ' + err.message);
+      console.error("Rejection error:", err);
+      alert("Error: " + err.message);
     } finally {
       setProcessingId(null);
     }
   };
 
   const handleRequestEdits = (workshop) => {
-    console.log('Opening request edits modal for workshop:', workshop._id);
+    console.log("Opening request edits modal for workshop:", workshop._id);
     setSelectedWorkshop(workshop);
-    setEditFeedback('');
+    setEditFeedback("");
     setShowEditRequestModal(true);
   };
 
   const submitEditRequest = async () => {
-    console.log('Submitting edit request for workshop:', selectedWorkshop?._id);
+    console.log("Submitting edit request for workshop:", selectedWorkshop?._id);
     if (!selectedWorkshop) return;
     if (!editFeedback.trim()) {
-      alert('Please provide feedback for the professor');
+      alert("Please provide feedback for the professor");
       return;
     }
 
     setProcessingId(selectedWorkshop._id);
     try {
       const token = getToken();
-      console.log('Sending edit request...');
-      const response = await fetch(`${API_BASE}/events/${selectedWorkshop._id}/request-edits`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ feedback: editFeedback })
-      });
+      console.log("Sending edit request...");
+      const response = await fetch(
+        `${API_BASE}/events/${selectedWorkshop._id}/request-edits`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ feedback: editFeedback }),
+        }
+      );
 
-      console.log('Edit request response status:', response.status);
+      console.log("Edit request response status:", response.status);
       if (response.ok) {
-        alert('Edit request sent to professor successfully!');
+        alert("Edit request sent to professor successfully!");
         setShowEditRequestModal(false);
         setSelectedWorkshop(null);
         fetchPendingWorkshops();
       } else {
         const data = await response.json();
-        console.error('Edit request failed:', data);
-        alert(data.message || 'Failed to send edit request');
+        console.error("Edit request failed:", data);
+        alert(data.message || "Failed to send edit request");
       }
     } catch (err) {
-      console.error('Edit request error:', err);
-      alert('Error: ' + err.message);
+      console.error("Edit request error:", err);
+      alert("Error: " + err.message);
     } finally {
       setProcessingId(null);
     }
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
   };
 
@@ -198,7 +220,7 @@ export default function EventsOfficePendingWorkshops() {
         <div className="container mx-auto px-6 py-6">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => navigate('/events-office/dashboard')}
+              onClick={() => navigate("/events-office/dashboard")}
               className="btn btn-circle btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
             >
               <FaArrowLeft />
@@ -207,7 +229,9 @@ export default function EventsOfficePendingWorkshops() {
               <h1 className="text-3xl font-bold flex items-center gap-3">
                 <FaCalendarAlt /> Pending Workshop Approvals
               </h1>
-              <p className="text-teal-100 mt-1">Review and approve workshops submitted by professors</p>
+              <p className="text-teal-100 mt-1">
+                Review and approve workshops submitted by professors
+              </p>
             </div>
           </div>
         </div>
@@ -233,157 +257,102 @@ export default function EventsOfficePendingWorkshops() {
         {workshops.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
             <FaCalendarAlt className="text-6xl text-gray-300 mx-auto mb-4" />
-            <h3 className="text-2xl font-bold text-gray-700 mb-2">No Pending Workshops</h3>
+            <h3 className="text-2xl font-bold text-gray-700 mb-2">
+              No Pending Workshops
+            </h3>
             <p className="text-gray-500">All workshops have been reviewed!</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {workshops.map((workshop) => (
-              <div key={workshop._id} className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-shadow">
-                {/* Header */}
-                <div className="bg-gradient-to-r from-yellow-400 to-orange-400 p-6">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <h3 className="text-2xl font-bold text-white mb-2">{workshop.title}</h3>
-                      <p className="text-white/90">
-                        <strong>Professor:</strong> {workshop.createdBy?.name || workshop.createdBy?.email || 'Unknown'}
-                      </p>
-                    </div>
-                    <span className="badge badge-warning badge-lg">PENDING</span>
+              <div
+                key={workshop._id}
+                className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col ring-4 ring-yellow-400"
+              >
+                {/* Workshop Header */}
+                <div className="p-4 bg-gradient-to-r from-orange-400 to-yellow-400">
+                  <div className="flex items-start justify-between">
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-700">
+                      workshop
+                    </span>
                   </div>
                 </div>
 
-                {/* Body */}
-                <div className="p-6">
-                  {/* Description */}
-                  {workshop.description && (
-                    <div className="mb-4">
-                      <p className="text-gray-700">{workshop.description}</p>
-                    </div>
-                  )}
-
-                  {/* Details Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                    <div className="flex items-start gap-2">
-                      <FaMapMarkerAlt className="text-teal-500 mt-1" />
-                      <div>
-                        <p className="text-sm text-gray-600">Location</p>
-                        <p className="font-semibold">{workshop.location || 'Not specified'}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2">
-                      <FaClock className="text-teal-500 mt-1" />
-                      <div>
-                        <p className="text-sm text-gray-600">Date & Time</p>
-                        <p className="font-semibold">{formatDate(workshop.startAt)}</p>
-                        {workshop.endAt && <p className="text-sm text-gray-500">to {formatDate(workshop.endAt)}</p>}
-                      </div>
-                    </div>
-
-                    {workshop.facultyResponsible && (
-                      <div>
-                        <p className="text-sm text-gray-600">Faculty</p>
-                        <p className="font-semibold">{workshop.facultyResponsible}</p>
-                      </div>
+                {/* Workshop Body */}
+                <div className="p-6 flex flex-col justify-between h-full">
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2">
+                      {workshop.title}
+                    </h3>
+                    {workshop.description && (
+                      <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                        {workshop.description}
+                      </p>
                     )}
-
-                    {workshop.capacity && (
-                      <div className="flex items-start gap-2">
-                        <FaUsers className="text-teal-500 mt-1" />
-                        <div>
-                          <p className="text-sm text-gray-600">Capacity</p>
-                          <p className="font-semibold">{workshop.capacity} participants</p>
+                    <div className="space-y-2 mb-4">
+                      {workshop.location && (
+                        <div className="flex items-center text-sm text-gray-500">
+                          <FaMapMarkerAlt className="mr-2 text-teal-500" />
+                          {workshop.location}
                         </div>
+                      )}
+                      <div className="flex items-center text-sm text-gray-500">
+                        <FaClock className="mr-2 text-teal-500" />
+                        {formatDate(workshop.startAt)}
                       </div>
-                    )}
+                      {workshop.attendees && (
+                        <div className="flex items-center text-sm text-gray-500">
+                          <FaUsers className="mr-2 text-teal-500" />
+                          <span>
+                            {workshop.attendees.length}{" "}
+                            {workshop.attendees.length === 1
+                              ? "attendee"
+                              : "attendees"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
 
-                    {workshop.requiredBudget && (
-                      <div>
-                        <p className="text-sm text-gray-600">Budget</p>
-                        <p className="font-semibold">EGP {workshop.requiredBudget}</p>
-                      </div>
-                    )}
-
-                    {workshop.fundingSource && (
-                      <div>
-                        <p className="text-sm text-gray-600">Funding Source</p>
-                        <p className="font-semibold">{workshop.fundingSource}</p>
+                    {/* Workshop Creator Info */}
+                    {workshop.createdBy && (
+                      <div className="flex items-center text-sm text-gray-500">
+                        <span className="mr-2">👨‍🏫</span>
+                        Created by:{" "}
+                        {typeof workshop.createdBy === "object"
+                          ? `${workshop.createdBy.firstName || ""} ${
+                              workshop.createdBy.lastName || ""
+                            }`.trim() || workshop.createdBy.email
+                          : "Professor"}
                       </div>
                     )}
                   </div>
 
-                  {/* Professors */}
-                  {workshop.professors && workshop.professors.length > 0 && (
-                    <div className="mb-4">
-                      <p className="text-sm text-gray-600 mb-2">Participating Professors</p>
-                      <div className="flex flex-wrap gap-2">
-                        {workshop.professors.map((prof, idx) => (
-                          <span key={idx} className="badge badge-info">{prof}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Agenda */}
-                  {workshop.fullAgenda && (
-                    <div className="mb-4">
-                      <p className="text-sm text-gray-600 mb-2">Full Agenda</p>
-                      <div className="bg-gray-50 p-4 rounded-lg">
-                        <p className="text-sm whitespace-pre-wrap">{workshop.fullAgenda}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Extra Resources */}
-                  {workshop.extraResources && workshop.extraResources.length > 0 && (
-                    <div className="mb-6">
-                      <p className="text-sm text-gray-600 mb-2">Extra Required Resources</p>
-                      <ul className="list-disc list-inside space-y-1">
-                        {workshop.extraResources.map((resource, idx) => (
-                          <li key={idx} className="text-sm text-gray-700">{resource}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
                   {/* Actions */}
-                  <div className="flex gap-3">
+                  <div className="mt-4 space-y-2">
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleApprove(workshop._id)}
+                        disabled={processingId === workshop._id}
+                        className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition disabled:opacity-50"
+                      >
+                        {processingId === workshop._id
+                          ? "Processing..."
+                          : "✓ Accept"}
+                      </button>
+                      <button
+                        onClick={() => handleReject(workshop)}
+                        disabled={processingId === workshop._id}
+                        className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition disabled:opacity-50"
+                      >
+                        ✗ Reject
+                      </button>
+                    </div>
                     <button
-                      onClick={() => {
-                        console.log('Approve button clicked for workshop:', workshop._id);
-                        handleApprove(workshop._id);
-                      }}
+                      onClick={() => handleRequestEdits(workshop)}
                       disabled={processingId === workshop._id}
-                      className="btn btn-success flex-1"
+                      className="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-lg transition disabled:opacity-50"
                     >
-                      {processingId === workshop._id ? (
-                        <span className="loading loading-spinner loading-sm"></span>
-                      ) : (
-                        <><FaCheck className="mr-2" /> Approve & Publish</>
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        console.log('Request Edits button clicked for workshop:', workshop._id);
-                        handleRequestEdits(workshop);
-                      }}
-                      disabled={processingId === workshop._id}
-                      className="btn btn-warning flex-1"
-                    >
-                      <FaEdit className="mr-2" /> Request Edits
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        console.log('Reject button clicked for workshop:', workshop._id);
-                        handleReject(workshop);
-                      }}
-                      disabled={processingId === workshop._id}
-                      className="btn btn-error flex-1"
-                    >
-                      <FaTimes className="mr-2" /> Reject
+                      ✎ Request Edits
                     </button>
                   </div>
                 </div>
@@ -398,10 +367,10 @@ export default function EventsOfficePendingWorkshops() {
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
             {/* Background overlay */}
-            <div 
-              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" 
+            <div
+              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
               onClick={() => {
-                console.log('Backdrop clicked');
+                console.log("Backdrop clicked");
                 setShowRejectModal(false);
                 setSelectedWorkshop(null);
               }}
@@ -410,11 +379,13 @@ export default function EventsOfficePendingWorkshops() {
             {/* Modal panel */}
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full relative z-50">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">Reject Workshop</h3>
+                <h3 className="text-lg font-bold text-gray-900 mb-4">
+                  Reject Workshop
+                </h3>
                 <p className="text-sm text-gray-600 mb-4">
                   Are you sure you want to reject "{selectedWorkshop?.title}"?
                 </p>
-                
+
                 <div className="form-control">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Rejection Reason (Optional)
@@ -430,22 +401,22 @@ export default function EventsOfficePendingWorkshops() {
               </div>
 
               <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
-                <button 
+                <button
                   type="button"
                   className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50"
                   onClick={() => {
-                    console.log('Reject button clicked in modal');
+                    console.log("Reject button clicked in modal");
                     submitRejection();
                   }}
                   disabled={processingId}
                 >
-                  {processingId ? 'Processing...' : 'Reject Workshop'}
+                  {processingId ? "Processing..." : "Reject Workshop"}
                 </button>
-                <button 
+                <button
                   type="button"
                   className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:w-auto sm:text-sm"
                   onClick={() => {
-                    console.log('Cancel button clicked');
+                    console.log("Cancel button clicked");
                     setShowRejectModal(false);
                     setSelectedWorkshop(null);
                   }}
@@ -464,10 +435,10 @@ export default function EventsOfficePendingWorkshops() {
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
             {/* Background overlay */}
-            <div 
-              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" 
+            <div
+              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
               onClick={() => {
-                console.log('Backdrop clicked');
+                console.log("Backdrop clicked");
                 setShowEditRequestModal(false);
                 setSelectedWorkshop(null);
               }}
@@ -476,11 +447,14 @@ export default function EventsOfficePendingWorkshops() {
             {/* Modal panel */}
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full relative z-50">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">Request Edits</h3>
+                <h3 className="text-lg font-bold text-gray-900 mb-4">
+                  Request Edits
+                </h3>
                 <p className="text-sm text-gray-600 mb-4">
-                  Provide feedback to the professor for "{selectedWorkshop?.title}"
+                  Provide feedback to the professor for "
+                  {selectedWorkshop?.title}"
                 </p>
-                
+
                 <div className="form-control">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Feedback <span className="text-red-500">*</span>
@@ -494,28 +468,30 @@ export default function EventsOfficePendingWorkshops() {
                     required
                   ></textarea>
                   {!editFeedback.trim() && (
-                    <p className="mt-1 text-xs text-gray-500">Please provide feedback to send this request</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Please provide feedback to send this request
+                    </p>
                   )}
                 </div>
               </div>
 
               <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
-                <button 
+                <button
                   type="button"
                   className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-yellow-600 text-base font-medium text-white hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50"
                   onClick={() => {
-                    console.log('Send Feedback button clicked in modal');
+                    console.log("Send Feedback button clicked in modal");
                     submitEditRequest();
                   }}
                   disabled={processingId || !editFeedback.trim()}
                 >
-                  {processingId ? 'Sending...' : 'Send Feedback'}
+                  {processingId ? "Sending..." : "Send Feedback"}
                 </button>
-                <button 
+                <button
                   type="button"
                   className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:w-auto sm:text-sm"
                   onClick={() => {
-                    console.log('Cancel button clicked');
+                    console.log("Cancel button clicked");
                     setShowEditRequestModal(false);
                     setSelectedWorkshop(null);
                   }}

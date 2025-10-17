@@ -38,7 +38,10 @@ export default function EventsOfficeEvents() {
   }, [events, searchTerm, typeFilter]);
 
   const applyFilters = () => {
-    let filtered = [...events];
+    let filtered = events.filter(
+      (event) =>
+        !(event.type === "workshop" && event.pendingApproval === "Pending")
+    );
 
     // Apply search filter
     if (searchTerm) {
