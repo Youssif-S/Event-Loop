@@ -10,10 +10,11 @@ const registerSchema = Joi.object({
   firstName: Joi.string().min(1).max(60).required(),
   lastName: Joi.string().min(1).max(60).required(),
   email: Joi.string()
-    .email()
-    .pattern(/guc\.edu\.eg$/i)
+    .pattern(/^[a-zA-Z0-9._%+-]+@([a-zA-Z0-9-]+\.)*guc\.edu\.eg$/i)
     .required()
-    .messages({ 'string.pattern.base': 'Email must end with guc.edu.eg' }),
+    .messages({ 
+      'string.pattern.base': 'Email must be a valid email ending with guc.edu.eg (e.g., name@guc.edu.eg, name@student.guc.edu.eg)' 
+    }),
   password: Joi.string().min(6).required(),
   uniId: Joi.string().min(3).required(),
   role: Joi.string().valid('student','staff','ta','professor').default('student')
@@ -22,9 +23,7 @@ const registerSchema = Joi.object({
 const vendorRegisterSchema = Joi.object({
   email: Joi.string()
     .email()
-    .pattern(/guc\.edu\.eg$/i)
-    .required()
-    .messages({ 'string.pattern.base': 'Email must end with guc.edu.eg' }),
+    .required(),
   password: Joi.string().min(6).required(),
   companyName: Joi.string().min(1).max(100).required()
 });
@@ -42,23 +41,29 @@ export async function register(req, res, next) {
 
     const passwordHash = await bcrypt.hash(value.password, 10);
     
-    // Auto-verify students, others remain unverified
-    const isStudent = !value.role || value.role === 'student';
+    // Determine the role - use requested role directly
+    const requestedRole = value.role || 'student';
+    const isStudent = requestedRole === 'student';
 
-    // always create as student initially
+    // Create user with their requested role
     const user = await User.create({
       firstName: value.firstName,
       lastName: value.lastName,
       email: value.email,
       uniId: value.uniId,
-      role: 'student',
+      role: requestedRole, // Assign requested role immediately
       passwordHash,
-      isVerified: isStudent // Auto-verify students
+      // Auto-verify ONLY students, others remain unverified
+      isVerified: isStudent
     });
     
-    // if user requested another role, create a role request for admins to review
-    if (value.role && value.role !== 'student') {
-      await RoleRequest.create({ userId: user._id, requestedRole: value.role, status: 'pending' });
+    // If requesting staff/TA/professor role, create a role request for admin verification
+    if (!isStudent) {
+      await RoleRequest.create({ 
+        userId: user._id, 
+        requestedRole: requestedRole, 
+        status: 'pending' 
+      });
     }
     
     const token = signToken(user);
@@ -68,7 +73,11 @@ export async function register(req, res, next) {
 
 export async function registerVendor(req, res, next) {
   try {
-    const { value, error } = vendorRegisterSchema.validate(req.body);
+    // Handle both JSON and FormData (from frontend file uploads)
+    const bodyData = req.body;
+    
+    // Validate the data
+    const { value, error } = vendorRegisterSchema.validate(bodyData);
     if (error) return res.status(400).json({ message: error.message });
 
     value.email = value.email.toLowerCase();
@@ -82,6 +91,8 @@ export async function registerVendor(req, res, next) {
       passwordHash,
       companyName: value.companyName,
       role: 'vendor'
+      // Note: taxCard and logo files are ignored for now
+      // They can be stored in req.files if multer middleware is added
     });
     const token = signToken(user);
     res.status(201).json({ token, user: publicUser(user) });
@@ -91,9 +102,10 @@ export async function registerVendor(req, res, next) {
 const loginSchema = Joi.object({
   email: Joi.string()
     .email()
-    .pattern(/guc\.edu\.eg$/i)
     .required()
-    .messages({ 'string.pattern.base': 'Email must end with guc.edu.eg' }),
+    .messages({ 
+      'string.email': 'Email must be a valid email address' 
+    }),
   password: Joi.string().required()
 });
 
@@ -111,10 +123,10 @@ export async function login(req, res, next) {
       return res.status(403).json({ message: 'Your account has been blocked. Please contact support.' });
     }
 
-    // Allow admin AND students to bypass verification check
-    // Only require verification for Staff/TA/Professor
-    if (!user.isVerified && !['admin', 'student'].includes(user.role)) {
-      return res.status(403).json({ message: 'Account not verified. Please check your email for a verification link.' });
+    // Only allow verified users OR admins to login
+    // Students must be verified, faculty must be verified, vendors must be verified
+    if (!user.isVerified && user.role !== 'admin') {
+      return res.status(403).json({ message: 'Account not verified. Please check your email for a verification link or wait for admin approval.' });
     }
 
     const passwordMatch = await bcrypt.compare(value.password, user.passwordHash);
@@ -243,7 +255,16 @@ export async function deleteAdmin(req, res, next) {
 export async function listRoleRequests(req, res, next) {
   try {
     const requests = await RoleRequest.find().populate('userId').lean();
-    res.json({ requests: requests.map(r => ({ id: r._id.toString(), user: publicUser(r.userId), requestedRole: r.requestedRole, status: r.status })) });
+    // Filter out requests where user was deleted and map to response format
+    const validRequests = requests
+      .filter(r => r.userId) // Only include requests with valid users
+      .map(r => ({ 
+        id: r._id.toString(), 
+        user: publicUser(r.userId), 
+        requestedRole: r.requestedRole, 
+        status: r.status 
+      }));
+    res.json({ requests: validRequests });
   } catch (err) { next(err); }
 }
 
@@ -330,9 +351,8 @@ export async function verifyRole(req, res, next) {
     if (!reqDoc) return res.status(404).json({ message: 'Invalid token' });
     if (reqDoc.expiresAt && reqDoc.expiresAt < new Date()) return res.status(400).json({ message: 'Token expired' });
     
-    // Update user role and set as verified
+    // User already has their role assigned, just verify them
     const user = await User.findById(reqDoc.userId._id);
-    user.role = reqDoc.assignedRole || reqDoc.requestedRole;
     user.isVerified = true; // Mark user as verified
     await user.save();
 
@@ -341,7 +361,7 @@ export async function verifyRole(req, res, next) {
     reqDoc.expiresAt = undefined;
     await reqDoc.save();
     // Redirect to the login page on the client
-    res.redirect(`${process.env.CLIENT_ORIGIN || 'http://localhost:5000'}?view=login`);
+    res.redirect(`${process.env.CLIENT_ORIGIN || 'http://localhost:5000'}/login`);
   } catch (err) { next(err); }
 }
 
@@ -469,3 +489,29 @@ export async function unblockUser(req, res, next) {
     next(err); 
   }
 }
+
+// Verify a vendor account (admin only)
+export async function verifyVendor(req, res, next) {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    
+    if (user.role !== 'vendor') {
+      return res.status(400).json({ message: 'User is not a vendor' });
+    }
+    
+    if (user.isVerified) {
+      return res.status(400).json({ message: 'Vendor is already verified' });
+    }
+    
+    user.isVerified = true;
+    await user.save();
+    
+    res.json({ message: 'Vendor verified successfully', user: publicUser(user) });
+  } catch (err) { 
+    next(err); 
+  }
+}
+

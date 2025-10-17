@@ -36,6 +36,9 @@ export default function StudentDashboard({ user, onLogout, showAlert }) {
               <Link to="/events/browse">
                 <button className="primary">Browse Events</button>
               </Link>
+              <Link to="/events/calendar">
+                <button>Event Calendar</button>
+              </Link>
               <Link to="/my-events">
                 <button>My Registrations</button>
               </Link>

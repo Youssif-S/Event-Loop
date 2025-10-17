@@ -130,6 +130,44 @@ export default function AdminUsers() {
     }
   };
 
+  const verifyVendor = async (userId) => {
+    setError('');
+    setSuccessMessage('');
+    setProcessingUserId(userId);
+
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const result = await postJson(`${API}/users/${userId}/verify-vendor`, {}, token);
+      
+      if (result.status === 200) {
+        // Update the user in the local state
+        setUsers(prevUsers =>
+          prevUsers.map(user =>
+            user.id === userId
+              ? { ...user, isVerified: true }
+              : user
+          )
+        );
+        setSuccessMessage('Vendor verified successfully');
+        setTimeout(() => setSuccessMessage(''), 3000);
+      } else if (result.status === 401 || result.status === 403) {
+        setError('Unauthorized. Redirecting to login...');
+        setTimeout(() => navigate('/login'), 2000);
+      } else {
+        setError(result.body?.message || 'Failed to verify vendor');
+      }
+    } catch (err) {
+      setError(err.message || 'An error occurred while verifying vendor');
+    } finally {
+      setProcessingUserId(null);
+    }
+  };
+
   const getRoleBadgeColor = (role) => {
     const colors = {
       admin: 'bg-red-100 text-red-800',
@@ -335,27 +373,47 @@ export default function AdminUsers() {
                         {user.role === 'admin' ? (
                           <span className="text-gray-400 text-sm">Protected</span>
                         ) : (
-                          <button
-                            onClick={() => toggleUserStatus(user.id, user.isBlocked)}
-                            disabled={processingUserId === user.id}
-                            className={`btn btn-sm ${
-                              !user.isBlocked
-                                ? 'btn-error'
-                                : 'btn-success'
-                            }`}
-                          >
-                            {processingUserId === user.id ? (
-                              <span className="loading loading-spinner loading-sm"></span>
-                            ) : !user.isBlocked ? (
-                              <>
-                                <FaBan className="mr-1" /> Block
-                              </>
-                            ) : (
-                              <>
-                                <FaCheckCircle className="mr-1" /> Unblock
-                              </>
+                          <div className="flex gap-2 justify-center">
+                            {/* Verify Vendor button - only show for unverified vendors */}
+                            {user.role === 'vendor' && !user.isVerified && (
+                              <button
+                                onClick={() => verifyVendor(user.id)}
+                                disabled={processingUserId === user.id}
+                                className="btn btn-sm btn-info"
+                                title="Verify Vendor"
+                              >
+                                {processingUserId === user.id ? (
+                                  <span className="loading loading-spinner loading-sm"></span>
+                                ) : (
+                                  <>
+                                    <FaCheckCircle className="mr-1" /> Verify
+                                  </>
+                                )}
+                              </button>
                             )}
-                          </button>
+                            {/* Block/Unblock button */}
+                            <button
+                              onClick={() => toggleUserStatus(user.id, user.isBlocked)}
+                              disabled={processingUserId === user.id}
+                              className={`btn btn-sm ${
+                                !user.isBlocked
+                                  ? 'btn-error'
+                                  : 'btn-success'
+                              }`}
+                            >
+                              {processingUserId === user.id ? (
+                                <span className="loading loading-spinner loading-sm"></span>
+                              ) : !user.isBlocked ? (
+                                <>
+                                  <FaBan className="mr-1" /> Block
+                                </>
+                              ) : (
+                                <>
+                                  <FaCheckCircle className="mr-1" /> Unblock
+                                </>
+                              )}
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>

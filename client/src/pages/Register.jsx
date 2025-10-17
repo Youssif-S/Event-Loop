@@ -32,13 +32,22 @@ export default function Register() {
   const [taxCard, setTaxCard] = useState(null);
   const [logo, setLogo] = useState(null);
 
+  useEffect(() => {
+    if (selectedType === USER_TYPES.FACULTY) {
+      setRole('staff');
+    } else if (selectedType === USER_TYPES.STUDENT) {
+      setRole('student');
+    }
+  }, [selectedType]);
+
   const isFormValid = () => {
     if (!email || !password || !confirmPassword) return false;
     if (password !== confirmPassword) return false;
     
     if (selectedType === USER_TYPES.STUDENT || selectedType === USER_TYPES.FACULTY) {
       if (!firstName || !lastName || !gucId) return false;
-      if (!email.endsWith('@guc.edu.eg')) return false;
+      // Allow any email ending with guc.edu.eg (including subdomains like @student.guc.edu.eg)
+      if (!email.endsWith('guc.edu.eg')) return false;
     }
     
     if (selectedType === USER_TYPES.VENDOR) {
@@ -97,7 +106,7 @@ export default function Register() {
           password,
           firstName,
           lastName,
-          gucId,
+          uniId: gucId, // Backend expects 'uniId', frontend uses 'gucId'
           role: selectedType === USER_TYPES.STUDENT ? 'student' : role
         };
 
@@ -300,9 +309,9 @@ export default function Register() {
                         required
                       />
                     </div>
-                    {email && !email.endsWith('@guc.edu.eg') && (
+                    {email && !email.endsWith('guc.edu.eg') && (
                       <label className="label">
-                        <span className="label-text-alt text-error">Must be a GUC email address</span>
+                        <span className="label-text-alt text-error">Must end with guc.edu.eg (e.g., name@guc.edu.eg or name@student.guc.edu.eg)</span>
                       </label>
                     )}
                   </div>
