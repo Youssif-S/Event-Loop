@@ -47,6 +47,10 @@ export async function getEvent(req, res, next) {
     const { id } = req.params;
     const event = await Event.findById(id).lean();
     if (!event) return res.status(404).json({ message: 'Event not found' });
+    
+    // Add registeredUsers field for frontend compatibility
+    event.registeredUsers = event.attendees || [];
+    
     res.json(event);
   } catch (err) {
     next(err);
@@ -511,6 +515,69 @@ export async function requestWorkshopEdits(req, res, next) {
     console.log('✅ After update - Status:', workshop.pendingApproval, 'needsRevision:', workshop.needsRevision);
 
     res.json({ message: 'Edit request sent to professor successfully', workshop });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/events/:id/register - register for an event
+export async function registerForEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Check if event has already passed
+    if (new Date(event.startAt) < new Date()) {
+      return res.status(400).json({ message: 'Cannot register for past events' });
+    }
+
+    // Check if already registered
+    if (event.attendees && event.attendees.includes(userId)) {
+      return res.status(400).json({ message: 'You are already registered for this event' });
+    }
+
+    // Check capacity for trips
+    if (event.capacity && event.attendees && event.attendees.length >= event.capacity) {
+      return res.status(400).json({ message: 'Event is full' });
+    }
+
+    // Add user to attendees
+    event.attendees = event.attendees || [];
+    event.attendees.push(userId);
+    await event.save();
+
+    res.json({ message: 'Successfully registered for event', event });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/events/:id/unregister - unregister from an event
+export async function unregisterFromEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Check if registered
+    if (!event.attendees || !event.attendees.includes(userId)) {
+      return res.status(400).json({ message: 'You are not registered for this event' });
+    }
+
+    // Remove user from attendees
+    event.attendees = event.attendees.filter(attendeeId => attendeeId.toString() !== userId);
+    await event.save();
+
+    res.json({ message: 'Successfully unregistered from event', event });
   } catch (err) {
     next(err);
   }

@@ -11,7 +11,9 @@ import {
   getPendingWorkshops,
   approveWorkshop,
   rejectWorkshop,
-  requestWorkshopEdits
+  requestWorkshopEdits,
+  registerForEvent,
+  unregisterFromEvent
 } from '../controllers/eventController.js';
 import { requireAuth, requireRoles } from '../middleware/auth.js';
 
@@ -28,6 +30,8 @@ router.patch('/:id', requireAuth, updateEvent);
 router.patch('/:id/approve-workshop', requireAuth, requireRoles('event_office', 'admin'), approveWorkshop);
 router.patch('/:id/reject-workshop', requireAuth, requireRoles('event_office', 'admin'), rejectWorkshop);
 router.patch('/:id/request-edits', requireAuth, requireRoles('event_office', 'admin'), requestWorkshopEdits);
+router.post('/:id/register', requireAuth, registerForEvent);
+router.post('/:id/unregister', requireAuth, unregisterFromEvent);
 router.delete('/:id', requireAuth, requireRoles('event_office','admin'), deleteEvent);
 
 export default router;
