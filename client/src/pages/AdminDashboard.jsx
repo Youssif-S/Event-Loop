@@ -52,6 +52,13 @@ export default function AdminDashboard() {
       icon: FaClipboardList,
       color: 'from-orange-500 to-orange-600',
       path: '/admin/role-requests'
+    },
+    {
+      title: 'Platform Booth Applications',
+      description: 'Review and manage vendor platform booth applications.',
+      icon: FaClipboardList,
+      color: 'from-pink-500 to-pink-600',
+      path: '/admin/platform-applications'
     }
   ];
 
