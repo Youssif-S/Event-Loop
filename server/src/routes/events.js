@@ -10,7 +10,7 @@ router.post('/', requireAuth, requireRoles('event_office','admin','professor'), 
 router.post('/workshop', requireAuth, requireRoles('professor'), createWorkshop);
 router.get('/my-workshops', requireAuth, getMyWorkshops);
 router.get('/:id', getEvent);
-router.patch('/:id', requireAuth, requireRoles('event_office','admin'), updateEvent);
+router.patch('/:id', requireAuth, updateEvent);
 router.delete('/:id', requireAuth, requireRoles('event_office','admin'), deleteEvent);
 
 export default router;

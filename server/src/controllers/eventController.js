@@ -154,8 +154,29 @@ export async function updateEvent(req, res, next) {
 
     const event = await Event.findById(id);
     if (!event) return res.status(404).json({ message: 'Event not found' });
+    // preserve original type to prevent professors from changing it
+    const originalType = event.type;
     if (event.startAt && new Date(event.startAt) <= new Date()) {
       return res.status(400).json({ message: 'Cannot edit an event that already started or is in progress' });
+    }
+
+    // Authorization: allow admin and event_office to edit any event.
+    // Professors may edit only workshops they created.
+    if (!req.user) return res.status(401).json({ message: 'Missing user' });
+    const role = req.user.role;
+    if (role === 'professor') {
+      if (event.type !== 'workshop') {
+        return res.status(403).json({ message: 'Professors can only edit their workshops' });
+      }
+      // compare createdBy (ObjectId) with req.user.id (string)
+      const creatorId = event.createdBy ? event.createdBy.toString() : null;
+      if (!creatorId || creatorId !== req.user.id) {
+        return res.status(403).json({ message: 'You do not own this workshop' });
+      }
+    } else if (role === 'admin' || role === 'event_office') {
+      // allowed
+    } else {
+      return res.status(403).json({ message: 'Insufficient role to edit this event' });
     }
 
     // date guards when updating:
@@ -183,7 +204,21 @@ export async function updateEvent(req, res, next) {
       }
     }
 
-    Object.assign(event, value);
+    // Prevent professors from changing protected fields
+    let updates = { ...value };
+    if (req.user.role === 'professor') {
+      delete updates.type;
+      delete updates.createdBy;
+      delete updates.attendees;
+      delete updates.vendors;
+      delete updates.price;
+    }
+
+    Object.assign(event, updates);
+    // Ensure professors cannot change the event type even if they attempted to send it
+    if (req.user && req.user.role === 'professor') {
+      event.type = originalType;
+    }
     await event.save();
     res.json(event);
   } catch (err) {
@@ -302,7 +337,8 @@ export async function createWorkshop(req, res, next) {
       extraResources: value.extraResources || [],
       capacity: value.capacity,
       // record creator (req.user.id is set by auth middleware)
-      createdBy: req.user.id
+      createdBy: req.user.id,
+      pendingApproval: "Pending"
     });
 
     res.status(201).json(workshop);

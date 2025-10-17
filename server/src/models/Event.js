@@ -32,7 +32,8 @@ const EventSchema = new mongoose.Schema({
   // workshop-specific field
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User'},
   professors: [{ type: String, trim: true }],
-  facultyResponsible: { type: String, trim: true }
+  facultyResponsible: { type: String, trim: true },
+  pendingApproval: { type: String, enum: ["Accepted", "Rejected","Pending"], default: "Pending" }
 });
 
 export const Event = mongoose.model('Event', EventSchema);

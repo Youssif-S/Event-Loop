@@ -51,16 +51,28 @@ export default function MyWorkshops() {
         {!loading && !error && (
           <div className="space-y-4">
             {workshops.length === 0 && <div className="card p-4">You have not created any workshops yet.</div>}
-            {workshops.map(w => (
-              <div key={w._id || w.id} className="card p-4">
-                <h2 className="text-lg font-semibold">{w.title}</h2>
-                <p className="text-sm opacity-70">{w.shortDescription || ''}</p>
-                <p className="text-sm">Location: {w.location} — Start: {new Date(w.startAt).toLocaleString()}</p>
-                <div className="mt-2">
-                  <button className="btn btn-primary btn-sm" onClick={() => navigate(`/events/${w._id || w.id}`)}>View</button>
+            {workshops.map(w => {
+              const status = w.pendingApproval || 'N/A';
+              const statusClass = status === 'Accepted' ? 'badge-success' : status === 'Rejected' ? 'badge-error' : status === 'Pending' ? 'badge-warning' : 'badge-ghost';
+              return (
+                <div key={w._id || w.id} className="card p-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h2 className="text-lg font-semibold">{w.title}</h2>
+                      <p className="text-sm opacity-70">{w.description || ''}</p>
+                      <p className="text-sm">Location: {w.location} — Start: {new Date(w.startAt).toLocaleString()}</p>
+                    </div>
+                    <div className="text-right">
+                      <span className={`badge ${statusClass} text-sm`}>{status}</span>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    <button className="btn btn-primary btn-sm" onClick={() => navigate(`/events/${w._id || w.id}`)}>View</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/events/${w._id || w.id}/edit`)}>Edit</button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
