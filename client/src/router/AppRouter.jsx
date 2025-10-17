@@ -24,6 +24,9 @@ import GymSchedule from '../pages/GymSchedule';
 import GymScheduleViewer from '../pages/GymScheduleViewer';
 import MyRegistrations from '../components/MyRegistrations';
 import EventCalendar from '../pages/EventCalendar';
+import BazaarsBrowse from '../pages/BazaarsBrowse';
+import BazaarApply from '../pages/BazaarApply';
+import MyBazaarApplications from '../pages/MyBazaarApplications';
 
 export default function AppRouter() {
   return (
@@ -47,6 +50,9 @@ export default function AppRouter() {
       <Route path="/events/:id/attendees" element={<EventAttendees />} />
       <Route path="/vendor/dashboard" element={<VendorDashboard />} />
       <Route path="/vendor/events" element={<VendorEvents />} />
+      <Route path="/bazaars" element={<BazaarsBrowse />} />
+      <Route path="/bazaars/:bazaarId/apply" element={<BazaarApply />} />
+      <Route path="/bazaars/my-applications" element={<MyBazaarApplications />} />
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/role-requests" element={<AdminRoleRequests />} />

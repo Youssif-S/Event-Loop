@@ -4,6 +4,7 @@ import cors from 'cors';
 import authRoutes from './routes/auth.js';
 import eventsRoutes from './routes/events.js';
 import registrationRoutes from './routes/registrations.js';
+import bazaarApplicationRoutes from './routes/bazaarApplications.js';
 import courtsRoutes from './routes/courts.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -26,6 +27,7 @@ app.use(cors({
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api', registrationRoutes);
+app.use('/api', bazaarApplicationRoutes);
 app.use('/api/courts', courtsRoutes);
 app.use('/api/sessions', gymSessionRouter);
 
