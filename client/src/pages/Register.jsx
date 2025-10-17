@@ -32,6 +32,14 @@ export default function Register() {
   const [taxCard, setTaxCard] = useState(null);
   const [logo, setLogo] = useState(null);
 
+  useEffect(() => {
+    if (selectedType === USER_TYPES.FACULTY) {
+      setRole('staff');
+    } else if (selectedType === USER_TYPES.STUDENT) {
+      setRole('student');
+    }
+  }, [selectedType]);
+
   const isFormValid = () => {
     if (!email || !password || !confirmPassword) return false;
     if (password !== confirmPassword) return false;

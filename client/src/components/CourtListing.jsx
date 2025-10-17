@@ -1,40 +1,145 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import './CourtListing.css';
 
+const API_BASE = 'http://localhost:4000/api';
+
+// Helper function to get token from either storage
+const getToken = () => {
+  return localStorage.getItem('token') || sessionStorage.getItem('token');
+};
+
 export default function CourtListing() {
-  const courts = [
-    {
-      id: 1,
-      name: 'Main Basketball Court',
-      type: 'basketball',
-      location: 'Sports Center, Ground Floor',
-      availability: [
-        { day: 'Monday', timeSlots: ['9:00 AM - 11:00 AM', '2:00 PM - 5:00 PM'] },
-        { day: 'Tuesday', timeSlots: ['10:00 AM - 1:00 PM', '3:00 PM - 6:00 PM'] },
-      ],
-    },
-    {
-      id: 2,
-      name: 'Tennis Court A',
-      type: 'tennis',
-      location: 'Outdoor Sports Area',
-      availability: [
-        { day: 'Monday', timeSlots: ['8:00 AM - 12:00 PM', '1:00 PM - 4:00 PM'] },
-        { day: 'Wednesday', timeSlots: ['9:00 AM - 1:00 PM', '2:00 PM - 5:00 PM'] },
-      ],
-    },
-    {
-      id: 3,
-      name: 'Football Field',
-      type: 'football',
-      location: 'North Campus',
-      availability: [
-        { day: 'Thursday', timeSlots: ['10:00 AM - 2:00 PM'] },
-        { day: 'Friday', timeSlots: ['9:00 AM - 12:00 PM', '1:00 PM - 6:00 PM'] },
-      ],
-    },
-  ];
+  const [courts, setCourts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selectedCourt, setSelectedCourt] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [reserving, setReserving] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchCourts();
+  }, []);
+
+  const fetchCourts = async () => {
+    setLoading(true);
+    setError('');
+    const token = getToken();
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE}/courts`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.status === 401) {
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        navigate('/login');
+        return;
+      }
+
+      if (!response.ok) throw new Error('Failed to fetch courts');
+      const data = await response.json();
+      setCourts(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCourtDetails = async (courtId) => {
+    const token = getToken();
+    try {
+      const response = await fetch(`${API_BASE}/courts/${courtId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!response.ok) throw new Error('Failed to fetch court details');
+      const data = await response.json();
+      setSelectedCourt(data);
+      setShowModal(true);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const generateTimeSlots = (court) => {
+    if (!court?.operatingHours) return [];
+    const slots = [];
+    const [startHour] = court.operatingHours.open.split(':').map(Number);
+    const [endHour] = court.operatingHours.close.split(':').map(Number);
+    
+    for (let i = startHour; i < endHour; i++) {
+      slots.push({
+        start: `${String(i).padStart(2, '0')}:00`,
+        end: `${String(i + 1).padStart(2, '0')}:00`,
+      });
+    }
+    return slots;
+  };
+
+  const isSlotBooked = (slot) => {
+    if (!selectedCourt?.reservations) return false;
+    return selectedCourt.reservations.some(
+      r => r.date === selectedDate && r.startAt === slot.start
+    );
+  };
+
+  const handleReserve = async (slot) => {
+    if (!window.confirm(`Reserve ${selectedCourt.name} on ${selectedDate} from ${slot.start} to ${slot.end}?`)) {
+      return;
+    }
+
+    setReserving(true);
+    setError('');
+    const token = getToken();
+
+    try {
+      const response = await fetch(`${API_BASE}/courts/${selectedCourt._id}/reserve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          startAt: slot.start,
+          endAt: slot.end
+        })
+      });
+
+      if (response.status === 401) {
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        navigate('/login');
+        return;
+      }
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Reservation failed');
+
+      alert(`✓ Reserved from ${slot.start} to ${slot.end}`);
+      await fetchCourtDetails(selectedCourt._id);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReserving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="court-listing-container">
+        <div className="loading-spinner">Loading courts...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="court-listing-container">
@@ -43,28 +148,70 @@ export default function CourtListing() {
         <Link to="/dashboard" className="back-link">← Back to Dashboard</Link>
       </div>
 
-      <div className="courts-grid">
-        {courts.map((court) => (
-          <div key={court.id} className={`court-card ${court.type}`}>
-            <h2>{court.name}</h2>
-            <p className="court-location">{court.location}</p>
-            <div className="availability">
-              <h3>Availability:</h3>
-              {court.availability.map((slot, index) => (
-                <div key={index} className="day-slot">
-                  <h4>{slot.day}</h4>
-                  <ul>
-                    {slot.timeSlots.map((time, i) => (
-                      <li key={i}>{time}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+      {error && <div className="error-message">{error}</div>}
+
+      {courts.length === 0 ? (
+        <div className="no-courts">No courts available at the moment.</div>
+      ) : (
+        <div className="courts-grid">
+          {courts.map((court) => (
+            <div key={court._id} className={`court-card ${court.type}`}>
+              <h2>{court.name}</h2>
+              <p className="court-type">{court.type.toUpperCase()}</p>
+              <div className="court-hours">
+                <strong>Hours:</strong> {court.operatingHours.open} - {court.operatingHours.close}
+              </div>
+              <button 
+                className="reserve-btn" 
+                onClick={() => fetchCourtDetails(court._id)}
+              >
+                View & Reserve
+              </button>
             </div>
-            <button className="reserve-btn">Reserve Court</button>
+          ))}
+        </div>
+      )}
+
+      {showModal && selectedCourt && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>{selectedCourt.name}</h2>
+              <button className="close-btn" onClick={() => setShowModal(false)}>×</button>
+            </div>
+
+            <div className="modal-body">
+              <div className="date-picker">
+                <label>Select Date:</label>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+
+              <h3>Available Slots for {selectedDate}</h3>
+              <div className="time-slots">
+                {generateTimeSlots(selectedCourt).map((slot, index) => {
+                  const booked = isSlotBooked(slot);
+                  return (
+                    <button
+                      key={index}
+                      className={`time-slot ${booked ? 'booked' : ''}`}
+                      onClick={() => handleReserve(slot)}
+                      disabled={booked || reserving}
+                    >
+                      {slot.start} - {slot.end}
+                      {booked && <span className="booked-label">Booked</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

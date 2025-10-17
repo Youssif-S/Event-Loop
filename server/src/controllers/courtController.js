@@ -9,6 +9,18 @@ export async function listCourts(req, res, next) {
   }
 }
 
+export async function getCourtById(req, res, next) {
+  try {
+    const court = await Court.findById(req.params.id).lean();
+    if (!court) {
+      return res.status(404).json({ message: 'Court not found' });
+    }
+    return res.json(court);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function reserveCourt(req, res, next) {
   try {
     const courtId = req.params.id;
