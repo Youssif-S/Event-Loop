@@ -5,6 +5,18 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
+// Sanitize incoming URLs to avoid CR/LF causing 404s (e.g., %0A%0A)
+router.use((req, _res, next) => {
+  if (typeof req.url === 'string') {
+    req.url = req.url
+      .replace(/%0A/gi, '')
+      .replace(/%0D/gi, '')
+      .replace(/[\r\n]/g, '')
+      .trim();
+  }
+  next();
+});
+
 // Configure multer for file uploads (store in memory for now)
 const upload = multer({ 
   storage: multer.memoryStorage(),
