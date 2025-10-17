@@ -20,6 +20,9 @@ export default function EventEdit() {
   const [capacity, setCapacity] = useState('');
   const [registrationDeadline, setRegistrationDeadline] = useState('');
   
+  // Trip-specific
+  const [price, setPrice] = useState('');
+  
   // Bazaar-specific
   const [vendors, setVendors] = useState([{ name: '', description: '', contact: '' }]);
   
@@ -72,6 +75,10 @@ export default function EventEdit() {
       setEndAt(event.endAt ? new Date(event.endAt).toISOString().slice(0, 16) : '');
       setCapacity(event.capacity || '');
       setRegistrationDeadline(event.registrationDeadline ? new Date(event.registrationDeadline).toISOString().slice(0, 16) : '');
+      
+      if (event.type === 'trip') {
+        setPrice(event.price || '');
+      }
       
       if (event.type === 'bazaar' && event.vendors?.length > 0) {
         setVendors(event.vendors);
@@ -142,7 +149,9 @@ export default function EventEdit() {
         registrationDeadline: registrationDeadline || undefined
       };
 
-      if (eventType === 'bazaar') {
+      if (eventType === 'trip') {
+        eventData.price = price ? parseFloat(price) : undefined;
+      } else if (eventType === 'bazaar') {
         eventData.vendors = vendors.filter(v => v.name.trim());
       } else if (eventType === 'conference') {
         eventData.fullAgenda = fullAgenda;
@@ -324,6 +333,33 @@ export default function EventEdit() {
               </div>
             </div>
           </div>
+
+          {/* Trip-specific Fields */}
+          {eventType === 'trip' && (
+            <div className="card bg-base-100 shadow-xl mb-6">
+              <div className="card-body">
+                <h2 className="card-title mb-4">Trip Details</h2>
+                
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text font-semibold">Price (EGP)</span>
+                  </label>
+                  <input
+                    type="number"
+                    className="input input-bordered"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    min="0"
+                    step="0.01"
+                    placeholder="Enter trip price"
+                  />
+                  <label className="label">
+                    <span className="label-text-alt">Leave empty for free trips</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Bazaar-specific Fields */}
           {eventType === 'bazaar' && (
