@@ -40,7 +40,6 @@ import EventsOfficeDashboard from '../pages/EventsOfficeDashboard';
 import EventsOfficeEvents from '../pages/EventsOfficeEvents';
 import EventsOfficePlatformApplications from '../pages/EventsOfficePlatformApplications';
 import EventsOfficeBazaarApplications from '../pages/EventsOfficeBazaarApplications';
-import EventsOfficePendingWorkshops from '../pages/EventsOfficePendingWorkshops';
 
 export default function AppRouter() {
   return (
@@ -82,7 +81,6 @@ export default function AppRouter() {
       <Route path="/events-office/events" element={<EventsOfficeEvents />} />
       <Route path="/events-office/platform-applications" element={<EventsOfficePlatformApplications />} />
       <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
-      <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
       
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

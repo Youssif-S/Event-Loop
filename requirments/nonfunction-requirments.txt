@@ -1,0 +1,17 @@
+UX:
+
+Information Architecture (Information layout on pages are divided properly, not a lot of whitepaces, no random buttons, menus are created correctly)  (Grade: 20%)
+Feedback and Responsiveness  (Grade: 5%)
+Navigation is Reversible (DO NOT rely on the back button of the browser! 1 mark off pre non-revisrsible page)  (Grade: 5%)
+Learnability  (Grade: 5%)
+Visibility  (Grade: 5%)
+Efficiency  (Grade: 5%)
+Design for errors  (Grade: 10%)
+Satisfaction  (Grade: 5%)
+
+
+UI: 
+
+UI elements (Menus, buttons, tables, etc.. are symmetric and consistent)  (Grade: 10%)
+UI looks professional   (Grade: 10%)
+Smooth app flow (all past requirements are working) A max of 20 marks can be lost if any requirements completed in previous sprint but are no longer working. 1 mark per not working requirement.   (Grade: 20%)
