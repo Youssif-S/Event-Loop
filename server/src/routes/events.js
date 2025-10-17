@@ -15,18 +15,18 @@ import {
   registerForEvent,
   unregisterFromEvent
 } from '../controllers/eventController.js';
-import { requireAuth, requireRoles } from '../middleware/auth.js';
+import { requireAuth, requireRoles, optionalAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.get('/', listEvents);
+router.get('/', optionalAuth, listEvents);
 router.get('/bazaars/upcoming', requireAuth, requireRoles('vendor'), listUpcomingBazaars);
 router.get('/pending-workshops', requireAuth, requireRoles('event_office', 'admin'), getPendingWorkshops);
 router.post('/', requireAuth, requireRoles('event_office','admin','professor'), createEvent);
 router.post('/workshop', requireAuth, requireRoles('professor'), createWorkshop);
 router.get('/my-workshops', requireAuth, getMyWorkshops);
 router.get('/workshops/pending', requireAuth, requireRoles('event_office', 'admin'), getPendingWorkshops);
-router.get('/:id', getEvent);
+router.get('/:id', optionalAuth, getEvent);
 router.patch('/:id', requireAuth, updateEvent);
 router.patch('/:id/approve-workshop', requireAuth, requireRoles('event_office', 'admin'), approveWorkshop);
 router.patch('/:id/reject-workshop', requireAuth, requireRoles('event_office', 'admin'), rejectWorkshop);

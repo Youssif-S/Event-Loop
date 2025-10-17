@@ -64,6 +64,11 @@ export default function MyWorkshops() {
                       <h2 className="text-lg font-semibold">{w.title}</h2>
                       <p className="text-sm opacity-70">{w.description || ''}</p>
                       <p className="text-sm">Location: {w.location} — Start: {new Date(w.startAt).toLocaleString()}</p>
+                      {w.attendees && w.attendees.length > 0 && (
+                        <p className="text-sm text-blue-600 font-semibold mt-1">
+                          👥 {w.attendees.length} attendee{w.attendees.length !== 1 ? 's' : ''} registered
+                        </p>
+                      )}
                     </div>
                     <div className="text-right">
                       <span className={`badge ${statusClass} text-sm`}>{status}</span>

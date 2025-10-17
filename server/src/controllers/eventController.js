@@ -1,4 +1,5 @@
 import { Event } from "../models/Event.js";
+import { User } from "../models/User.js";
 import Joi from "joi";
 
 // GET /api/events?upcoming=true
@@ -30,6 +31,21 @@ export async function listEvents(req, res, next) {
       });
     }
 
+    // Only show accepted workshops to regular users (students, etc.)
+    // Admins, event_office, and professors can see all workshops
+    const userRole = req.user?.role;
+    const isPrivilegedRole = userRole === 'admin' || userRole === 'event_office' || userRole === 'professor';
+    
+    if (!isPrivilegedRole) {
+      // For students and other users, only show workshops that are accepted
+      andClauses.push({
+        $or: [
+          { type: { $ne: 'workshop' } }, // Show all non-workshop events
+          { type: 'workshop', pendingApproval: 'Accepted' } // Only show accepted workshops
+        ]
+      });
+    }
+
     if (andClauses.length > 0) {
       filter.$and = andClauses;
     }
@@ -48,8 +64,55 @@ export async function listEvents(req, res, next) {
 export async function getEvent(req, res, next) {
   try {
     const { id } = req.params;
-    const event = await Event.findById(id).lean();
+    const userId = req.user?.id;
+    
+    const event = await Event.findById(id).populate('createdBy', 'firstName lastName email').lean();
     if (!event) return res.status(404).json({ message: 'Event not found' });
+    
+    // If workshop is not accepted, only allow creator, admin, or event_office to view
+    if (event.type === 'workshop' && event.pendingApproval !== 'Accepted') {
+      const userRole = req.user?.role;
+      const creatorId = event.createdBy?._id || event.createdBy;
+      const isCreator = creatorId && creatorId.toString() === userId;
+      const isPrivilegedRole = userRole === 'admin' || userRole === 'event_office';
+      
+      if (!isCreator && !isPrivilegedRole) {
+        return res.status(403).json({ 
+          message: 'This workshop is not available for viewing at this time.' 
+        });
+      }
+    }
+    
+    // Check if current user is the creator of this event/workshop
+    const creatorId = event.createdBy?._id || event.createdBy;
+    const isCreator = creatorId && creatorId.toString() === userId;
+    
+    console.log('🔍 Event Detail - Creator Check:', {
+      eventId: id,
+      eventTitle: event.title,
+      creatorId: creatorId?.toString(),
+      currentUserId: userId,
+      isCreator,
+      hasAttendees: event.attendees?.length > 0,
+      attendeeCount: event.attendees?.length || 0
+    });
+    
+    // If user is the creator, populate attendee details
+    if (isCreator && event.attendees && event.attendees.length > 0) {
+      console.log('✅ Fetching attendee details for creator...');
+      const attendeeDetails = await User.find(
+        { _id: { $in: event.attendees } },
+        'firstName lastName email username'
+      ).lean();
+      
+      console.log('👥 Attendee details fetched:', attendeeDetails.length);
+      event.attendeeDetails = attendeeDetails;
+    } else {
+      console.log('❌ Not showing attendee details:', {
+        isCreator,
+        hasAttendees: event.attendees?.length > 0
+      });
+    }
     
     // Add registeredUsers field for frontend compatibility
     event.registeredUsers = event.attendees || [];
@@ -280,9 +343,17 @@ export async function deleteEvent(req, res, next) {
       return res.status(404).json({ message: "Event not found" });
     }
     
-    // Event Office cannot delete workshops
+    // Event Office cannot delete PENDING workshops (must approve/reject first)
     if (req.user && req.user.role === 'event_office' && event.type === 'workshop') {
-      return res.status(403).json({ message: 'Event Office cannot delete workshops. Use the approval system to reject them instead.' });
+      if (event.pendingApproval === 'Pending') {
+        return res.status(403).json({ 
+          message: 'Cannot delete pending workshops. Please approve or reject it first using the approval system.' 
+        });
+      }
+      // Allow deletion of:
+      // - Rejected workshops (can be deleted anytime)
+      // - Workshops with needsRevision flag (edits requested - can be deleted)
+      // - Accepted workshops (will be checked for attendees below)
     }
     
     // Check if anyone has registered for this event
@@ -565,10 +636,21 @@ export async function registerForEvent(req, res, next) {
   try {
     const { id } = req.params;
     const userId = req.user.id;
+    const userRole = req.user.role;
+
+    // Prevent admins and event_office from registering for events
+    if (userRole === 'admin' || userRole === 'event_office') {
+      return res.status(403).json({ message: 'Admins and Events Office staff cannot register for events' });
+    }
 
     const event = await Event.findById(id);
     if (!event) {
       return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Prevent creators from registering for their own events
+    if (event.createdBy && event.createdBy.toString() === userId) {
+      return res.status(400).json({ message: 'Cannot register for events you created' });
     }
 
     // Check if event has already passed

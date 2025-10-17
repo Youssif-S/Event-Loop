@@ -283,6 +283,38 @@ export default function EventDetail() {
                 )}
               </div>
             )}
+
+            {/* Attendee List - Only visible to workshop creator */}
+            {event.attendeeDetails && event.attendeeDetails.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-2xl font-bold mb-4 text-gray-800">
+                  Registered Attendees ({event.attendeeDetails.length})
+                </h2>
+                <div className="space-y-3">
+                  {event.attendeeDetails.map((attendee) => (
+                    <div 
+                      key={attendee._id} 
+                      className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                    >
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold text-lg">
+                          {attendee.firstName?.[0]}{attendee.lastName?.[0]}
+                        </div>
+                      </div>
+                      <div className="flex-grow min-w-0">
+                        <p className="font-semibold text-gray-800">
+                          {attendee.firstName} {attendee.lastName}
+                          {attendee.username && (
+                            <span className="text-sm text-gray-500 ml-2">@{attendee.username}</span>
+                          )}
+                        </p>
+                        <p className="text-sm text-gray-600 truncate">{attendee.email}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Sidebar */}

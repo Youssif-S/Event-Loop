@@ -60,3 +60,39 @@ export function requireRoles(...allowed) {
     return next();
   };
 }
+
+// Optional auth middleware - populates req.user if token is present, but doesn't require it
+export async function optionalAuth(req, res, next) {
+  const authHeader = req.headers.authorization || req.headers.Authorization || '';
+  let token = null;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.slice(7).trim();
+  }
+
+  if (!token) {
+    // No token provided, continue without user
+    return next();
+  }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    
+    // Check blacklist
+    try {
+      const found = await BlacklistedToken.findOne({ token }).lean();
+      if (found) {
+        // Token is blacklisted, continue without user
+        return next();
+      }
+    } catch (err) {
+      // Blacklist check failed, proceed
+    }
+    
+    req.user = payload;
+    return next();
+  } catch (err) {
+    // Invalid token, continue without user
+    return next();
+  }
+}
