@@ -34,17 +34,17 @@ export default function Login() {
         const token = result.body.token;
         const user = result.body.user;
         
-        if (rememberMe) {
-          localStorage.setItem('token', token);
-          localStorage.setItem('user', JSON.stringify(user));
-        } else {
-          sessionStorage.setItem('token', token);
-          sessionStorage.setItem('user', JSON.stringify(user));
-        }
+        // Write to BOTH storages to avoid inconsistent reads
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        sessionStorage.setItem('token', token);
+        sessionStorage.setItem('user', JSON.stringify(user));
+        // Optionally rememberMe flag if you need it later
+        if (rememberMe) localStorage.setItem('rememberMe', '1'); else localStorage.removeItem('rememberMe');
 
         // Navigate based on role
         const role = user.role;
-        if (role === 'admin' || role === 'eventOffice') {
+        if (role === 'admin' || role === 'event_office') {
           navigate('/admin/dashboard');
         } else if (role === 'vendor') {
           navigate('/vendor/dashboard');

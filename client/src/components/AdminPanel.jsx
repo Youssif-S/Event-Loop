@@ -34,8 +34,11 @@ export default function AdminPanel({ adminData, onAdminAction }) {
         <div style={{ marginTop: "8px", display: "flex", gap: "8px" }}>
           <button
             onClick={() => {
-              if (confirm("Clear token and reload page?")) {
+              if (confirm("Clear token (both storages) and reload page?")) {
                 localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
                 window.location.reload();
               }
             }}
@@ -50,7 +53,10 @@ export default function AdminPanel({ adminData, onAdminAction }) {
             Clear Token
           </button>
           <button
-            onClick={() => console.log("Token:", localStorage.getItem("token"))}
+            onClick={() => {
+              console.log("localStorage.token:", localStorage.getItem("token"));
+              console.log("sessionStorage.token:", sessionStorage.getItem("token"));
+            }}
             style={{ fontSize: "12px", padding: "4px 8px" }}
           >
             Log Token
