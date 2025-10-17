@@ -26,7 +26,9 @@ const EventSchema = new mongoose.Schema({
   createdAt: { type: Date, default: () => new Date() },
   // Registration fields
   capacity: { type: Number, min: 0 },
-  registrationEnabled: { type: Boolean, default: true }
+  registrationEnabled: { type: Boolean, default: true },
+  // Trip-specific field
+  price: { type: Number, min: 0 }
 });
 
 export const Event = mongoose.model('Event', EventSchema);

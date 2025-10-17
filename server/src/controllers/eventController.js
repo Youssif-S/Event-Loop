@@ -76,7 +76,9 @@ export async function createEvent(req, res, next) {
       extraResources: Joi.array().items(Joi.string().max(200)).optional(),
       // Registration fields
       capacity: Joi.number().min(0).optional(),
-      registrationEnabled: Joi.boolean().optional()
+      registrationEnabled: Joi.boolean().optional(),
+      // Trip-specific field
+      price: Joi.number().min(0).optional()
     });
 
     const { value, error } = schema.validate(req.body);
@@ -107,7 +109,9 @@ export async function createEvent(req, res, next) {
       attendees: [],
       // Registration fields
       capacity: value.capacity,
-      registrationEnabled: value.registrationEnabled !== undefined ? value.registrationEnabled : true
+      registrationEnabled: value.registrationEnabled !== undefined ? value.registrationEnabled : true,
+      // Trip field
+      price: value.price
     });
 
     res.status(201).json(event);
@@ -140,7 +144,9 @@ export async function updateEvent(req, res, next) {
       extraResources: Joi.array().items(Joi.string().max(200)).optional(),
       // Registration fields
       capacity: Joi.number().min(0).optional(),
-      registrationEnabled: Joi.boolean().optional()
+      registrationEnabled: Joi.boolean().optional(),
+      // Trip-specific field
+      price: Joi.number().min(0).optional()
     }).min(1);
 
     const { value, error } = schema.validate(req.body);
