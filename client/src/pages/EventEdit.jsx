@@ -144,7 +144,6 @@ export default function EventEdit() {
         location,
         startAt,
         endAt,
-        type: eventType,
         capacity: capacity ? parseInt(capacity) : undefined,
         registrationDeadline: registrationDeadline || undefined
       };
@@ -222,25 +221,7 @@ export default function EventEdit() {
             <div className="card-body">
               <h2 className="card-title mb-4">Basic Information</h2>
               
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text font-semibold">Event Type</span>
-                </label>
-                <select
-                  className="select select-bordered"
-                  value={eventType}
-                  onChange={(e) => setEventType(e.target.value)}
-                  required
-                >
-                  <option value="">Select type...</option>
-                  <option value="bazaar">Bazaar</option>
-                  <option value="conference">Conference</option>
-                  <option value="trip">Trip</option>
-                  <option value="workshop">Workshop</option>
-                  <option value="booth">Booth</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+              {/* Event type is loaded from the server and not editable here */}
 
               <div className="form-control">
                 <label className="label">
