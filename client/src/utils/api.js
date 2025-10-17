@@ -1,6 +1,8 @@
 const API = 'http://localhost:4000/api/auth';
 
 export async function postJson(url, body, token) {
+  // Sanitize URL
+  url = String(url).trim();
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = 'Bearer ' + token;
   
@@ -22,6 +24,8 @@ export async function postJson(url, body, token) {
 }
 
 export async function getJson(url, token) {
+  // Sanitize URL
+  url = String(url).trim();
   const headers = {};
   if (token) headers['Authorization'] = 'Bearer ' + token;
   
@@ -39,6 +43,8 @@ export async function getJson(url, token) {
 }
 
 export async function patchJson(url, body, token) {
+  // Sanitize URL
+  url = String(url).trim();
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = 'Bearer ' + token;
   
@@ -60,6 +66,8 @@ export async function patchJson(url, body, token) {
 }
 
 export async function deleteJson(url, token) {
+  // Sanitize URL
+  url = String(url).trim();
   const headers = {};
   if (token) headers['Authorization'] = 'Bearer ' + token;
   
