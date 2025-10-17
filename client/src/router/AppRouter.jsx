@@ -29,6 +29,7 @@ import BazaarApply from '../pages/BazaarApply';
 import MyBazaarApplications from '../pages/MyBazaarApplications';
 import PlatformBoothApply from '../pages/PlatformBoothApply';
 import MyPlatformApplications from '../pages/MyPlatformApplications';
+import WorkshopCreate from '../pages/WorkshopCreate';
 
 export default function AppRouter() {
   return (
@@ -49,6 +50,7 @@ export default function AppRouter() {
       <Route path="/events/create" element={<EventCreate />} />
       <Route path="/events/manage" element={<EventsManage />} />
       <Route path="/events/:id/edit" element={<EventEdit />} />
+      <Route path="/events/workshop" element={<WorkshopCreate />} />
       <Route path="/events/:id/attendees" element={<EventAttendees />} />
       <Route path="/vendor/dashboard" element={<VendorDashboard />} />
       <Route path="/vendor/events" element={<VendorEvents />} />

@@ -22,7 +22,8 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
             ],
             buttons: [
               { label: 'Create Academic Event', link: '/events/create' },
-              { label: 'Browse Events', link: '/events/browse' }
+              { label: 'Browse Events', link: '/events/browse' },
+              { label: 'Create Workshop', link: '/events/workshop' }
             ]
           };
         case 'ta':
@@ -103,14 +104,11 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
               ))}
             </ul>
             <div style={{ marginTop: '16px' }}>
-              <a href={roleInfo.buttons[0].link}>
-                <button className="primary" style={{ marginRight: '8px' }}>
-                  {roleInfo.buttons[0].label}
-                </button>
-              </a>
-              <a href={roleInfo.buttons[1].link}>
-                <button style={{ marginRight: '8px' }}>{roleInfo.buttons[1].label}</button>
-              </a>
+              {roleInfo.buttons && roleInfo.buttons.map((btn, i) => (
+                <a key={i} href={btn.link} style={{ marginRight: '8px' }}>
+                  <button className={i === 0 ? 'primary' : ''}>{btn.label}</button>
+                </a>
+              ))}
               <a href="/gym-schedule">
                 <button>Gym Schedule</button>
               </a>
