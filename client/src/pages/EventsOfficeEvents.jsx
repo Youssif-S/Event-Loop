@@ -458,7 +458,7 @@ export default function EventsOfficeEvents() {
               return (
                 <div
                   key={event._id}
-                  className={`bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden ${
+                  className={`bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col ${
                     isPendingWorkshop ? "ring-4 ring-yellow-400" : ""
                   } ${isRejectedWorkshop ? "opacity-100" : ""}`}
                 >
@@ -503,53 +503,55 @@ export default function EventsOfficeEvents() {
                   </div>
 
                   {/* Event Body */}
-                  <div className="p-6">
-                    <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2">
-                      {event.title}
-                    </h3>
+                  <div className="p-6 flex flex-col justify-between h-full">
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2">
+                        {event.title}
+                      </h3>
 
-                    {event.description && (
-                      <p className="text-gray-600 text-sm mb-4 line-clamp-3">
-                        {event.description}
-                      </p>
-                    )}
-
-                    <div className="space-y-2 mb-4">
-                      {event.location && (
-                        <div className="flex items-center text-sm text-gray-500">
-                          <FaMapMarkerAlt className="mr-2 text-teal-500" />
-                          {event.location}
-                        </div>
+                      {event.description && (
+                        <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                          {event.description}
+                        </p>
                       )}
 
-                      <div className="flex items-center text-sm text-gray-500">
-                        <FaClock className="mr-2 text-teal-500" />
-                        {formatDate(event.startAt)}
+                      <div className="space-y-2 mb-4">
+                        {event.location && (
+                          <div className="flex items-center text-sm text-gray-500">
+                            <FaMapMarkerAlt className="mr-2 text-teal-500" />
+                            {event.location}
+                          </div>
+                        )}
+
+                        <div className="flex items-center text-sm text-gray-500">
+                          <FaClock className="mr-2 text-teal-500" />
+                          {formatDate(event.startAt)}
+                        </div>
+
+                        {event.attendees && (
+                          <div className="flex items-center text-sm text-gray-500">
+                            <FaUsers className="mr-2 text-teal-500" />
+                            {event.type === "trip" && event.capacity ? (
+                              <span>
+                                {event.attendees.length}/{event.capacity} spots
+                                filled
+                                {event.attendees.length >= event.capacity && (
+                                  <span className="ml-2 badge badge-error badge-sm">
+                                    FULL
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span>
+                                {event.attendees.length}{" "}
+                                {event.attendees.length === 1
+                                  ? "attendee"
+                                  : "attendees"}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
-
-                      {event.attendees && (
-                        <div className="flex items-center text-sm text-gray-500">
-                          <FaUsers className="mr-2 text-teal-500" />
-                          {event.type === "trip" && event.capacity ? (
-                            <span>
-                              {event.attendees.length}/{event.capacity} spots
-                              filled
-                              {event.attendees.length >= event.capacity && (
-                                <span className="ml-2 badge badge-error badge-sm">
-                                  FULL
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            <span>
-                              {event.attendees.length}{" "}
-                              {event.attendees.length === 1
-                                ? "attendee"
-                                : "attendees"}
-                            </span>
-                          )}
-                        </div>
-                      )}
 
                       {/* Workshop-specific info */}
                       {event.type === "workshop" && event.createdBy && (
@@ -566,161 +568,205 @@ export default function EventsOfficeEvents() {
                     </div>
 
                     {/* Actions - Different for Pending Workshops */}
-                    {isPendingWorkshop ? (
-                      <div className="space-y-2">
-                        <div className="bg-yellow-50 border-2 border-yellow-400 rounded-lg p-3 mb-3">
-                          <p className="text-sm font-semibold text-yellow-800 mb-1">
-                            🔔 Workshop Approval Required
+                    <div className="mt-4">
+                      {isRejectedWorkshop ? (
+                        <div className="bg-red-50 border-2 border-red-400 rounded-lg p-4">
+                          <p className="text-sm font-semibold text-red-800 mb-2">
+                            ❌ Workshop Rejected
                           </p>
-                          <p className="text-xs text-yellow-700">
-                            Review and approve/reject this workshop submission
+                          <p className="text-xs text-red-700 mb-3">
+                            This workshop has been rejected. The professor has
+                            been notified.
                           </p>
-                        </div>
-
-                        {/* Check if event has passed */}
-                        {isPast ? (
-                          <div className="bg-red-50 border-2 border-red-400 rounded-lg p-3">
-                            <p className="text-sm font-semibold text-red-800 mb-1">
-                              ⚠️ Event Has Passed
-                            </p>
-                            <p className="text-xs text-red-700">
-                              Cannot approve past events. Consider rejecting or
-                              requesting edits for a new date.
-                            </p>
-                            <button
-                              onClick={() => openWorkshopModal(event, "reject")}
-                              className="btn btn-sm btn-error w-full mt-2"
-                            >
-                              ✗ Reject Workshop
-                            </button>
-                          </div>
-                        ) : (
-                          /* Show Accept/Reject side by side for future events */
-                          <div className="space-y-2">
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() =>
-                                  handleAcceptWorkshop(event._id, event.title)
-                                }
-                                className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition"
-                              >
-                                ✓ Accept
-                              </button>
-                              <button
-                                onClick={() =>
-                                  openWorkshopModal(event, "reject")
-                                }
-                                className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition"
-                              >
-                                ✗ Reject
-                              </button>
-                            </div>
-                            <button
-                              onClick={() =>
-                                openWorkshopModal(event, "request-edits")
-                              }
-                              className="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-lg transition"
-                            >
-                              ✎ Request Edits
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      /* Regular event actions */
-                      <div>
-                        <div className="flex gap-2 mt-4">
-                          {/* Only show Edit button for non-workshop events */}
-                          {event.type !== "workshop" && (
-                            <button
-                              onClick={() =>
-                                navigate(`/events/${event._id}/edit`)
-                              }
-                              disabled={!editable}
-                              className={`btn btn-sm flex-1 ${
-                                editable
-                                  ? "btn-outline btn-primary"
-                                  : "btn-disabled"
-                              }`}
-                              title={
-                                editable
-                                  ? "Edit event"
-                                  : "Cannot edit past events"
-                              }
-                            >
-                              {editable ? (
-                                <>
-                                  <FaEdit className="mr-1" /> Edit
-                                </>
-                              ) : (
-                                <>
-                                  <FaLock className="mr-1" /> Locked
-                                </>
-                              )}
-                            </button>
-                          )}
-
+                          {event.editRequests &&
+                            event.editRequests.length > 0 && (
+                              <div className="bg-white rounded p-2 mb-3">
+                                <p className="text-xs font-semibold text-gray-700">
+                                  Rejection Reason:
+                                </p>
+                                <p className="text-xs text-gray-600 mt-1">
+                                  {
+                                    event.editRequests[
+                                      event.editRequests.length - 1
+                                    ].comments
+                                  }
+                                </p>
+                              </div>
+                            )}
                           <button
                             onClick={() =>
                               handleDeleteEvent(event._id, event.title)
                             }
-                            disabled={
-                              deletingEventId === event._id || !deletable
-                            }
-                            className={`btn btn-sm ${
-                              event.type === "workshop" ? "w-full" : "flex-1"
-                            } ${
-                              deletable
-                                ? "btn-outline btn-error"
-                                : "btn-disabled"
-                            }`}
-                            title={
-                              deletable
-                                ? "Delete event"
-                                : "Cannot delete events with attendees"
-                            }
+                            disabled={deletingEventId === event._id}
+                            className="btn btn-sm btn-outline btn-error w-full"
                           >
                             {deletingEventId === event._id ? (
                               <span className="loading loading-spinner loading-sm"></span>
                             ) : (
                               <>
-                                <FaTrash className="mr-1" /> Delete
+                                <FaTrash className="mr-1" /> Delete Workshop
                               </>
                             )}
                           </button>
                         </div>
+                      ) : isPendingWorkshop ? (
+                        <div className="space-y-2">
+                          <div className="bg-yellow-50 border-2 border-yellow-400 rounded-lg p-3 mb-3">
+                            <p className="text-sm font-semibold text-yellow-800 mb-1">
+                              🔔 Workshop Approval Required
+                            </p>
+                            <p className="text-xs text-yellow-700">
+                              Review and approve/reject this workshop submission
+                            </p>
+                          </div>
 
-                        {/* Bazaar Applications Link */}
-                        {event.type === "bazaar" && (
-                          <button
-                            onClick={() =>
-                              navigate(
-                                `/events-office/bazaar/${event._id}/applications`
-                              )
-                            }
-                            className="btn btn-sm btn-outline btn-info w-full mt-2"
-                          >
-                            <FaClipboardList className="mr-1" /> View
-                            Applications
-                          </button>
-                        )}
+                          {/* Check if event has passed */}
+                          {isPast ? (
+                            <div className="bg-red-50 border-2 border-red-400 rounded-lg p-3">
+                              <p className="text-sm font-semibold text-red-800 mb-1">
+                                ⚠️ Event Has Passed
+                              </p>
+                              <p className="text-xs text-red-700">
+                                Cannot approve past events. Consider rejecting
+                                or requesting edits for a new date.
+                              </p>
+                              <button
+                                onClick={() =>
+                                  openWorkshopModal(event, "reject")
+                                }
+                                className="btn btn-sm btn-error w-full mt-2"
+                              >
+                                ✗ Reject Workshop
+                              </button>
+                            </div>
+                          ) : (
+                            /* Show Accept/Reject side by side for future events */
+                            <div className="space-y-2">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() =>
+                                    handleAcceptWorkshop(event._id, event.title)
+                                  }
+                                  className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition"
+                                >
+                                  ✓ Accept
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    openWorkshopModal(event, "reject")
+                                  }
+                                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition"
+                                >
+                                  ✗ Reject
+                                </button>
+                              </div>
+                              <button
+                                onClick={() =>
+                                  openWorkshopModal(event, "request-edits")
+                                }
+                                className="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-lg transition"
+                              >
+                                ✎ Request Edits
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        /* Regular event actions */
+                        <div>
+                          <div className="flex gap-2 mt-4">
+                            {/* Only show Edit button for non-workshop events */}
+                            {event.type !== "workshop" && (
+                              <button
+                                onClick={() =>
+                                  navigate(`/events/${event._id}/edit`)
+                                }
+                                disabled={!editable}
+                                className={`btn btn-sm flex-1 ${
+                                  editable
+                                    ? "btn-outline btn-primary"
+                                    : "btn-disabled"
+                                }`}
+                                title={
+                                  editable
+                                    ? "Edit event"
+                                    : "Cannot edit past events"
+                                }
+                              >
+                                {editable ? (
+                                  <>
+                                    <FaEdit className="mr-1" /> Edit
+                                  </>
+                                ) : (
+                                  <>
+                                    <FaLock className="mr-1" /> Locked
+                                  </>
+                                )}
+                              </button>
+                            )}
 
-                        {/* Warning messages */}
-                        {!deletable &&
-                          event.attendees &&
-                          event.attendees.length > 0 && (
-                            <p className="text-xs text-orange-600 mt-2 text-center">
-                              ⚠️ Has {event.attendees.length} attendee(s) -
-                              Cannot delete
+                            <button
+                              onClick={() =>
+                                handleDeleteEvent(event._id, event.title)
+                              }
+                              disabled={
+                                deletingEventId === event._id || !deletable
+                              }
+                              className={`btn btn-sm ${
+                                event.type === "workshop" ? "w-full" : "flex-1"
+                              } ${
+                                deletable
+                                  ? "btn-outline btn-error"
+                                  : "btn-disabled"
+                              }`}
+                              title={
+                                deletable
+                                  ? "Delete event"
+                                  : "Cannot delete events with attendees"
+                              }
+                            >
+                              {deletingEventId === event._id ? (
+                                <span className="loading loading-spinner loading-sm"></span>
+                              ) : (
+                                <>
+                                  <FaTrash className="mr-1" /> Delete
+                                </>
+                              )}
+                            </button>
+                          </div>
+
+                          {/* Bazaar Applications Link */}
+                          {event.type === "bazaar" && (
+                            <button
+                              onClick={() =>
+                                navigate(
+                                  `/events-office/bazaar/${event._id}/applications`
+                                )
+                              }
+                              className="btn btn-sm btn-outline btn-info w-full mt-2"
+                            >
+                              <FaClipboardList className="mr-1" /> View
+                              Applications
+                            </button>
+                          )}
+
+                          {/* Warning messages */}
+                          {!deletable &&
+                            event.attendees &&
+                            event.attendees.length > 0 && (
+                              <p className="text-xs text-orange-600 mt-2 text-center">
+                                ⚠️ Has {event.attendees.length} attendee(s) -
+                                Cannot delete
+                              </p>
+                            )}
+                          {isPast && event.type !== "workshop" && (
+                            <p className="text-xs text-gray-500 mt-2 text-center">
+                              🔒 Event has started - Cannot edit
                             </p>
                           )}
-                        {isPast && event.type !== "workshop" && (
-                          <p className="text-xs text-gray-500 mt-2 text-center">
-                            🔒 Event has started - Cannot edit
-                          </p>
-                        )}
-                      </div>
-                    )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
