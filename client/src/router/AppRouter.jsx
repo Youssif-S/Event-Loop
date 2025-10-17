@@ -24,11 +24,15 @@ import GymSchedule from '../pages/GymSchedule';
 import GymScheduleViewer from '../pages/GymScheduleViewer';
 import MyRegistrations from '../components/MyRegistrations';
 import EventCalendar from '../pages/EventCalendar';
-import BazaarsBrowse from '../pages/BazaarsBrowse';
-import BazaarApply from '../pages/BazaarApply';
-import MyBazaarApplications from '../pages/MyBazaarApplications';
-import PlatformBoothApply from '../pages/PlatformBoothApply';
-import MyPlatformApplications from '../pages/MyPlatformApplications';
+import VendorBazaarApply from '../pages/VendorBazaarApply';
+import VendorPlatformApply from '../pages/VendorPlatformApply';
+import VendorApplications from '../pages/VendorApplications';
+import AdminBazaarApplications from '../pages/AdminBazaarApplications';
+import AdminPlatformApplications from '../pages/AdminPlatformApplications';
+import EventsOfficeDashboard from '../pages/EventsOfficeDashboard';
+import EventsOfficeEvents from '../pages/EventsOfficeEvents';
+import EventsOfficePlatformApplications from '../pages/EventsOfficePlatformApplications';
+import EventsOfficeBazaarApplications from '../pages/EventsOfficeBazaarApplications';
 
 export default function AppRouter() {
   return (
@@ -52,16 +56,23 @@ export default function AppRouter() {
       <Route path="/events/:id/attendees" element={<EventAttendees />} />
       <Route path="/vendor/dashboard" element={<VendorDashboard />} />
       <Route path="/vendor/events" element={<VendorEvents />} />
-      <Route path="/bazaars" element={<BazaarsBrowse />} />
-      <Route path="/bazaars/:bazaarId/apply" element={<BazaarApply />} />
-      <Route path="/bazaars/my-applications" element={<MyBazaarApplications />} />
-      <Route path="/platform-booth/apply" element={<PlatformBoothApply />} />
-      <Route path="/platform-booth/my-applications" element={<MyPlatformApplications />} />
+      <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
+      <Route path="/vendor/platform/apply" element={<VendorPlatformApply />} />
+      <Route path="/vendor/applications" element={<VendorApplications />} />
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
       <Route path="/admin/events" element={<AdminEvents />} />
       <Route path="/admin/admins" element={<AdminAccounts />} />
+      <Route path="/admin/bazaar/:bazaarId/applications" element={<AdminBazaarApplications />} />
+      <Route path="/admin/platform-applications" element={<AdminPlatformApplications />} />
+      
+      {/* Events Office Routes */}
+      <Route path="/events-office/dashboard" element={<EventsOfficeDashboard />} />
+      <Route path="/events-office/events" element={<EventsOfficeEvents />} />
+      <Route path="/events-office/platform-applications" element={<EventsOfficePlatformApplications />} />
+      <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
+      
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

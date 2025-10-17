@@ -35,18 +35,8 @@ export async function applyForPlatformBooth(req, res, next) {
 
     const vendorId = req.user.id;
 
-    // Check if vendor has a pending or approved application
-    const existingApplication = await PlatformBoothApplication.findOne({
-      vendorId,
-      status: { $in: ['pending', 'approved'] },
-    });
-
-    if (existingApplication) {
-      return res.status(400).json({
-        message: `You already have a ${existingApplication.status} platform booth application`,
-        application: existingApplication,
-      });
-    }
+    // Vendors can apply for multiple platform booths
+    // No restriction on number of applications
 
     // Create new application
     const application = await PlatformBoothApplication.create({

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaCalendarAlt, FaTrash, FaEdit, FaArrowLeft, FaUsers, FaMapMarkerAlt, FaClock, FaSearch, FaFilter } from 'react-icons/fa';
+import { FaCalendarAlt, FaTrash, FaEdit, FaArrowLeft, FaUsers, FaMapMarkerAlt, FaClock, FaSearch, FaFilter, FaClipboardList } from 'react-icons/fa';
 import { getJson, API } from '../utils/api';
 
 export default function EventsManage() {
@@ -299,7 +299,16 @@ export default function EventsManage() {
                     {event.attendees && (
                       <div className="flex items-center text-sm text-gray-500">
                         <FaUsers className="mr-2 text-primary" />
-                        {event.attendees.length} {event.attendees.length === 1 ? 'attendee' : 'attendees'}
+                        {event.type === 'trip' && event.capacity ? (
+                          <span>
+                            {event.attendees.length}/{event.capacity} spots filled
+                            {event.attendees.length >= event.capacity && 
+                              <span className="ml-2 badge badge-error badge-sm">FULL</span>
+                            }
+                          </span>
+                        ) : (
+                          <span>{event.attendees.length} {event.attendees.length === 1 ? 'attendee' : 'attendees'}</span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -327,6 +336,16 @@ export default function EventsManage() {
                       )}
                     </button>
                   </div>
+
+                  {/* Bazaar Applications Link */}
+                  {event.type === 'bazaar' && (
+                    <button
+                      onClick={() => navigate(`/admin/bazaar/${event._id}/applications`)}
+                      className="btn btn-sm btn-outline btn-info w-full mt-2"
+                    >
+                      <FaClipboardList className="mr-1" /> View Applications
+                    </button>
+                  )}
 
                   {event.attendees && event.attendees.length > 0 && (
                     <p className="text-xs text-orange-600 mt-2 text-center">
