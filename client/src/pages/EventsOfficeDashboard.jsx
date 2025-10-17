@@ -7,7 +7,8 @@ import {
   FaPlane,
   FaBuilding,
   FaChartLine,
-  FaSignOutAlt
+  FaSignOutAlt,
+  FaChalkboardTeacher
 } from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -23,7 +24,8 @@ export default function EventsOfficeDashboard() {
   const [stats, setStats] = useState({
     totalEvents: 0,
     upcomingEvents: 0,
-    pendingApplications: 0
+    pendingApplications: 0,
+    pendingWorkshops: 0
   });
 
   useEffect(() => {
@@ -80,6 +82,19 @@ export default function EventsOfficeDashboard() {
           pendingApplications: apps.length
         }));
       }
+
+      // Fetch pending workshops
+      const workshopsRes = await fetch(`${API_BASE}/events/pending-workshops`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (workshopsRes.ok) {
+        const workshopsData = await workshopsRes.json();
+        setStats(prev => ({
+          ...prev,
+          pendingWorkshops: workshopsData.count || 0
+        }));
+      }
     } catch (err) {
       console.error('Failed to fetch stats:', err);
     }
@@ -121,7 +136,7 @@ export default function EventsOfficeDashboard() {
 
       <div className="container mx-auto px-6 py-8">
         {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <div className="bg-white rounded-2xl shadow-lg p-6 border-l-4 border-teal-500">
             <div className="flex items-center justify-between">
               <div>
@@ -154,6 +169,18 @@ export default function EventsOfficeDashboard() {
               </div>
               <div className="bg-yellow-100 rounded-full p-4">
                 <FaClipboardList className="text-3xl text-yellow-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6 border-l-4 border-orange-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-600 text-sm font-medium mb-1">Pending Workshops</p>
+                <p className="text-4xl font-bold text-orange-600">{stats.pendingWorkshops}</p>
+              </div>
+              <div className="bg-orange-100 rounded-full p-4">
+                <FaChalkboardTeacher className="text-3xl text-orange-600" />
               </div>
             </div>
           </div>
@@ -231,6 +258,23 @@ export default function EventsOfficeDashboard() {
             <h3 className="text-xl font-bold text-gray-800 mb-2">Platform Applications</h3>
             <p className="text-gray-600">Review platform booth requests</p>
           </button>
+
+          {/* Pending Workshops */}
+          <button
+            onClick={() => navigate('/events-office/pending-workshops')}
+            className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 text-left group"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-full p-4 group-hover:scale-110 transition-transform">
+                <FaChalkboardTeacher className="text-3xl text-white" />
+              </div>
+              {stats.pendingWorkshops > 0 && (
+                <span className="badge badge-error badge-lg">{stats.pendingWorkshops}</span>
+              )}
+            </div>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">Pending Workshops</h3>
+            <p className="text-gray-600">Review and approve professor workshops</p>
+          </button>
         </div>
 
         {/* Info Section */}
@@ -254,15 +298,15 @@ export default function EventsOfficeDashboard() {
             <div className="flex items-start">
               <span className="text-2xl mr-3">✓</span>
               <div>
-                <p className="font-semibold mb-1">Flexible Scheduling</p>
-                <p className="text-teal-100 text-sm">Set custom start dates for platform booth applications</p>
+                <p className="font-semibold mb-1">Workshop Approval</p>
+                <p className="text-teal-100 text-sm">Review and approve workshops submitted by professors</p>
               </div>
             </div>
             <div className="flex items-start">
               <span className="text-2xl mr-3">✓</span>
               <div>
-                <p className="font-semibold mb-1">Event Deletion</p>
-                <p className="text-teal-100 text-sm">Delete events that have no participants registered</p>
+                <p className="font-semibold mb-1">Flexible Scheduling</p>
+                <p className="text-teal-100 text-sm">Set custom start dates for platform booth applications</p>
               </div>
             </div>
           </div>

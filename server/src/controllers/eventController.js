@@ -160,7 +160,8 @@ export async function updateEvent(req, res, next) {
       return res.status(400).json({ message: 'Cannot edit an event that already started or is in progress' });
     }
 
-    // Authorization: allow admin and event_office to edit any event.
+    // Authorization: allow admin to edit any event.
+    // Event office can edit non-workshop events only.
     // Professors may edit only workshops they created.
     if (!req.user) return res.status(401).json({ message: 'Missing user' });
     const role = req.user.role;
@@ -173,8 +174,13 @@ export async function updateEvent(req, res, next) {
       if (!creatorId || creatorId !== req.user.id) {
         return res.status(403).json({ message: 'You do not own this workshop' });
       }
-    } else if (role === 'admin' || role === 'event_office') {
-      // allowed
+    } else if (role === 'event_office') {
+      // Event office cannot edit workshops - they can only approve/reject them
+      if (event.type === 'workshop') {
+        return res.status(403).json({ message: 'Event Office cannot edit workshops. Use the approval system instead.' });
+      }
+    } else if (role === 'admin') {
+      // Admin can edit everything
     } else {
       return res.status(403).json({ message: 'Insufficient role to edit this event' });
     }
@@ -234,6 +240,11 @@ export async function deleteEvent(req, res, next) {
     const event = await Event.findById(id);
     if (!event) {
       return res.status(404).json({ message: 'Event not found' });
+    }
+    
+    // Event Office cannot delete workshops
+    if (req.user && req.user.role === 'event_office' && event.type === 'workshop') {
+      return res.status(403).json({ message: 'Event Office cannot delete workshops. Use the approval system to reject them instead.' });
     }
     
     // Check if anyone has registered for this event
@@ -356,6 +367,150 @@ export async function getMyWorkshops(req, res, next) {
     // Find workshops where createdBy matches the authenticated user's id
     const workshops = await Event.find({ type: 'workshop', createdBy: userId }).sort({ startAt: 1 }).lean();
     res.json({ count: workshops.length, workshops });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/events/pending-workshops - list pending workshops (for Events Office)
+export async function getPendingWorkshops(req, res, next) {
+  try {
+    // Only allow event_office and admin to view pending workshops
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    const workshops = await Event.find({ 
+      type: 'workshop', 
+      pendingApproval: 'Pending' 
+    })
+      .populate('createdBy', 'name email')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ count: workshops.length, workshops });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/events/:id/approve-workshop - approve a workshop
+export async function approveWorkshop(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    console.log('✅ APPROVE WORKSHOP called for workshop:', id);
+
+    // Only allow event_office and admin
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    const workshop = await Event.findById(id);
+    if (!workshop) {
+      return res.status(404).json({ message: 'Workshop not found' });
+    }
+
+    if (workshop.type !== 'workshop') {
+      return res.status(400).json({ message: 'This event is not a workshop' });
+    }
+
+    console.log('📊 Before approve - Status:', workshop.pendingApproval);
+
+    workshop.pendingApproval = 'Accepted';
+    workshop.needsRevision = false; // Clear needsRevision flag when approving
+    workshop.editFeedback = ''; // Clear edit feedback when approving
+    await workshop.save();
+
+    console.log('✅ After approve - Status:', workshop.pendingApproval);
+
+    res.json({ message: 'Workshop approved successfully', workshop });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/events/:id/reject-workshop - reject a workshop
+export async function rejectWorkshop(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    console.log('❌ REJECT WORKSHOP called for workshop:', id);
+    console.log('📝 Reason:', reason);
+
+    // Only allow event_office and admin
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    const workshop = await Event.findById(id);
+    if (!workshop) {
+      return res.status(404).json({ message: 'Workshop not found' });
+    }
+
+    if (workshop.type !== 'workshop') {
+      return res.status(400).json({ message: 'This event is not a workshop' });
+    }
+
+    console.log('📊 Before reject - Status:', workshop.pendingApproval);
+
+    workshop.pendingApproval = 'Rejected';
+    workshop.needsRevision = false; // Clear needsRevision flag when rejecting
+    workshop.editFeedback = ''; // Clear edit feedback when rejecting
+    // Optionally store rejection reason if needed
+    if (reason) {
+      workshop.rejectionReason = reason;
+    }
+    await workshop.save();
+
+    console.log('✅ After reject - Status:', workshop.pendingApproval);
+
+    res.json({ message: 'Workshop rejected successfully', workshop });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/events/:id/request-edits - request edits to a workshop
+export async function requestWorkshopEdits(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { feedback } = req.body;
+
+    console.log('🔧 REQUEST EDITS called for workshop:', id);
+    console.log('📝 Feedback:', feedback);
+
+    // Only allow event_office and admin
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    if (!feedback || !feedback.trim()) {
+      return res.status(400).json({ message: 'Feedback is required when requesting edits' });
+    }
+
+    const workshop = await Event.findById(id);
+    if (!workshop) {
+      return res.status(404).json({ message: 'Workshop not found' });
+    }
+
+    if (workshop.type !== 'workshop') {
+      return res.status(400).json({ message: 'This event is not a workshop' });
+    }
+
+    console.log('📊 Before update - Status:', workshop.pendingApproval, 'needsRevision:', workshop.needsRevision);
+
+    // Keep status as Pending but store feedback
+    workshop.editFeedback = feedback;
+    workshop.needsRevision = true;
+    // Explicitly keep it pending
+    workshop.pendingApproval = 'Pending';
+    await workshop.save();
+
+    console.log('✅ After update - Status:', workshop.pendingApproval, 'needsRevision:', workshop.needsRevision);
+
+    res.json({ message: 'Edit request sent to professor successfully', workshop });
   } catch (err) {
     next(err);
   }

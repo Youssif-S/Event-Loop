@@ -33,7 +33,10 @@ const EventSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User'},
   professors: [{ type: String, trim: true }],
   facultyResponsible: { type: String, trim: true },
-  pendingApproval: { type: String, enum: ["Accepted", "Rejected","Pending"], default: "Pending" }
+  pendingApproval: { type: String, enum: ["Accepted", "Rejected","Pending"], default: "Pending" },
+  rejectionReason: { type: String },
+  editFeedback: { type: String },
+  needsRevision: { type: Boolean, default: false }
 });
 
 export const Event = mongoose.model('Event', EventSchema);
