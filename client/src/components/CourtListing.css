@@ -1,13 +1,36 @@
 .court-listing-container { max-width: 1200px; margin: 0 auto; padding: 20px; }
 .court-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.back-link { color: #0b5cff; text-decoration: none; }
+.back-link { color: #0b5cff; text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.loading-spinner { text-align: center; padding: 40px; font-size: 18px; color: #666; }
+.error-message { background: #fee; border: 1px solid #fcc; color: #c33; padding: 12px; border-radius: 8px; margin-bottom: 20px; }
+.no-courts { text-align: center; padding: 40px; color: #999; }
 .courts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-.court-card { border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); background: #fff; }
+.court-card { border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); background: #fff; transition: transform 0.2s; }
+.court-card:hover { transform: translateY(-4px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
 .court-card.basketball { border-top: 4px solid #ff7b00; }
 .court-card.tennis { border-top: 4px solid #00aa55; }
 .court-card.football { border-top: 4px solid #0055ff; }
-.court-location { color: #555; margin: 8px 0 12px; }
-.availability { margin: 8px 0; }
-.day-slot { margin-bottom: 8px; }
-.reserve-btn { background: #0b5cff; color: #fff; border: none; padding: 10px 12px; border-radius: 6px; cursor: pointer; width: 100%; }
+.court-type { color: #555; margin: 8px 0; font-weight: 600; text-transform: uppercase; font-size: 12px; }
+.court-hours { margin: 12px 0; color: #666; }
+.reserve-btn { background: #0b5cff; color: #fff; border: none; padding: 10px 12px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: 600; margin-top: 12px; }
 .reserve-btn:hover { background: #0a52e6; }
+.reserve-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.modal-content { background: #fff; border-radius: 12px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid #eee; }
+.modal-header h2 { margin: 0; }
+.close-btn { background: none; border: none; font-size: 32px; cursor: pointer; color: #999; line-height: 1; }
+.close-btn:hover { color: #333; }
+.modal-body { padding: 20px; }
+.date-picker { margin-bottom: 20px; }
+.date-picker label { display: block; font-weight: 600; margin-bottom: 8px; }
+.date-picker input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+.modal-body h3 { margin-bottom: 16px; }
+.time-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.time-slot { padding: 12px; border: 2px solid #0b5cff; background: #fff; color: #0b5cff; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; position: relative; }
+.time-slot:hover:not(:disabled) { background: #0b5cff; color: #fff; }
+.time-slot.booked { background: #f5f5f5; border-color: #ddd; color: #999; cursor: not-allowed; }
+.time-slot:disabled { cursor: not-allowed; opacity: 0.6; }
+.booked-label { display: block; font-size: 11px; margin-top: 4px; }
