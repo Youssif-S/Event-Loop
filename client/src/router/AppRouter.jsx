@@ -24,6 +24,13 @@ import GymSchedule from '../pages/GymSchedule';
 import GymScheduleViewer from '../pages/GymScheduleViewer';
 import MyRegistrations from '../components/MyRegistrations';
 import EventCalendar from '../pages/EventCalendar';
+import BazaarsBrowse from '../pages/BazaarsBrowse';
+import BazaarApply from '../pages/BazaarApply';
+import MyBazaarApplications from '../pages/MyBazaarApplications';
+import PlatformBoothApply from '../pages/PlatformBoothApply';
+import MyPlatformApplications from '../pages/MyPlatformApplications';
+import WorkshopCreate from '../pages/WorkshopCreate';
+import MyWorkshops from '../pages/MyWorkshops';
 import VendorBazaarApply from '../pages/VendorBazaarApply';
 import VendorPlatformApply from '../pages/VendorPlatformApply';
 import VendorApplications from '../pages/VendorApplications';
@@ -33,8 +40,6 @@ import EventsOfficeDashboard from '../pages/EventsOfficeDashboard';
 import EventsOfficeEvents from '../pages/EventsOfficeEvents';
 import EventsOfficePlatformApplications from '../pages/EventsOfficePlatformApplications';
 import EventsOfficeBazaarApplications from '../pages/EventsOfficeBazaarApplications';
-import WorkshopCreate from '../pages/WorkshopCreate';
-import MyWorkshops from '../pages/MyWorkshops';
 
 export default function AppRouter() {
   return (
