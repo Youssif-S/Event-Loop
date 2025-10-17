@@ -27,6 +27,8 @@ import EventCalendar from '../pages/EventCalendar';
 import BazaarsBrowse from '../pages/BazaarsBrowse';
 import BazaarApply from '../pages/BazaarApply';
 import MyBazaarApplications from '../pages/MyBazaarApplications';
+import PlatformBoothApply from '../pages/PlatformBoothApply';
+import MyPlatformApplications from '../pages/MyPlatformApplications';
 
 export default function AppRouter() {
   return (
@@ -53,6 +55,8 @@ export default function AppRouter() {
       <Route path="/bazaars" element={<BazaarsBrowse />} />
       <Route path="/bazaars/:bazaarId/apply" element={<BazaarApply />} />
       <Route path="/bazaars/my-applications" element={<MyBazaarApplications />} />
+      <Route path="/platform-booth/apply" element={<PlatformBoothApply />} />
+      <Route path="/platform-booth/my-applications" element={<MyPlatformApplications />} />
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
