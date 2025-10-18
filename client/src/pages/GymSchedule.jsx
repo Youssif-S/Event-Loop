@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const API_BASE = 'http://localhost:4000/api';
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -11,18 +12,9 @@ export default function GymSchedule() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [userRole, setUserRole] = useState('');
 
-  // Create session form state
-  const [newSession, setNewSession] = useState({
-    name: '',
-    type: '',
-    date: '',
-    startTime: '',
-    durationMinutes: 60,
-    maxParticipants: 20
-  });
+  const navigate = useNavigate();
 
   useEffect(() => {
     // Get user role from token
@@ -49,7 +41,8 @@ export default function GymSchedule() {
       return (a.startTime || '').localeCompare(b.startTime || '');
     });
     return sorted.reduce((acc, s) => {
-      const key = new Date(s.date).toISOString().slice(0, 10);
+      const d = new Date(s.date);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
       (acc[key] ||= []).push(s);
       return acc;
     }, {});
@@ -84,54 +77,7 @@ export default function GymSchedule() {
     setCurrentMonth(m); setCurrentYear(y);
   };
 
-  const handleCreateSession = async (e) => {
-    e.preventDefault();
-    setErr('');
-
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        window.location.href = '/login';
-        return;
-      }
-
-      const response = await fetch(`${API_BASE}/sessions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(newSession)
-      });
-
-      if (response.status === 401) {
-        localStorage.removeItem('token');
-        window.location.href = '/login';
-        return;
-      }
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || 'Failed to create session');
-      }
-
-      // Reset form and reload
-      setNewSession({
-        name: '',
-        type: '',
-        date: '',
-        startTime: '',
-        durationMinutes: 60,
-        maxParticipants: 20
-      });
-      setShowCreateModal(false);
-      load();
-    } catch (e) {
-      setErr(e.message || 'Failed to create session');
-    }
-  };
-
-  const canManageSessions = userRole === 'event_office' || userRole === 'admin';
+  const canManageSessions = userRole === 'event_office';
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -144,9 +90,9 @@ export default function GymSchedule() {
         {canManageSessions && (
           <button 
             className="btn btn-primary"
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => navigate('/events/create?type=Gym')}
           >
-            Create Session
+            Create Gym Session
           </button>
         )}
       </div>
@@ -226,116 +172,6 @@ export default function GymSchedule() {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Create Session Modal */}
-      {showCreateModal && (
-        <div className="modal modal-open">
-          <div className="modal-box">
-            <h3 className="font-bold text-lg mb-4">Create Gym Session</h3>
-            <form onSubmit={handleCreateSession}>
-              <div className="form-control mb-4">
-                <label className="label">
-                  <span className="label-text">Session Name *</span>
-                </label>
-                <input
-                  type="text"
-                  className="input input-bordered"
-                  value={newSession.name}
-                  onChange={(e) => setNewSession({ ...newSession, name: e.target.value })}
-                  required
-                  placeholder="e.g., Yoga, Zumba, Pilates"
-                />
-              </div>
-
-              <div className="form-control mb-4">
-                <label className="label">
-                  <span className="label-text">Type *</span>
-                </label>
-                <input
-                  type="text"
-                  className="input input-bordered"
-                  value={newSession.type}
-                  onChange={(e) => setNewSession({ ...newSession, type: e.target.value })}
-                  required
-                  placeholder="e.g., Aerobics, Strength, Dance"
-                />
-              </div>
-
-              <div className="form-control mb-4">
-                <label className="label">
-                  <span className="label-text">Date *</span>
-                </label>
-                <input
-                  type="date"
-                  className="input input-bordered"
-                  value={newSession.date}
-                  onChange={(e) => setNewSession({ ...newSession, date: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Start Time *</span>
-                  </label>
-                  <input
-                    type="time"
-                    className="input input-bordered"
-                    value={newSession.startTime}
-                    onChange={(e) => setNewSession({ ...newSession, startTime: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Duration (min) *</span>
-                  </label>
-                  <input
-                    type="number"
-                    className="input input-bordered"
-                    value={newSession.durationMinutes}
-                    onChange={(e) => setNewSession({ ...newSession, durationMinutes: parseInt(e.target.value) })}
-                    required
-                    min="15"
-                  />
-                </div>
-              </div>
-
-              <div className="form-control mb-4">
-                <label className="label">
-                  <span className="label-text">Max Participants *</span>
-                </label>
-                <input
-                  type="number"
-                  className="input input-bordered"
-                  value={newSession.maxParticipants}
-                  onChange={(e) => setNewSession({ ...newSession, maxParticipants: parseInt(e.target.value) })}
-                  required
-                  min="1"
-                />
-              </div>
-
-              <div className="modal-action">
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => {
-                    setShowCreateModal(false);
-                    setErr('');
-                  }}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  Create
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
     </div>

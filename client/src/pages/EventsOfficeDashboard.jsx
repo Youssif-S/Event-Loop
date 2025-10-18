@@ -8,7 +8,8 @@ import {
   FaBuilding,
   FaChartLine,
   FaSignOutAlt,
-  FaChalkboardTeacher
+  FaChalkboardTeacher,
+  FaDumbbell
 } from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -274,6 +275,20 @@ export default function EventsOfficeDashboard() {
             </div>
             <h3 className="text-xl font-bold text-gray-800 mb-2">Pending Workshops</h3>
             <p className="text-gray-600">Review and approve professor workshops</p>
+          </button>
+
+          {/* Create Gym Session */}
+          <button
+            onClick={() => navigate('/events/create?type=Gym')}
+            className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 text-left group"
+          >
+            <div className="flex items-center mb-4">
+              <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-full p-4 group-hover:scale-110 transition-transform">
+                <FaDumbbell className="text-3xl text-white" />
+              </div>
+            </div>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">Create Gym Session</h3>
+            <p className="text-gray-600">Add a new gym class to the schedule</p>
           </button>
         </div>
 
