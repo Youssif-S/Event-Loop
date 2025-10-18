@@ -17,10 +17,10 @@ router.get('/', getAllSessions);
 // Seeder route (can be protected if desired)
 router.post('/seed', seedDatabase);
 
-// Protected write operations
-router.post('/', requireAuth, requireRoles('event_office', 'admin'), createSession);
+// Protected write operations - events_office only
+router.post('/', requireAuth, requireRoles('event_office'), createSession);
 router.post('/:id/book', requireAuth, bookSession);
-router.put('/:id', requireAuth, requireRoles('event_office', 'admin'), updateSession);
-router.delete('/:id', requireAuth, requireRoles('event_office', 'admin'), deleteSession);
+router.put('/:id', requireAuth, requireRoles('event_office'), updateSession);
+router.delete('/:id', requireAuth, requireRoles('event_office'), deleteSession);
 
 export default router;

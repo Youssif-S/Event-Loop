@@ -33,8 +33,14 @@ export default function EventCreate() {
   const [fundingSource, setFundingSource] = useState('');
   const [extraResources, setExtraResources] = useState(['']);
 
+  // Gym-specific fields
+  const [gymType, setGymType] = useState('');            // Yoga, Pilates, ...
+  const [gymDate, setGymDate] = useState('');            // YYYY-MM-DD
+  const [gymStartTime, setGymStartTime] = useState('');  // HH:mm
+  const [gymDuration, setGymDuration] = useState(60);
+  const [gymMaxParticipants, setGymMaxParticipants] = useState(20);
+
   useEffect(() => {
-    // Check user role
     const token = localStorage.getItem('token');
     if (!token) {
       navigate('/login');
@@ -45,15 +51,23 @@ export default function EventCreate() {
       const payload = JSON.parse(atob(token.split('.')[1]));
       setUserRole(payload.role || '');
       
-      // Only event_office and admin can create events
-      if (payload.role !== 'event_office' && payload.role !== 'admin') {
-        setError('Only Event Office members can create events');
+      const typeParam = searchParams.get('type');
+      
+      // For Gym sessions, only event_office is allowed
+      if (typeParam === 'Gym' && payload.role !== 'event_office') {
+        setError('Only Event Office members can create gym sessions');
         setTimeout(() => navigate('/dashboard'), 2000);
+        return;
       }
       
-      // Check if event type is pre-selected from URL query parameter
-      const typeParam = searchParams.get('type');
-      if (typeParam && ['bazaar', 'trip', 'conference', 'workshop', 'seminar', 'other'].includes(typeParam)) {
+      // For other events, event_office and admin are allowed
+      if (typeParam !== 'Gym' && payload.role !== 'event_office' && payload.role !== 'admin') {
+        setError('Only Event Office members can create events');
+        setTimeout(() => navigate('/dashboard'), 2000);
+        return;
+      }
+      
+      if (typeParam && ['bazaar', 'trip', 'conference', 'workshop', 'seminar', 'other', 'Gym'].includes(typeParam)) {
         setEventType(typeParam);
       }
     } catch (e) {
@@ -76,14 +90,8 @@ export default function EventCreate() {
     setVendors(newVendors);
   };
 
-  const handleAddResource = () => {
-    setExtraResources([...extraResources, '']);
-  };
-
-  const handleRemoveResource = (index) => {
-    setExtraResources(extraResources.filter((_, i) => i !== index));
-  };
-
+  const handleAddResource = () => setExtraResources([...extraResources, '']);
+  const handleRemoveResource = (index) => setExtraResources(extraResources.filter((_, i) => i !== index));
   const handleResourceChange = (index, value) => {
     const newResources = [...extraResources];
     newResources[index] = value;
@@ -102,6 +110,50 @@ export default function EventCreate() {
         return;
       }
 
+      // Gym session creation flow
+      if (eventType === 'Gym') {
+        if (!gymType || !gymDate || !gymStartTime) {
+          throw new Error('Type, date and start time are required');
+        }
+        const payload = {
+          name: gymType,
+          type: gymType, // aligns with backend required string
+          date: gymDate,
+          startTime: gymStartTime,
+          durationMinutes: Number(gymDuration),
+          maxParticipants: Number(gymMaxParticipants)
+        };
+
+        const res = await fetch(`${API_BASE}/sessions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const text = await res.text();
+        let data; try { data = JSON.parse(text); } catch { data = { message: text }; }
+
+        if (res.status === 401) {
+          localStorage.removeItem('token');
+          navigate('/login');
+          return;
+        }
+        if (res.status === 409) {
+          throw new Error(data.message || 'Scheduling conflict with an existing session');
+        }
+        if (!res.ok) {
+          throw new Error(data.message || `Failed (${res.status})`);
+        }
+
+        // Success: redirect to gym schedule for easier testing
+        navigate('/gym-schedule');
+        return;
+      }
+
+      // Original events creation flow (bazaar/trip/conference)
       const eventData = {
         title,
         description,
@@ -220,18 +272,31 @@ export default function EventCreate() {
                   <p className="text-sm text-base-content opacity-70">Organized trip with pricing</p>
               </div>
             </div>
-          </div>
 
-          <button 
-            className="btn btn-ghost mt-8"
-            onClick={() => navigate('/events')}
-          >
-            Cancel
-          </button>
+            <div 
+              className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer border-2 border-transparent hover:border-success"
+              onClick={() => setEventType('Gym')}
+            >
+              <div className="card-body items-center text-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-success mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <h2 className="card-title text-base-content">Gym Session</h2>
+                <p className="text-sm text-base-content opacity-70">Fitness session with scheduling</p>
+            </div>
           </div>
         </div>
+
+        <button 
+          className="btn btn-ghost mt-8"
+          onClick={() => navigate('/events')}
+        >
+          Cancel
+        </button>
+        </div>
       </div>
-    );
+    </div>
+  );
   }
 
   return (
@@ -263,7 +328,13 @@ export default function EventCreate() {
               ← Back
             </button>
             <div>
-              <h1 className="text-4xl font-bold text-base-content">Create {eventType === 'bazaar' ? 'Bazaar' : eventType === 'conference' ? 'Conference' : 'Trip'}</h1>
+              <h1 className="text-4xl font-bold text-base-content">
+                {eventType === 'bazaar' ? 'Create Bazaar' 
+                  : eventType === 'conference' ? 'Create Conference' 
+                  : eventType === 'trip' ? 'Create Trip'
+                  : eventType === 'Gym' ? 'Create Gym Session'
+                  : 'Create Event'}
+              </h1>
               <p className="text-base-content opacity-70">Fill in the details below</p>
             </div>
           </div>
@@ -287,95 +358,184 @@ export default function EventCreate() {
           )}
 
         <form onSubmit={handleSubmit}>
-          {/* Common Fields */}
-          <div className="card bg-base-100 shadow-xl mb-6">
-            <div className="card-body">
-              <h2 className="card-title mb-4">Basic Information</h2>
-              
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text font-semibold">Event Title *</span>
-                </label>
-                <input
-                  type="text"
-                  className="input input-bordered"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </div>
+          {/* Gym-specific form */}
+          {eventType === 'Gym' && (
+            <div className="card bg-base-100 shadow-xl mb-6">
+              <div className="card-body">
+                <h2 className="card-title mb-4">Gym Session Details</h2>
 
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text font-semibold">Description</span>
-                </label>
-                <textarea
-                  className="textarea textarea-bordered h-24"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="form-control">
+                    <label className="label"><span className="label-text font-semibold">Type *</span></label>
+                    <select
+                      className="select select-bordered"
+                      value={gymType}
+                      onChange={(e) => setGymType(e.target.value)}
+                      required
+                    >
+                      <option value="">Select...</option>
+                      <option value="Yoga">Yoga</option>
+                      <option value="Pilates">Pilates</option>
+                      <option value="Aerobics">Aerobics</option>
+                      <option value="Zumba">Zumba</option>
+                      <option value="Cross Circuit">Cross Circuit</option>
+                      <option value="Kick-boxing">Kick-boxing</option>
+                    </select>
+                  </div>
 
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text font-semibold">Location</span>
-                </label>
-                <input
-                  type="text"
-                  className="input input-bordered"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              </div>
+                  <div className="form-control">
+                    <label className="label"><span className="label-text font-semibold">Date *</span></label>
+                    <input
+                      type="date"
+                      className="input input-bordered"
+                      value={gymDate}
+                      onChange={(e) => setGymDate(e.target.value)}
+                      required
+                    />
+                  </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="form-control">
+                    <label className="label"><span className="label-text font-semibold">Start Time *</span></label>
+                    <input
+                      type="time"
+                      className="input input-bordered"
+                      value={gymStartTime}
+                      onChange={(e) => setGymStartTime(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-control">
+                    <label className="label"><span className="label-text font-semibold">Duration (minutes) *</span></label>
+                    <input
+                      type="number"
+                      min="15"
+                      className="input input-bordered"
+                      value={gymDuration}
+                      onChange={(e) => setGymDuration(parseInt(e.target.value || '0', 10))}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-control md:col-span-2">
+                    <label className="label"><span className="label-text font-semibold">Max Participants *</span></label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="input input-bordered"
+                      value={gymMaxParticipants}
+                      onChange={(e) => setGymMaxParticipants(parseInt(e.target.value || '0', 10))}
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Common Fields for other event types */}
+          {eventType !== 'Gym' && (
+            <div className="card bg-base-100 shadow-xl mb-6">
+              <div className="card-body">
+                <h2 className="card-title mb-4">Basic Information</h2>
+                
                 <div className="form-control">
                   <label className="label">
-                    <span className="label-text font-semibold">Start Date & Time *</span>
+                    <span className="label-text font-semibold">Event Title *</span>
                   </label>
                   <input
-                    type="datetime-local"
+                    type="text"
                     className="input input-bordered"
-                    value={startAt}
-                    onChange={(e) => setStartAt(e.target.value)}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
                     required
                   />
                 </div>
 
                 <div className="form-control">
                   <label className="label">
-                    <span className="label-text font-semibold">End Date & Time</span>
+                    <span className="label-text font-semibold">Description</span>
                   </label>
-                  <input
-                    type="datetime-local"
-                    className="input input-bordered"
-                    value={endAt}
-                    onChange={(e) => setEndAt(e.target.value)}
+                  <textarea
+                    className="textarea textarea-bordered h-24"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                   />
                 </div>
-              </div>
 
-              {/* Capacity only for trips */}
-              {eventType === 'trip' ? (
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text font-semibold">Location</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="input input-bordered"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="form-control">
                     <label className="label">
-                      <span className="label-text font-semibold">Capacity *</span>
+                      <span className="label-text font-semibold">Start Date & Time *</span>
                     </label>
                     <input
-                      type="number"
+                      type="datetime-local"
                       className="input input-bordered"
-                      value={capacity}
-                      onChange={(e) => setCapacity(e.target.value)}
-                      min="1"
+                      value={startAt}
+                      onChange={(e) => setStartAt(e.target.value)}
                       required
-                      placeholder="Maximum number of participants"
                     />
-                    <label className="label">
-                      <span className="label-text-alt">Maximum number of people who can register</span>
-                    </label>
                   </div>
 
+                  <div className="form-control">
+                    <label className="label">
+                      <span className="label-text font-semibold">End Date & Time</span>
+                    </label>
+                    <input
+                      type="datetime-local"
+                      className="input input-bordered"
+                      value={endAt}
+                      onChange={(e) => setEndAt(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Capacity only for trips */}
+                {eventType === 'trip' ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="form-control">
+                      <label className="label">
+                        <span className="label-text font-semibold">Capacity *</span>
+                      </label>
+                      <input
+                        type="number"
+                        className="input input-bordered"
+                        value={capacity}
+                        onChange={(e) => setCapacity(e.target.value)}
+                        min="1"
+                        required
+                        placeholder="Maximum number of participants"
+                      />
+                      <label className="label">
+                        <span className="label-text-alt">Maximum number of people who can register</span>
+                      </label>
+                    </div>
+
+                    <div className="form-control">
+                      <label className="label">
+                        <span className="label-text font-semibold">Registration Deadline</span>
+                      </label>
+                      <input
+                        type="datetime-local"
+                        className="input input-bordered"
+                        value={registrationDeadline}
+                        onChange={(e) => setRegistrationDeadline(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                ) : (
                   <div className="form-control">
                     <label className="label">
                       <span className="label-text font-semibold">Registration Deadline</span>
@@ -387,22 +547,10 @@ export default function EventCreate() {
                       onChange={(e) => setRegistrationDeadline(e.target.value)}
                     />
                   </div>
-                </div>
-              ) : (
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Registration Deadline</span>
-                  </label>
-                  <input
-                    type="datetime-local"
-                    className="input input-bordered"
-                    value={registrationDeadline}
-                    onChange={(e) => setRegistrationDeadline(e.target.value)}
-                  />
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Trip-specific Fields */}
           {eventType === 'trip' && (

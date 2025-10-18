@@ -8,13 +8,13 @@ function buildDateFilter(month, year) {
   const y = Number.isFinite(+year) ? +year : now.getFullYear();
   if (month != null) {
     const mIdx = Math.max(1, Math.min(12, parseInt(month, 10) || 1)) - 1;
-    const start = new Date(y, mIdx, 1);
-    const end = new Date(y, mIdx + 1, 1);
+    const start = new Date(Date.UTC(y, mIdx, 1));
+    const end = new Date(Date.UTC(y, mIdx + 1, 1));
     return { date: { $gte: start, $lt: end } };
   }
   if (year != null) {
-    const start = new Date(y, 0, 1);
-    const end = new Date(y + 1, 0, 1);
+    const start = new Date(Date.UTC(y, 0, 1));
+    const end = new Date(Date.UTC(y + 1, 0, 1));
     return { date: { $gte: start, $lt: end } };
   }
   return {};
@@ -29,9 +29,9 @@ function calculateEndTime(startTime, durationMinutes) {
 }
 
 function normalizeDateToMidnight(date) {
-  const normalized = new Date(date);
-  normalized.setHours(0, 0, 0, 0);
-  return normalized;
+  const d = new Date(date);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
 }
 
 // --- Implemented Controller Functions ---
@@ -39,14 +39,11 @@ function normalizeDateToMidnight(date) {
 export async function seedDatabase(req, res, next) {
   try {
     const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth(); // 0-indexed
+    const year = now.getUTCFullYear();
+    const month = now.getUTCMonth();
 
     await GymSession.deleteMany({
-      date: {
-        $gte: new Date(year, month, 1),
-        $lt: new Date(year, month + 1, 1),
-      },
+      date: { $gte: new Date(Date.UTC(year, month, 1)), $lt: new Date(Date.UTC(year, month + 1, 1)) },
     });
 
     const sessionsToCreate = [
@@ -58,7 +55,9 @@ export async function seedDatabase(req, res, next) {
       { name: 'Kick-boxing', type: 'Combat', date: new Date(year, month, 14), startTime: '19:00', durationMinutes: 60, maxParticipants: 18 },
       { name: 'Yoga', type: 'Mind-Body', date: new Date(year, month, 17), startTime: '09:00', durationMinutes: 60, maxParticipants: 20 },
       { name: 'Zumba', type: 'Dance', date: new Date(year, month, 21), startTime: '18:00', durationMinutes: 60, maxParticipants: 30 },
-    ].map(s => ({ ...s, endTime: calculateEndTime(s.startTime, s.durationMinutes) }));
+    ]
+      .map(s => ({ ...s, endTime: calculateEndTime(s.startTime, s.durationMinutes) }))
+      .map(s => ({ ...s, date: normalizeDateToMidnight(s.date) }));
 
     const inserted = await GymSession.insertMany(sessionsToCreate);
     res.status(201).json({ message: `Seeded ${inserted.length} sessions for the current month.` });
@@ -83,12 +82,11 @@ export async function createSession(req, res, next) {
     const schema = Joi.object({
       name: Joi.string().required(),
       type: Joi.string().required(),
-      date: Joi.date().required(),
+      date: Joi.alternatives().try(Joi.date(), Joi.string()).required(),
       startTime: Joi.string().pattern(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/).required(),
       durationMinutes: Joi.number().integer().min(15).required(),
       maxParticipants: Joi.number().integer().min(1).required(),
     });
-
     const { error, value } = schema.validate(req.body);
     if (error) return res.status(400).json({ message: error.message });
 
@@ -96,11 +94,23 @@ export async function createSession(req, res, next) {
     const endTime = calculateEndTime(startTime, durationMinutes);
     const normalizedDate = normalizeDateToMidnight(date);
 
-    // Robust conflict check: (start1 < end2) and (end1 > start2)
+    // Compute UTC day window to avoid timezone equality issues
+    const dayStart = new Date(Date.UTC(
+      normalizedDate.getUTCFullYear(),
+      normalizedDate.getUTCMonth(),
+      normalizedDate.getUTCDate()
+    ));
+    const dayEnd = new Date(Date.UTC(
+      normalizedDate.getUTCFullYear(),
+      normalizedDate.getUTCMonth(),
+      normalizedDate.getUTCDate() + 1
+    ));
+
+    // Robust conflict check in the same day window
     const conflictingSession = await GymSession.findOne({
-      date: normalizedDate,
-      startTime: { $lt: endTime },   // Existing session starts before the new one ends
-      endTime: { $gt: startTime },    // Existing session ends after the new one starts
+      date: { $gte: dayStart, $lt: dayEnd },
+      startTime: { $lt: endTime },
+      endTime: { $gt: startTime },
     });
 
     if (conflictingSession) {
@@ -113,10 +123,12 @@ export async function createSession(req, res, next) {
     const newSession = new GymSession({
       name, type, date: normalizedDate, startTime, endTime, durationMinutes, maxParticipants,
     });
-
     const savedSession = await newSession.save();
     res.status(201).json(savedSession);
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'A session at the same start time already exists for this date' });
+    }
     if (err.name === 'ValidationError') {
       const messages = Object.values(err.errors).map(val => val.message);
       return res.status(400).json({ message: 'Validation failed', errors: messages });
@@ -128,14 +140,6 @@ export async function createSession(req, res, next) {
 
 // --- Stubbed Controller Functions ---
 
-export async function bookSession(req, res) {
-  res.status(501).json({ message: 'bookSession not implemented' });
-}
-
-export async function updateSession(req, res) {
-  res.status(501).json({ message: 'updateSession not implemented' });
-}
-
-export async function deleteSession(req, res) {
-  res.status(501).json({ message: 'deleteSession not implemented' });
-}
+export async function bookSession(req, res) { res.status(501).json({ message: 'bookSession not implemented' }); }
+export async function updateSession(req, res) { res.status(501).json({ message: 'updateSession not implemented' }); }
+export async function deleteSession(req, res) { res.status(501).json({ message: 'deleteSession not implemented' }); }

@@ -16,6 +16,7 @@ const GymSessionSchema = new Schema(
   { timestamps: true }
 );
 
-GymSessionSchema.index({ date: 1, startTime: 1 });
+// Ensure one session per start time per date
+GymSessionSchema.index({ date: 1, startTime: 1 }, { unique: true });
 
 export const GymSession = mongoose.model('GymSession', GymSessionSchema);
