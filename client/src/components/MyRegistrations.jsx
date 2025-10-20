@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import './MyRegistrations.css';
 
 const MyRegistrations = () => {
+  const navigate = useNavigate();
   const [registrations, setRegistrations] = useState({ upcoming: [], past: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -30,12 +32,55 @@ const MyRegistrations = () => {
     }
   };
 
+  const fetchAuthRegistrations = async (userEmail) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const response = await axios.get(
+        `http://localhost:4000/api/events/my-registrations`,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
+      setRegistrations({ upcoming: response.data.upcoming, past: response.data.past });
+      if (userEmail) setEmail(userEmail);
+      setEmailSubmitted(true);
+    } catch (err) {
+      // If auth-based fetch fails (e.g., not logged in), fall back to email flow UI
+      setError(err.response?.data?.message || 'Failed to load your registrations');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (email.trim()) {
       fetchRegistrations(email);
     }
   };
+
+  // Auto-load registrations for the logged-in user (if available)
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('user') || sessionStorage.getItem('user');
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      if (stored) {
+        const u = JSON.parse(stored);
+        if (token) {
+          fetchAuthRegistrations(u?.email);
+        } else if (u?.email) {
+          setEmail(u.email);
+          fetchRegistrations(u.email);
+        } else {
+          setLoading(false);
+        }
+      } else {
+        setLoading(false);
+      }
+    } catch (_) {
+      setLoading(false);
+    }
+  }, []);
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -49,55 +94,87 @@ const MyRegistrations = () => {
     });
   };
 
-  const EventCard = ({ registration }) => (
-    <div className="event-card">
-      <div className="event-header">
-        <h3 className="event-title">{registration.event.title}</h3>
-        <span className={`event-type ${registration.event.type}`}>
-          {registration.event.type}
-        </span>
-      </div>
-      
-      <div className="event-details">
-        <div className="detail-item">
-          <span className="detail-label">Date:</span>
-          <span className="detail-value">{formatDate(registration.event.startAt)}</span>
+  const EventCard = ({ registration }) => {
+    const eventObj = registration.event || {
+      _id: registration.eventId || registration.id || registration._id,
+      title: registration.title,
+      type: registration.type,
+      startAt: registration.startAt,
+      endAt: registration.endAt,
+      location: registration.location,
+      description: registration.description,
+    };
+    return (
+      <div className="event-card">
+        <div className="event-header">
+          <h3 className="event-title">{eventObj.title}</h3>
+          {eventObj.type && (
+            <span className={`event-type ${eventObj.type}`}>
+              {eventObj.type}
+            </span>
+          )}
         </div>
         
-        {registration.event.endAt && (
+        <div className="event-details">
           <div className="detail-item">
-            <span className="detail-label">Ends:</span>
-            <span className="detail-value">{formatDate(registration.event.endAt)}</span>
+            <span className="detail-label">Date:</span>
+            <span className="detail-value">{formatDate(eventObj.startAt)}</span>
+          </div>
+          
+          {eventObj.endAt && (
+            <div className="detail-item">
+              <span className="detail-label">Ends:</span>
+              <span className="detail-value">{formatDate(eventObj.endAt)}</span>
+            </div>
+          )}
+          
+          <div className="detail-item">
+            <span className="detail-label">Location:</span>
+            <span className="detail-value">{eventObj.location}</span>
+          </div>
+          
+          {registration.role && (
+            <div className="detail-item">
+              <span className="detail-label">Registered as:</span>
+              <span className="detail-value role-badge">{registration.role}</span>
+            </div>
+          )}
+          
+          {registration.registeredAt && (
+            <div className="detail-item">
+              <span className="detail-label">Registered on:</span>
+              <span className="detail-value">{formatDate(registration.registeredAt)}</span>
+            </div>
+          )}
+        </div>
+        
+        {eventObj.description && (
+          <div className="event-description">
+            <p>{eventObj.description}</p>
           </div>
         )}
-        
-        <div className="detail-item">
-          <span className="detail-label">Location:</span>
-          <span className="detail-value">{registration.event.location}</span>
-        </div>
-        
-        <div className="detail-item">
-          <span className="detail-label">Registered as:</span>
-          <span className="detail-value role-badge">{registration.role}</span>
-        </div>
-        
-        <div className="detail-item">
-          <span className="detail-label">Registered on:</span>
-          <span className="detail-value">{formatDate(registration.registeredAt)}</span>
-        </div>
       </div>
-      
-      {registration.event.description && (
-        <div className="event-description">
-          <p>{registration.event.description}</p>
-        </div>
-      )}
-    </div>
-  );
+    );
+  };
 
   if (!emailSubmitted) {
     return (
       <div className="my-registrations-container">
+        <div className="header-section" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <h1>My Registrations</h1>
+            <p className="form-description">Enter your email address to view your registered events</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="text-blue-600 hover:underline"
+            style={{ background: 'transparent', padding: 0, border: 'none', boxShadow: 'none' }}
+          >
+            ← Back to Dashboard
+          </button>
+        </div>
+
         <div className="email-form-wrapper">
           <h2>View My Registrations</h2>
           <p className="form-description">
@@ -142,10 +219,21 @@ const MyRegistrations = () => {
 
   return (
     <div className="my-registrations-container">
-      <div className="header-section">
-        <h1>My Registrations</h1>
-        <p className="email-display">Showing registrations for: <strong>{email}</strong></p>
-        <button 
+      <div className="header-section" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <h1>My Registrations</h1>
+          <p className="email-display">Showing registrations for: <strong>{email}</strong></p>
+        </div>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="text-blue-600 hover:underline"
+            style={{ background: 'transparent', padding: 0, border: 'none', boxShadow: 'none' }}
+          >
+            ← Back to Dashboard
+          </button>
+          <button 
           onClick={() => {
             setEmailSubmitted(false);
             setEmail('');
@@ -155,6 +243,7 @@ const MyRegistrations = () => {
         >
           Change Email
         </button>
+        </div>
       </div>
 
       {error && (
@@ -172,12 +261,22 @@ const MyRegistrations = () => {
         
         {registrations.upcoming?.length > 0 ? (
           <div className="events-grid">
-            {registrations.upcoming.map((registration) => (
-              <EventCard 
-                key={registration._id} 
-                registration={registration} 
-              />
-            ))}
+            {registrations.upcoming.map((registration) => {
+              const eventId = registration.event?._id || registration.eventId || registration.id || registration._id;
+              return (
+                <div key={eventId}>
+                  <EventCard registration={registration} />
+                  <div style={{ marginTop: '8px' }}>
+                    <button
+                      className="submit-button"
+                      onClick={() => navigate(`/events/${eventId}`)}
+                    >
+                      View Event
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="empty-state">
@@ -195,12 +294,22 @@ const MyRegistrations = () => {
         
         {registrations.past?.length > 0 ? (
           <div className="events-grid">
-            {registrations.past.map((registration) => (
-              <EventCard 
-                key={registration._id} 
-                registration={registration} 
-              />
-            ))}
+            {registrations.past.map((registration) => {
+              const eventId = registration.event?._id || registration.eventId || registration.id || registration._id;
+              return (
+                <div key={eventId}>
+                  <EventCard registration={registration} />
+                  <div style={{ marginTop: '8px' }}>
+                    <button
+                      className="submit-button"
+                      onClick={() => navigate(`/events/${eventId}`)}
+                    >
+                      View Event
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="empty-state">

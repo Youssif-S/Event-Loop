@@ -704,3 +704,45 @@ export async function unregisterFromEvent(req, res, next) {
     next(err);
   }
 }
+
+// GET /api/events/my-registrations - events the current user is registered to (via attendees)
+export async function getMyEventRegistrations(req, res, next) {
+  try {
+    if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
+    const userId = req.user.id;
+    const now = new Date();
+
+    // Find events where user is among attendees
+    const events = await Event.find({ attendees: userId }).sort({ startAt: 1 }).lean();
+
+    const upcoming = [];
+    const past = [];
+
+    for (const ev of events) {
+      const item = {
+        id: ev._id,
+        _id: ev._id,
+        title: ev.title,
+        description: ev.description,
+        location: ev.location,
+        type: ev.type,
+        startAt: ev.startAt,
+        endAt: ev.endAt,
+      };
+      const start = new Date(ev.startAt);
+      if (start >= now) {
+        upcoming.push(item);
+      } else {
+        past.push(item);
+      }
+    }
+
+    // Sort upcoming ascending, past descending
+    upcoming.sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
+    past.sort((a, b) => new Date(b.startAt) - new Date(a.startAt));
+
+    res.json({ upcoming, past, total: upcoming.length + past.length });
+  } catch (err) {
+    next(err);
+  }
+}
