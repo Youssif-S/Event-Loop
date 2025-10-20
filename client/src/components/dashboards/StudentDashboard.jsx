@@ -5,9 +5,9 @@ export default function StudentDashboard({ user, onLogout, showAlert }) {
       <div className="container">
         <div className="header">
           <h1>Student Dashboard</h1>
-          <div className="user-info">
-            <span>Welcome, {user.firstName}!</span>
-            <span className="role-badge">{user.role}</span>
+          <div className="user-info items-center">
+            <span className="leading-tight">Welcome, {user.firstName}!</span>
+            <span className="role-badge bg-gray-700 text-white px-2 py-1 rounded-md text-[11px] leading-none capitalize self-center">{user.role}</span>
             <button onClick={onLogout} className="logout-btn">Logout</button>
           </div>
         </div>
@@ -37,16 +37,16 @@ export default function StudentDashboard({ user, onLogout, showAlert }) {
                 <button className="primary">Browse Events</button>
               </Link>
               <Link to="/events/calendar">
-                <button>Event Calendar</button>
+                <button className="primary">Event Calendar</button>
               </Link>
               <Link to="/my-events">
-                <button>My Registrations</button>
+                <button className="primary">My Registrations</button>
               </Link>
               <Link to="/courts">
                 <button className="primary">View & Reserve Courts</button>
               </Link>
               <Link to="/gym-schedule">
-                <button>Gym Schedule</button>
+                <button className="primary">Gym Schedule</button>
               </Link>
             </div>
           </div>

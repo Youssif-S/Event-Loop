@@ -87,9 +87,18 @@ export default function EventsBrowse() {
   return (
     <div className="min-h-screen bg-base-200">
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2 text-base-content">Browse Events</h1>
-          <p className="text-base-content opacity-70">Discover upcoming events on campus</p>
+        <div className="mb-8 flex items-start justify-between">
+          <div>
+            <h1 className="text-4xl font-bold mb-2 text-base-content">Browse Events</h1>
+            <p className="text-base-content opacity-70">Discover upcoming events on campus</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="text-blue-600 hover:underline bg-transparent p-0 border-none shadow-none outline-none focus:outline-none active:outline-none appearance-none cursor-pointer"
+          >
+            ← Back to Dashboard
+          </button>
         </div>
 
         {/* Search and Filter Section */}
@@ -104,7 +113,7 @@ export default function EventsBrowse() {
                 <input
                   type="text"
                   placeholder="Search by name, description, or location..."
-                  className="input input-bordered w-full bg-base-100"
+                  className="input input-bordered w-full bg-base-100 h-12 text-sm px-4"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -114,7 +123,7 @@ export default function EventsBrowse() {
                   <span className="label-text font-semibold text-base-content">Event Type</span>
                 </label>
                 <select
-                  className="select select-bordered w-full bg-base-100"
+                  className="select select-bordered w-full bg-base-100 h-12 text-sm px-4"
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value)}
                 >
@@ -152,14 +161,14 @@ export default function EventsBrowse() {
           <p className="text-base-content opacity-50">Try adjusting your search or filters</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {events.map((event) => (
             <div 
               key={event._id} 
               className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer"
               onClick={() => navigate(`/events/${event._id}`)}
             >
-              <div className="card-body">
+              <div className="card-body p-6 md:p-7">
                 <div className="flex justify-between items-start mb-2">
                   <h2 className="card-title text-base-content">{event.title}</h2>
                   <span className={`badge ${getEventTypeColor(event.type)}`}>
@@ -217,8 +226,8 @@ export default function EventsBrowse() {
                   )}
                 </div>
 
-                <div className="card-actions justify-end mt-4">
-                  <button className="btn btn-primary btn-sm">View Details</button>
+                <div className="card-actions justify-end mt-6">
+                  <button className="btn btn-primary btn-md px-5">View Details</button>
                 </div>
               </div>
             </div>

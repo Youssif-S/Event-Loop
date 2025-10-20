@@ -99,9 +99,18 @@ export default function EventCalendar() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Event Calendar</h1>
-        <p className="text-gray-600">View all upcoming events in calendar format</p>
+      <div className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="text-4xl font-bold mb-2">Event Calendar</h1>
+          <p className="text-gray-600">View all upcoming events in calendar format</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard')}
+          className="text-blue-600 hover:underline bg-transparent p-0 border-none shadow-none outline-none focus:outline-none active:outline-none appearance-none cursor-pointer"
+        >
+          ← Back to Dashboard
+        </button>
       </div>
 
       {error && (

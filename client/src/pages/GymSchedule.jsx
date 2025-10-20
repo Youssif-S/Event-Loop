@@ -81,20 +81,29 @@ export default function GymSchedule() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-start mb-6">
         <div>
           <h1 className="text-4xl font-bold mb-2">Gym Schedule</h1>
           <p className="text-gray-600">View and manage gym sessions</p>
         </div>
-        
-        {canManageSessions && (
-          <button 
-            className="btn btn-primary"
-            onClick={() => navigate('/events/create?type=Gym')}
+
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="text-blue-600 hover:underline bg-transparent p-0 border-none shadow-none outline-none focus:outline-none active:outline-none appearance-none cursor-pointer"
           >
-            Create Gym Session
+            ← Back to Dashboard
           </button>
-        )}
+          {canManageSessions && (
+            <button 
+              className="btn btn-primary"
+              onClick={() => navigate('/events/create?type=Gym')}
+            >
+              Create Gym Session
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex justify-between items-center mb-6">
