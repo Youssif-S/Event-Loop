@@ -1,6 +1,6 @@
-import AdminDashboard from './dashboards/AdminDashboard';
+import AdminDashboard from '../pages/AdminDashboard';
 import StudentDashboard from './dashboards/StudentDashboard';
-import VendorDashboard from './dashboards/VendorDashboard';
+import VendorDashboard from '../pages/VendorDashboard';
 import StaffDashboard from './dashboards/StaffDashboard';
 import EventsOfficeDashboard from '../pages/EventsOfficeDashboard';
 

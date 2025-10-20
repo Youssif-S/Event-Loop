@@ -1,6 +1,6 @@
-import { BazaarApplication } from '../models/BazaarApplication.js';
-import { Event } from '../models/Event.js';
-import Joi from 'joi';
+import { BazaarApplication } from "../models/BazaarApplication.js";
+import { Event } from "../models/Event.js";
+import Joi from "joi";
 
 // POST /api/bazaars/:bazaarId/applications - Apply to join a bazaar
 export async function applyToBazaar(req, res, next) {
@@ -14,13 +14,13 @@ export async function applyToBazaar(req, res, next) {
         .items(
           Joi.object({
             name: Joi.string().required(),
-            email: Joi.string().email().required()
+            email: Joi.string().email().required(),
           })
         )
         .min(1)
         .max(5)
         .required(),
-      boothSize: Joi.string().valid('2x2', '4x4').required()
+      boothSize: Joi.string().valid("2x2", "4x4").required(),
     });
 
     const { value, error } = schema.validate(req.body);
@@ -29,32 +29,39 @@ export async function applyToBazaar(req, res, next) {
     // Check if bazaar exists and is of type 'bazaar'
     const bazaar = await Event.findById(bazaarId);
     if (!bazaar) {
-      return res.status(404).json({ message: 'Bazaar not found' });
+      return res.status(404).json({ message: "Bazaar not found" });
     }
-    if (bazaar.type !== 'bazaar') {
-      return res.status(400).json({ message: 'Event is not a bazaar' });
+    if (bazaar.type !== "bazaar") {
+      return res.status(400).json({ message: "Event is not a bazaar" });
     }
 
     // Check if bazaar has already started
     if (bazaar.startAt && new Date(bazaar.startAt) <= new Date()) {
-      return res.status(400).json({ message: 'Cannot apply to a bazaar that has already started' });
+      return res
+        .status(400)
+        .json({ message: "Cannot apply to a bazaar that has already started" });
     }
 
     // Check if application deadline has passed
-    if (bazaar.registrationDeadline && new Date(bazaar.registrationDeadline) <= new Date()) {
-      return res.status(400).json({ message: 'Application deadline has passed' });
+    if (
+      bazaar.registrationDeadline &&
+      new Date(bazaar.registrationDeadline) <= new Date()
+    ) {
+      return res
+        .status(400)
+        .json({ message: "Application deadline has passed" });
     }
 
     // Check if vendor has already applied
     const existingApplication = await BazaarApplication.findOne({
       bazaarId,
-      vendorId
+      vendorId,
     });
 
     if (existingApplication) {
-      return res.status(400).json({ 
-        message: 'You have already applied to this bazaar',
-        application: existingApplication
+      return res.status(400).json({
+        message: "You have already applied to this bazaar",
+        application: existingApplication,
       });
     }
 
@@ -63,18 +70,22 @@ export async function applyToBazaar(req, res, next) {
       bazaarId,
       vendorId,
       attendees: value.attendees,
-      boothSize: value.boothSize
+      boothSize: value.boothSize,
     });
 
-    const populatedApplication = await BazaarApplication.findById(application._id)
-      .populate('bazaarId', 'title startAt location')
-      .populate('vendorId', 'email name');
+    const populatedApplication = await BazaarApplication.findById(
+      application._id
+    )
+      .populate("bazaarId", "title startAt location")
+      .populate("vendorId", "email name");
 
     res.status(201).json(populatedApplication);
   } catch (err) {
     // Handle duplicate application error
     if (err.code === 11000) {
-      return res.status(400).json({ message: 'You have already applied to this bazaar' });
+      return res
+        .status(400)
+        .json({ message: "You have already applied to this bazaar" });
     }
     next(err);
   }
@@ -86,20 +97,20 @@ export async function getMyApplications(req, res, next) {
     const vendorId = req.user.id;
 
     const applications = await BazaarApplication.find({ vendorId })
-      .populate('bazaarId', 'title startAt endAt location description')
+      .populate("bazaarId", "title startAt endAt location description")
       .sort({ appliedAt: -1 })
       .lean();
 
     // Separate by status
-    const pending = applications.filter(app => app.status === 'pending');
-    const approved = applications.filter(app => app.status === 'approved');
-    const rejected = applications.filter(app => app.status === 'rejected');
+    const pending = applications.filter((app) => app.status === "pending");
+    const approved = applications.filter((app) => app.status === "approved");
+    const rejected = applications.filter((app) => app.status === "rejected");
 
     res.json({
       pending,
       approved,
       rejected,
-      total: applications.length
+      total: applications.length,
     });
   } catch (err) {
     next(err);
@@ -112,7 +123,7 @@ export async function getBazaarApplications(req, res, next) {
     const { bazaarId } = req.params;
 
     const applications = await BazaarApplication.find({ bazaarId })
-      .populate('vendorId', 'email name')
+      .populate("vendorId", "email name")
       .sort({ appliedAt: -1 })
       .lean();
 
@@ -128,8 +139,8 @@ export async function updateApplicationStatus(req, res, next) {
     const { applicationId } = req.params;
 
     const schema = Joi.object({
-      status: Joi.string().valid('approved', 'rejected').required(),
-      rejectionReason: Joi.string().optional()
+      status: Joi.string().valid("approved", "rejected").required(),
+      rejectionReason: Joi.string().optional(),
     });
 
     const { value, error } = schema.validate(req.body);
@@ -137,23 +148,46 @@ export async function updateApplicationStatus(req, res, next) {
 
     const application = await BazaarApplication.findById(applicationId);
     if (!application) {
-      return res.status(404).json({ message: 'Application not found' });
+      return res.status(404).json({ message: "Application not found" });
     }
 
     application.status = value.status;
     application.reviewedAt = new Date();
     application.reviewedBy = req.user.id;
-    
-    if (value.status === 'rejected' && value.rejectionReason) {
+
+    if (value.status === "rejected" && value.rejectionReason) {
       application.rejectionReason = value.rejectionReason;
     }
 
     await application.save();
 
-    const populatedApplication = await BazaarApplication.findById(application._id)
-      .populate('bazaarId', 'title startAt location')
-      .populate('vendorId', 'email name')
-      .populate('reviewedBy', 'email name');
+    if (value.status === "approved") {
+      await Event.findByIdAndUpdate(application.bazaarId, {
+        $addToSet: {
+          vendors: {
+            vendorId: application.vendorId,
+            boothSize: application.boothSize,
+            attendees: application.attendees,
+            approvedAt: new Date(),
+          },
+        },
+      });
+    }
+
+    if (value.status === "rejected") {
+      await Event.findByIdAndUpdate(application.bazaarId, {
+        $pull: {
+          vendors: { vendorId: application.vendorId },
+        },
+      });
+    }
+
+    const populatedApplication = await BazaarApplication.findById(
+      application._id
+    )
+      .populate("bazaarId", "title startAt location")
+      .populate("vendorId", "email name")
+      .populate("reviewedBy", "email name");
 
     res.json(populatedApplication);
   } catch (err) {
@@ -169,20 +203,27 @@ export async function cancelApplication(req, res, next) {
 
     const application = await BazaarApplication.findOne({
       _id: applicationId,
-      vendorId
+      vendorId,
     });
 
     if (!application) {
-      return res.status(404).json({ message: 'Application not found or you do not have permission to cancel it' });
+      return res
+        .status(404)
+        .json({
+          message:
+            "Application not found or you do not have permission to cancel it",
+        });
     }
 
-    if (application.status !== 'pending') {
-      return res.status(400).json({ message: 'Can only cancel pending applications' });
+    if (application.status !== "pending") {
+      return res
+        .status(400)
+        .json({ message: "Can only cancel pending applications" });
     }
 
     await BazaarApplication.findByIdAndDelete(applicationId);
 
-    res.json({ message: 'Application cancelled successfully' });
+    res.json({ message: "Application cancelled successfully" });
   } catch (err) {
     next(err);
   }

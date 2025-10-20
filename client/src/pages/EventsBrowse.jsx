@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
-const API_BASE = 'http://localhost:4000/api';
+const API_BASE = "http://localhost:4000/api";
 
 export default function EventsBrowse() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
+  const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -17,34 +17,37 @@ export default function EventsBrowse() {
 
   const fetchEvents = async () => {
     setLoading(true);
-    setError('');
+    setError("");
     try {
-      const params = new URLSearchParams({ upcoming: 'true' });
-      if (searchQuery) params.append('q', searchQuery);
-      if (typeFilter) params.append('type', typeFilter);
+      const params = new URLSearchParams({ upcoming: "true" });
+      if (searchQuery) params.append("q", searchQuery);
+      if (typeFilter) params.append("type", typeFilter);
 
       const response = await fetch(`${API_BASE}/events?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch events');
-      
+      if (!response.ok) throw new Error("Failed to fetch events");
+
       const data = await response.json();
       let merged = data || [];
 
       // Ensure workshops created by professors appear in browse results.
       // If no explicit type filter is set (or user requested workshops), fetch workshops and merge any missing ones.
-      if (!typeFilter || typeFilter === 'workshop') {
+      if (!typeFilter || typeFilter === "workshop") {
         try {
-          const wParams = new URLSearchParams({ upcoming: 'true', type: 'workshop' });
-          if (searchQuery) wParams.append('q', searchQuery);
+          const wParams = new URLSearchParams({
+            upcoming: "true",
+            type: "workshop",
+          });
+          if (searchQuery) wParams.append("q", searchQuery);
           const wRes = await fetch(`${API_BASE}/events?${wParams}`);
           if (wRes.ok) {
             const wData = await wRes.json();
-            const existingIds = new Set(merged.map(e => e._id));
-            const toAdd = (wData || []).filter(e => !existingIds.has(e._id));
+            const existingIds = new Set(merged.map((e) => e._id));
+            const toAdd = (wData || []).filter((e) => !existingIds.has(e._id));
             if (toAdd.length) merged = merged.concat(toAdd);
           }
         } catch (err) {
           // ignore secondary fetch errors — main list remains shown
-          console.warn('Failed to fetch workshops for merge', err);
+          console.warn("Failed to fetch workshops for merge", err);
         }
       }
 
@@ -57,31 +60,36 @@ export default function EventsBrowse() {
   };
 
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
+    return new Date(date).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
   };
 
   const formatTime = (date) => {
-    return new Date(date).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit'
+    return new Date(date).toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
     });
   };
 
   const getEventTypeColor = (type) => {
     const colors = {
-      bazaar: 'badge-primary',
-      conference: 'badge-secondary',
-      trip: 'badge-accent',
-      workshop: 'badge-info',
-      booth: 'badge-success',
-      other: 'badge-ghost'
+      bazaar: "badge-primary",
+      conference: "badge-secondary",
+      trip: "badge-accent",
+      workshop: "badge-info",
+      booth: "badge-success",
+      other: "badge-ghost",
     };
-    return colors[type] || 'badge-ghost';
+    return colors[type] || "badge-ghost";
+  };
+
+  const getVendorCount = (event) => {
+    if (event.type !== 'bazaar' || !event.vendors) return 0;
+    return event.vendors.length;
   };
 
   return (
@@ -89,12 +97,16 @@ export default function EventsBrowse() {
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8 flex items-start justify-between">
           <div>
-            <h1 className="text-4xl font-bold mb-2 text-base-content">Browse Events</h1>
-            <p className="text-base-content opacity-70">Discover upcoming events on campus</p>
+            <h1 className="text-4xl font-bold mb-2 text-base-content">
+              Browse Events
+            </h1>
+            <p className="text-base-content opacity-70">
+              Discover upcoming events on campus
+            </p>
           </div>
           <button
             type="button"
-            onClick={() => navigate('/dashboard')}
+            onClick={() => navigate("/dashboard")}
             className="text-blue-600 hover:underline bg-transparent p-0 border-none shadow-none outline-none focus:outline-none active:outline-none appearance-none cursor-pointer"
           >
             ← Back to Dashboard
@@ -104,11 +116,15 @@ export default function EventsBrowse() {
         {/* Search and Filter Section */}
         <div className="card bg-base-100 shadow-xl mb-8">
           <div className="card-body">
-            <h2 className="card-title text-base-content mb-4">Search & Filter</h2>
+            <h2 className="card-title text-base-content mb-4">
+              Search & Filter
+            </h2>
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1">
                 <label className="label">
-                  <span className="label-text font-semibold text-base-content">Search Events</span>
+                  <span className="label-text font-semibold text-base-content">
+                    Search Events
+                  </span>
                 </label>
                 <input
                   type="text"
@@ -120,7 +136,9 @@ export default function EventsBrowse() {
               </div>
               <div className="md:w-64">
                 <label className="label">
-                  <span className="label-text font-semibold text-base-content">Event Type</span>
+                  <span className="label-text font-semibold text-base-content">
+                    Event Type
+                  </span>
                 </label>
                 <select
                   className="select select-bordered w-full bg-base-100 h-12 text-sm px-4"
@@ -140,100 +158,221 @@ export default function EventsBrowse() {
           </div>
         </div>
 
-      {/* Events Display */}
-      {loading ? (
-        <div className="flex justify-center items-center min-h-[400px]">
-          <span className="loading loading-spinner loading-lg"></span>
-        </div>
-      ) : error ? (
-        <div className="alert alert-error">
-          <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>{error}</span>
-        </div>
-      ) : events.length === 0 ? (
-        <div className="text-center py-16">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-24 w-24 mx-auto text-base-content opacity-30 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-          </svg>
-          <p className="text-xl text-base-content opacity-70 mb-2">No events found</p>
-          <p className="text-base-content opacity-50">Try adjusting your search or filters</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {events.map((event) => (
-            <div 
-              key={event._id} 
-              className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer"
-              onClick={() => navigate(`/events/${event._id}`)}
+        {/* Events Display */}
+        {loading ? (
+          <div className="flex justify-center items-center min-h-[400px]">
+            <span className="loading loading-spinner loading-lg"></span>
+          </div>
+        ) : error ? (
+          <div className="alert alert-error">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="stroke-current shrink-0 h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
             >
-              <div className="card-body p-6 md:p-7">
-                <div className="flex justify-between items-start mb-2">
-                  <h2 className="card-title text-base-content">{event.title}</h2>
-                  <span className={`badge ${getEventTypeColor(event.type)}`}>
-                    {event.type}
-                  </span>
-                </div>
-                
-                {event.description && (
-                  <p className="text-sm text-base-content opacity-70 mb-4 line-clamp-3">
-                    {event.description}
-                  </p>
-                )}
-
-                <div className="space-y-2">
-                  {event.location && (
-                    <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      <span>{event.location}</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span>{formatDate(event.startAt)}</span>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <span>{error}</span>
+          </div>
+        ) : events.length === 0 ? (
+          <div className="text-center py-16">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-24 w-24 mx-auto text-base-content opacity-30 mb-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+              />
+            </svg>
+            <p className="text-xl text-base-content opacity-70 mb-2">
+              No events found
+            </p>
+            <p className="text-base-content opacity-50">
+              Try adjusting your search or filters
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {events.map((event) => (
+              <div
+                key={event._id}
+                className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer"
+                onClick={() => navigate(`/events/${event._id}`)}
+              >
+                <div className="card-body p-6 md:p-7">
+                  <div className="flex justify-between items-start mb-2">
+                    <h2 className="card-title text-base-content">
+                      {event.title}
+                    </h2>
+                    <span className={`badge ${getEventTypeColor(event.type)}`}>
+                      {event.type}
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>{formatTime(event.startAt)}</span>
+                  {event.description && (
+                    <p className="text-sm text-base-content opacity-70 mb-4 line-clamp-3">
+                      {event.description}
+                    </p>
+                  )}
+
+                  <div className="space-y-2">
+                    {event.location && (
+                      <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                        </svg>
+                        <span>{event.location}</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                        />
+                      </svg>
+                      <span>{formatDate(event.startAt)}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      <span>{formatTime(event.startAt)}</span>
+                    </div>
+
+                    {event.registrationDeadline &&
+                      new Date(event.registrationDeadline) > new Date() && (
+                        <div className="flex items-center gap-2 text-sm text-warning font-medium">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-4 w-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                          </svg>
+                          <span>
+                            Register by {formatDate(event.registrationDeadline)}
+                          </span>
+                        </div>
+                      )}
+
+                    {event.capacity && (
+                      <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                          />
+                        </svg>
+                        <span>
+                          {event.attendees?.length || 0} / {event.capacity}{" "}
+                          registered
+                        </span>
+                      </div>
+                    )}
+
+                    {event.type === "bazaar" &&
+                      event.vendors &&
+                      event.vendors.length > 0 && (
+                        <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-4 w-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                            />
+                          </svg>
+                          <span>
+                            {getVendorCount(event)} vendor
+                            {getVendorCount(event) !== 1 ? "s" : ""}{" "}
+                            participating
+                          </span>
+                        </div>
+                      )}
                   </div>
 
-                  {event.registrationDeadline && new Date(event.registrationDeadline) > new Date() && (
-                    <div className="flex items-center gap-2 text-sm text-warning font-medium">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span>Register by {formatDate(event.registrationDeadline)}</span>
-                    </div>
-                  )}
-
-                  {event.capacity && (
-                    <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                      </svg>
-                      <span>{event.attendees?.length || 0} / {event.capacity} registered</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="card-actions justify-end mt-6">
-                  <button className="btn btn-primary btn-md px-5">View Details</button>
+                  <div className="card-actions justify-end mt-6">
+                    <button className="btn btn-primary btn-md px-5">
+                      View Details
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
