@@ -182,7 +182,7 @@ export default function VendorDashboard() {
                 >
                   <div className="card-body">
                     <h3 className="card-title text-xl text-gray-800 mb-3">
-                      {bazaar.name}
+                      {bazaar.title}
                     </h3>
                     
                     {bazaar.description && (
