@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -113,9 +113,9 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
       <div className="container">
         <div className="header">
           <h1>{getRoleTitle()}</h1>
-          <div className="user-info">
-            <span>Welcome, {user.firstName}!</span>
-            <span className="role-badge">{user.role.replace('_', ' ')}</span>
+          <div className="user-info items-center">
+            <span className="leading-tight">Welcome, {user.firstName}!</span>
+            <span className="role-badge bg-gray-700 text-white px-2 py-1 rounded-md text-[11px] leading-none capitalize self-center">{user.role.replace('_', ' ')}</span>
             <button onClick={onLogout} className="logout-btn">Logout</button>
           </div>
         </div>
@@ -215,7 +215,7 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
             </div>
           </div>
   
-          <div className="staff-panel">
+          <div className="student-panel">
             <h3>{getRoleTitle()}</h3>
             <p>{roleInfo.description}</p>
             <ul>
@@ -223,15 +223,30 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
                 <li key={index}>{feature}</li>
               ))}
             </ul>
-            <div style={{ marginTop: '16px' }}>
-              {roleInfo.buttons && roleInfo.buttons.map((btn, i) => (
-                <a key={i} href={btn.link} style={{ marginRight: '8px' }}>
-                  <button className={i === 0 ? 'btn btn-primary' : 'btn btn-ghost'}>{btn.label}</button>
-                </a>
-              ))}
-              <a href="/gym-schedule">
-                <button className="btn btn-ghost">Gym Schedule</button>
-              </a>
+            <div className="actions-row">
+              <Link to="/events/browse">
+                <button className="primary">Browse Events</button>
+              </Link>
+              <Link to="/events/calendar">
+                <button className="primary">Event Calendar</button>
+              </Link>
+              <Link to="/my-events">
+                <button className="primary">My Registrations</button>
+              </Link>
+              {/* Role-specific extras */}
+              {user.role === 'professor' && (
+                <>
+                  <Link to="/events/workshop">
+                    <button className="primary">Create Workshop</button>
+                  </Link>
+                  <Link to="/events/my-workshops">
+                    <button className="primary">My Workshops</button>
+                  </Link>
+                </>
+              )}
+              <Link to="/gym-schedule">
+                <button className="primary">Gym Schedule</button>
+              </Link>
             </div>
           </div>
         </div>
