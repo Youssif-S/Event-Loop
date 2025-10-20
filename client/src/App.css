@@ -147,7 +147,7 @@ button.primary:hover {
 }
 
 .role-badge {
-  background: var(--brand);
+  background: #4b5563; /* dark gray */
   color: white;
   padding: 4px 8px;
   border-radius: 12px;
