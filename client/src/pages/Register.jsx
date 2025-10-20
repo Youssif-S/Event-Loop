@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaUserGraduate, FaChalkboardTeacher, FaStore, FaEnvelope, FaLock, FaUser, FaIdCard, FaBuilding, FaFileUpload, FaImage } from 'react-icons/fa';
+import { FaUserGraduate, FaChalkboardTeacher, FaStore, FaEnvelope, FaLock, FaUser, FaIdCard, FaBuilding, FaFileUpload, FaImage, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { postJson, API } from '../utils/api';
 
 const USER_TYPES = {
@@ -15,6 +15,8 @@ export default function Register() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Common fields
   const [email, setEmail] = useState('');
@@ -236,23 +238,23 @@ export default function Register() {
               <div className="h-px bg-gray-200 my-8"></div>
 
               {error && (
-                <div className="alert alert-error shadow-lg">
-                  <div>
-                    <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current flex-shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg animate-shake">
+                  <div className="flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-red-500 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>{error}</span>
+                    <span className="text-red-700 font-medium">{error}</span>
                   </div>
                 </div>
               )}
 
               {success && (
-                <div className="alert alert-success shadow-lg">
-                  <div>
-                    <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current flex-shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-500 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>{success}</span>
+                    <span className="text-green-700 font-medium">{success}</span>
                   </div>
                 </div>
               )}
@@ -358,13 +360,20 @@ export default function Register() {
                     <div className="relative">
                       <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                       <input
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="input input-bordered w-full pl-10"
+                        className="input input-bordered w-full pl-10 pr-10"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                      >
+                        {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                      </button>
                     </div>
                   </div>
 
@@ -375,13 +384,20 @@ export default function Register() {
                     <div className="relative">
                       <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                       <input
-                        type="password"
+                        type={showConfirmPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="input input-bordered w-full pl-10"
+                        className="input input-bordered w-full pl-10 pr-10"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                      >
+                        {showConfirmPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                      </button>
                     </div>
                     {password && confirmPassword && password !== confirmPassword && (
                       <label className="label">
@@ -436,13 +452,20 @@ export default function Register() {
                     <div className="relative">
                       <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                       <input
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="input input-bordered w-full pl-10"
+                        className="input input-bordered w-full pl-10 pr-10"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                      >
+                        {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                      </button>
                     </div>
                   </div>
 
@@ -453,13 +476,20 @@ export default function Register() {
                     <div className="relative">
                       <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                       <input
-                        type="password"
+                        type={showConfirmPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="input input-bordered w-full pl-10"
+                        className="input input-bordered w-full pl-10 pr-10"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                      >
+                        {showConfirmPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                      </button>
                     </div>
                     {password && confirmPassword && password !== confirmPassword && (
                       <label className="label">
