@@ -118,16 +118,16 @@ export default function EventsOfficeDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 via-green-50 to-emerald-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-teal-600 to-green-600 text-white shadow-lg">
+      <div className="">
         <div className="container mx-auto px-6 py-6">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-bold mb-2">Events Office Dashboard</h1>
-              <p className="text-teal-100">Welcome back, {user.name || user.email}</p>
+              <h1 className="text-3xl font-bold mb-2 text-green-800">Events Office Dashboard</h1>
+              <p className="text-green-700">Welcome back, {user.name || user.email}</p>
             </div>
             <button
               onClick={handleLogout}
-              className="btn btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
+              className="btn btn-outline text-green-700 border-green-700 hover:bg-green-50 hover:text-green-800"
             >
               <FaSignOutAlt className="mr-2" /> Logout
             </button>
