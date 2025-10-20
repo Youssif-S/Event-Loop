@@ -244,9 +244,7 @@ export default function Landing() {
           </div>
           
           <div className="relative">
-            {/* Connection Line */}
-            <div className="hidden md:block absolute top-20 left-1/4 right-1/4 h-1 bg-gradient-to-r from-primary via-primary to-primary"></div>
-            
+      {/* Connection Line removed */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
               <div className="text-center relative">
                 <div className="w-20 h-20 bg-primary text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-4 shadow-lg relative z-10">
