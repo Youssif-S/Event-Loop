@@ -104,18 +104,25 @@ button {
   border-radius: 8px;
   cursor: pointer;
   font-size: 14px;
+  transition: all 0.2s ease;
 }
 
-button:hover:not(.active) {
-  background: #f8fafc;
+button:hover:not(.active):not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  filter: brightness(0.98);
 }
 
 .tabs button.active:hover {
-  background: linear-gradient(90deg, #0a52e6, #4470f0);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(11, 92, 255, 0.25);
+  filter: brightness(1.05);
 }
 
-button.primary:hover {
-  background: #0a52e6;
+button.primary:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(11, 92, 255, 0.4);
+  filter: brightness(1.1);
 }
 
 .small {
@@ -165,7 +172,9 @@ button.primary:hover {
 }
 
 .logout-btn:hover {
-  background: #b91c1c;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.4);
+  filter: brightness(1.1);
 }
 
 .dashboard-content {

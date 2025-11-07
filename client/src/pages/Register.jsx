@@ -33,6 +33,10 @@ export default function Register() {
   const [companyName, setCompanyName] = useState('');
   const [taxCard, setTaxCard] = useState(null);
   const [logo, setLogo] = useState(null);
+  
+  // Add refs for file inputs
+  const taxCardInputRef = React.useRef(null);
+  const logoInputRef = React.useRef(null);
 
   useEffect(() => {
     if (selectedType === USER_TYPES.FACULTY) {
@@ -67,6 +71,20 @@ export default function Register() {
     }
   };
 
+  const clearTaxCard = () => {
+    setTaxCard(null);
+    if (taxCardInputRef.current) {
+      taxCardInputRef.current.value = '';
+    }
+  };
+
+  const clearLogo = () => {
+    setLogo(null);
+    if (logoInputRef.current) {
+      logoInputRef.current.value = '';
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -86,8 +104,14 @@ export default function Register() {
         formData.append('email', email);
         formData.append('password', password);
         formData.append('companyName', companyName);
-        formData.append('taxCard', taxCard);
-        formData.append('logo', logo);
+        
+        // Only append files if they were actually selected
+        if (taxCard) {
+          formData.append('taxCard', taxCard);
+        }
+        if (logo) {
+          formData.append('logo', logo);
+        }
 
         const response = await fetch(`${API}/register/vendor`, {
           method: 'POST',
@@ -501,16 +525,26 @@ export default function Register() {
 
                   <div className="form-control">
                     <label className="label">
-                      <span className="label-text font-semibold">Tax Card (Optional)</span>
-                      <span className="label-text-alt text-gray-500">Can upload later</span>
+                      <span className="label-text font-semibold">Tax Card</span>
                     </label>
-                    <div className="relative">
+                    <div className="flex gap-2">
                       <input
+                        ref={taxCardInputRef}
                         type="file"
                         className="file-input file-input-bordered w-full"
                         onChange={(e) => handleFileChange(e, setTaxCard)}
                         accept=".pdf,.jpg,.jpeg,.png"
                       />
+                      {taxCard && (
+                        <button
+                          type="button"
+                          onClick={clearTaxCard}
+                          className="btn btn-error btn-outline"
+                          title="Clear file"
+                        >
+                          ✕
+                        </button>
+                      )}
                     </div>
                     {taxCard && (
                       <label className="label">
@@ -526,16 +560,26 @@ export default function Register() {
 
                   <div className="form-control">
                     <label className="label">
-                      <span className="label-text font-semibold">Company Logo (Optional)</span>
-                      <span className="label-text-alt text-gray-500">Can upload later</span>
+                      <span className="label-text font-semibold">Company Logo</span>
                     </label>
-                    <div className="relative">
+                    <div className="flex gap-2">
                       <input
+                        ref={logoInputRef}
                         type="file"
                         className="file-input file-input-bordered w-full"
                         onChange={(e) => handleFileChange(e, setLogo)}
                         accept=".jpg,.jpeg,.png,.svg"
                       />
+                      {logo && (
+                        <button
+                          type="button"
+                          onClick={clearLogo}
+                          className="btn btn-error btn-outline"
+                          title="Clear file"
+                        >
+                          ✕
+                        </button>
+                      )}
                     </div>
                     {logo && (
                       <label className="label">
