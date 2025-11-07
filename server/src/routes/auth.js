@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { register, registerVendor, login, me, logout, listAdmins, createAdmin, deleteAdmin, listRoleRequests, denyRoleRequest, sendRoleVerification, verifyRole, deleteRoleRequest, resendRoleVerification, listUsers, blockUser, unblockUser, verifyVendor } from '../controllers/authController.js';
+import { register, registerVendor, login, me, logout, listAdmins, createAdmin, deleteAdmin, listRoleRequests, denyRoleRequest, sendRoleVerification, verifyRole, verifyEmail, deleteRoleRequest, resendRoleVerification, listUsers, blockUser, unblockUser, verifyVendor, uploadVendorDocuments, getVendorDocument, getVendorProfile } from '../controllers/authController.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
@@ -46,10 +46,21 @@ router.delete('/role-requests/:id', requireAuth, requireAdmin, deleteRoleRequest
 // public verification endpoint (can be GET)
 router.get('/verify-role', verifyRole);
 
+// Student email verification (public endpoint)
+router.get('/verify-email', verifyEmail);
+
 // user management
 router.get('/users', requireAuth, requireAdmin, listUsers);
 router.post('/users/:id/block', requireAuth, requireAdmin, blockUser);
 router.post('/users/:id/unblock', requireAuth, requireAdmin, unblockUser);
 router.post('/users/:id/verify-vendor', requireAuth, requireAdmin, verifyVendor);
+
+// Vendor document management
+router.get('/vendor/profile', requireAuth, getVendorProfile);
+router.post('/vendor/documents', requireAuth, upload.fields([
+  { name: 'taxCard', maxCount: 1 },
+  { name: 'logo', maxCount: 1 }
+]), uploadVendorDocuments);
+router.get('/vendor/:id/document/:type', getVendorDocument); // type: 'taxCard' or 'logo'
 
 export default router;

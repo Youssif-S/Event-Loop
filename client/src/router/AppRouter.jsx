@@ -14,6 +14,7 @@ import EventsManage from '../pages/EventsManage';
 import EventAttendees from '../pages/EventAttendees';
 import VendorDashboard from '../pages/VendorDashboard';
 import VendorEvents from '../pages/VendorEvents';
+import VendorProfile from '../pages/VendorProfile';
 import AdminDashboard from '../pages/AdminDashboard';
 import AdminUsers from '../pages/AdminUsers';
 import AdminRoleRequests from '../pages/AdminRoleRequests';
@@ -65,6 +66,7 @@ export default function AppRouter() {
   <Route path="/events/my-workshops" element={<MyWorkshops />} />
       <Route path="/events/:id/attendees" element={<EventAttendees />} />
       <Route path="/vendor/dashboard" element={<VendorDashboard />} />
+      <Route path="/vendor/profile" element={<VendorProfile />} />
       <Route path="/vendor/events" element={<VendorEvents />} />
       <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
       <Route path="/vendor/platform/apply" element={<VendorPlatformApply />} />
