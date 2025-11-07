@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { BlacklistedToken } from '../models/BlacklistedToken.js';
 import { RoleRequest } from '../models/RoleRequest.js';
 import crypto from 'crypto';
+import { sendStudentVerificationEmail, sendRoleVerificationEmail } from '../services/emailService.js';
 
 const registerSchema = Joi.object({
   firstName: Joi.string().min(1).max(60).required(),
@@ -45,6 +46,10 @@ export async function register(req, res, next) {
     const requestedRole = value.role || 'student';
     const isStudent = requestedRole === 'student';
 
+    // Generate verification token for students
+    const verificationToken = isStudent ? crypto.randomBytes(32).toString('hex') : null;
+    const verificationTokenExpires = isStudent ? new Date(Date.now() + 24 * 60 * 60 * 1000) : null; // 24 hours
+
     // Create user with their requested role
     const user = await User.create({
       firstName: value.firstName,
@@ -53,9 +58,23 @@ export async function register(req, res, next) {
       uniId: value.uniId,
       role: requestedRole, // Assign requested role immediately
       passwordHash,
-      // Auto-verify ONLY students, others remain unverified
-      isVerified: isStudent
+      // Students start unverified, need to verify email
+      isVerified: false,
+      verificationToken,
+      verificationTokenExpires
     });
+    
+    // Send verification email to students
+    if (isStudent) {
+      try {
+        const verificationLink = `${process.env.API_URL || 'http://localhost:4000'}/api/auth/verify-email?token=${verificationToken}`;
+        await sendStudentVerificationEmail(user.email, `${user.firstName} ${user.lastName}`, verificationLink);
+        console.log('✅ Verification email sent to student:', user.email);
+      } catch (emailError) {
+        console.error('❌ Failed to send verification email:', emailError);
+        // Don't fail registration if email fails, but log the error
+      }
+    }
     
     // If requesting staff/TA/professor role, create a role request for admin verification
     if (!isStudent) {
@@ -67,7 +86,11 @@ export async function register(req, res, next) {
     }
     
     const token = signToken(user);
-    res.status(201).json({ token, user: publicUser(user) });
+    res.status(201).json({ 
+      token, 
+      user: publicUser(user),
+      message: isStudent ? 'Registration successful! Please check your email to verify your account.' : 'Registration successful! Your role request is pending admin approval.'
+    });
   } catch (err) { next(err); }
 }
 
@@ -86,14 +109,37 @@ export async function registerVendor(req, res, next) {
     if (existing) return res.status(409).json({ message: 'Email already used' });
 
     const passwordHash = await bcrypt.hash(value.password, 10);
-    const user = await User.create({
+    
+    const userData = {
       email: value.email,
       passwordHash,
       companyName: value.companyName,
       role: 'vendor'
-      // Note: taxCard and logo files are ignored for now
-      // They can be stored in req.files if multer middleware is added
-    });
+    };
+
+    // Handle file uploads if present
+    if (req.files) {
+      if (req.files.taxCard && req.files.taxCard[0]) {
+        const taxCardFile = req.files.taxCard[0];
+        userData.taxCard = {
+          filename: taxCardFile.originalname,
+          contentType: taxCardFile.mimetype,
+          data: taxCardFile.buffer,
+          uploadedAt: new Date()
+        };
+      }
+      if (req.files.logo && req.files.logo[0]) {
+        const logoFile = req.files.logo[0];
+        userData.logo = {
+          filename: logoFile.originalname,
+          contentType: logoFile.mimetype,
+          data: logoFile.buffer,
+          uploadedAt: new Date()
+        };
+      }
+    }
+
+    const user = await User.create(userData);
     const token = signToken(user);
     res.status(201).json({ token, user: publicUser(user) });
   } catch (err) { next(err); }
@@ -300,18 +346,38 @@ export async function sendRoleVerification(req, res, next) {
     reqDoc.assignedRole = value.role;
     await reqDoc.save();
 
-    const verificationLink = `${process.env.API_URL || 'http://localhost:4000/api/auth'}/verify-role?token=${token}`;
+    const verificationLink = `${process.env.API_URL || 'http://localhost:4000'}/api/auth/verify-role?token=${token}`;
     const user = reqDoc.userId;
 
-    // Provide data for EmailJS on the frontend
-    res.json({
-      message: 'Token generated',
-      verificationLink,
-      recipient: {
-        name: `${user.firstName} ${user.lastName}`,
-        email: user.email
-      }
-    });
+    // Send email using Gmail API
+    try {
+      await sendRoleVerificationEmail(
+        user.email,
+        `${user.firstName} ${user.lastName}`,
+        verificationLink,
+        value.role
+      );
+      
+      res.json({
+        message: 'Verification email sent successfully via Gmail API',
+        recipient: {
+          name: `${user.firstName} ${user.lastName}`,
+          email: user.email
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to send email:', emailError);
+      // Rollback status change if email fails
+      reqDoc.status = 'pending';
+      reqDoc.token = undefined;
+      reqDoc.expiresAt = undefined;
+      await reqDoc.save();
+      
+      return res.status(500).json({ 
+        message: 'Failed to send verification email. Please try again.',
+        error: emailError.message 
+      });
+    }
   } catch (err) { next(err); }
 }
 
@@ -327,19 +393,64 @@ export async function resendRoleVerification(req, res, next) {
     reqDoc.expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24); // 24h
     await reqDoc.save();
 
-    const verificationLink = `${process.env.API_URL || 'http://localhost:4000/api/auth'}/verify-role?token=${token}`;
+    const verificationLink = `${process.env.API_URL || 'http://localhost:4000'}/api/auth/verify-role?token=${token}`;
     const user = reqDoc.userId;
 
-    // Provide data for EmailJS on the frontend
-    res.json({
-      message: 'Token generated',
-      verificationLink,
-      recipient: {
-        name: `${user.firstName} ${user.lastName}`,
-        email: user.email
-      }
-    });
+    // Send email using Gmail API
+    try {
+      await sendRoleVerificationEmail(
+        user.email,
+        `${user.firstName} ${user.lastName}`,
+        verificationLink,
+        reqDoc.assignedRole
+      );
+      
+      res.json({
+        message: 'Verification email resent successfully via Gmail API',
+        recipient: {
+          name: `${user.firstName} ${user.lastName}`,
+          email: user.email
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to resend email:', emailError);
+      return res.status(500).json({ 
+        message: 'Failed to resend verification email. Please try again.',
+        error: emailError.message 
+      });
+    }
   } catch (err) { next(err); }
+}
+
+// Verify student email address
+export async function verifyEmail(req, res, next) {
+  try {
+    const token = req.query.token || req.body.token;
+    if (!token) return res.status(400).json({ message: 'Missing verification token' });
+
+    const user = await User.findOne({ 
+      verificationToken: token,
+      verificationTokenExpires: { $gt: new Date() } // Check token hasn't expired
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired verification token' });
+    }
+
+    // Mark user as verified and clear verification token
+    user.isVerified = true;
+    user.verificationToken = undefined;
+    user.verificationTokenExpires = undefined;
+    await user.save();
+
+    console.log('✅ Student email verified:', user.email);
+
+    // Redirect to login page
+    res.redirect(`${process.env.CLIENT_ORIGIN || 'http://localhost:5173'}/login?verified=true`);
+  } catch (err) {
+    console.error('❌ Email verification error:', err);
+    next(err);
+  }
 }
 
 // public verification endpoint (can be web route)
@@ -510,6 +621,120 @@ export async function verifyVendor(req, res, next) {
     await user.save();
     
     res.json({ message: 'Vendor verified successfully', user: publicUser(user) });
+  } catch (err) { 
+    next(err); 
+  }
+}
+
+// Upload/update vendor documents (vendor only)
+export async function uploadVendorDocuments(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const user = await User.findById(userId);
+    
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    
+    if (user.role !== 'vendor') {
+      return res.status(403).json({ message: 'Only vendors can upload documents' });
+    }
+
+    // Handle file uploads
+    if (req.files) {
+      if (req.files.taxCard && req.files.taxCard[0]) {
+        const taxCardFile = req.files.taxCard[0];
+        user.taxCard = {
+          filename: taxCardFile.originalname,
+          contentType: taxCardFile.mimetype,
+          data: taxCardFile.buffer,
+          uploadedAt: new Date()
+        };
+      }
+      if (req.files.logo && req.files.logo[0]) {
+        const logoFile = req.files.logo[0];
+        user.logo = {
+          filename: logoFile.originalname,
+          contentType: logoFile.mimetype,
+          data: logoFile.buffer,
+          uploadedAt: new Date()
+        };
+      }
+    }
+
+    await user.save();
+    
+    res.json({ 
+      message: 'Documents uploaded successfully', 
+      user: publicUser(user),
+      hasDocuments: {
+        taxCard: !!user.taxCard?.data,
+        logo: !!user.logo?.data
+      }
+    });
+  } catch (err) { 
+    next(err); 
+  }
+}
+
+// Get vendor document (tax card or logo)
+export async function getVendorDocument(req, res, next) {
+  try {
+    const { id, type } = req.params; // id is user ID, type is 'taxCard' or 'logo'
+    const user = await User.findById(id);
+    
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    
+    if (user.role !== 'vendor') {
+      return res.status(403).json({ message: 'User is not a vendor' });
+    }
+
+    const document = user[type];
+    
+    if (!document || !document.data) {
+      return res.status(404).json({ message: `${type} not found` });
+    }
+
+    res.set('Content-Type', document.contentType);
+    res.set('Content-Disposition', `inline; filename="${document.filename}"`);
+    res.send(document.data);
+  } catch (err) { 
+    next(err); 
+  }
+}
+
+// Get vendor profile with document status (no binary data)
+export async function getVendorProfile(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const user = await User.findById(userId).lean();
+    
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    
+    if (user.role !== 'vendor') {
+      return res.status(403).json({ message: 'Only vendors can access this endpoint' });
+    }
+
+    // Return user data without binary file data
+    const profile = {
+      ...publicUser(user),
+      hasDocuments: {
+        taxCard: !!user.taxCard?.data,
+        logo: !!user.logo?.data
+      },
+      documentInfo: {
+        taxCard: user.taxCard?.data ? {
+          filename: user.taxCard.filename,
+          contentType: user.taxCard.contentType,
+          uploadedAt: user.taxCard.uploadedAt
+        } : null,
+        logo: user.logo?.data ? {
+          filename: user.logo.filename,
+          contentType: user.logo.contentType,
+          uploadedAt: user.logo.uploadedAt
+        } : null
+      }
+    };
+    
+    res.json({ profile });
   } catch (err) { 
     next(err); 
   }

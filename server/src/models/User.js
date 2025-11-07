@@ -32,9 +32,24 @@ const userSchema = new mongoose.Schema(
       trim: true,
       required: function () { return this.role === 'vendor'; }
     },
+    // Vendor-specific fields for document uploads
+    taxCard: {
+      filename: String,
+      contentType: String,
+      data: Buffer,
+      uploadedAt: Date
+    },
+    logo: {
+      filename: String,
+      contentType: String,
+      data: Buffer,
+      uploadedAt: Date
+    },
   role: { type: String, enum: ['student', 'admin', 'vendor', 'staff', 'ta', 'professor', 'event_office'], default: 'student' },
   isVerified: { type: Boolean, default: false },
   isBlocked: { type: Boolean, default: false },
+  verificationToken: { type: String },
+  verificationTokenExpires: { type: Date },
   createdAt: { type: Date, default: () => new Date() }
   },
   { timestamps: true }
