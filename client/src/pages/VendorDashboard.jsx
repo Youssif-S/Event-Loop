@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaCalendarAlt, FaMapMarkerAlt, FaClock, FaStore } from 'react-icons/fa';
+import { FaCalendarAlt, FaMapMarkerAlt, FaClock, FaStore, FaSignOutAlt } from 'react-icons/fa';
 import { getJson } from '../utils/api';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -63,6 +63,26 @@ export default function VendorDashboard() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      if (token) {
+        await fetch(`${API_BASE}/auth/logout`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+      }
+    } catch (err) {
+      console.error('Logout error:', err);
+    } finally {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('user');
+      navigate('/login');
+    }
+  };
+
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
@@ -85,12 +105,21 @@ export default function VendorDashboard() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-indigo-50">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
+        <div className="mb-8 flex justify-between items-center">
+          <div className="flex items-center gap-3">
             <FaStore className="text-4xl text-purple-600" />
-            <h1 className="text-4xl font-bold text-gray-900">Vendor Dashboard</h1>
+            <div>
+              <h1 className="text-4xl font-bold text-gray-900">Vendor Dashboard</h1>
+              <p className="text-gray-600 text-lg">View and manage your participation in upcoming bazaars</p>
+            </div>
           </div>
-          <p className="text-gray-600 text-lg">View and manage your participation in upcoming bazaars</p>
+          <button
+            onClick={handleLogout}
+            className="btn btn-error gap-2"
+          >
+            <FaSignOutAlt />
+            Logout
+          </button>
         </div>
 
         {/* Quick Actions */}
