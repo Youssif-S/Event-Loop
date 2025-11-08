@@ -976,12 +976,13 @@ export async function deleteComment(req, res, next) {
       return res.status(404).json({ message: 'Comment not found' });
     }
     
-    // Check if user owns the comment or is admin
-    if (comment.userId.toString() !== req.user.id && req.user.role !== 'admin') {
+    // Check if user owns the comment or is admin/event_office
+    if (comment.userId.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'event_office') {
       return res.status(403).json({ message: 'You can only delete your own comments' });
     }
     
-    comment.remove();
+    // Use pull() instead of remove() for Mongoose 8.x
+    event.comments.pull(commentId);
     await event.save();
     
     res.json({ message: 'Comment deleted successfully' });

@@ -675,35 +675,13 @@ export default function EventsOfficeEvents() {
                         /* Regular event actions */
                         <div>
                           <div className="flex gap-2 mt-4">
-                            {/* Only show Edit button for non-workshop events */}
-                            {event.type !== "workshop" && (
-                              <button
-                                onClick={() =>
-                                  navigate(`/events/${event._id}/edit`)
-                                }
-                                disabled={!editable}
-                                className={`btn btn-sm flex-1 ${
-                                  editable
-                                    ? "btn-outline btn-primary"
-                                    : "btn-disabled"
-                                }`}
-                                title={
-                                  editable
-                                    ? "Edit event"
-                                    : "Cannot edit past events"
-                                }
-                              >
-                                {editable ? (
-                                  <>
-                                    <FaEdit className="mr-1" /> Edit
-                                  </>
-                                ) : (
-                                  <>
-                                    <FaLock className="mr-1" /> Locked
-                                  </>
-                                )}
-                              </button>
-                            )}
+                            {/* View Details Button */}
+                            <button
+                              onClick={() => navigate(`/events/${event._id}`)}
+                              className="btn btn-sm btn-primary flex-1"
+                            >
+                              <FaCalendarAlt className="mr-1" /> View Details
+                            </button>
 
                             <button
                               onClick={() =>
@@ -712,9 +690,7 @@ export default function EventsOfficeEvents() {
                               disabled={
                                 deletingEventId === event._id || !deletable
                               }
-                              className={`btn btn-sm ${
-                                event.type === "workshop" ? "w-full" : "flex-1"
-                              } ${
+                              className={`btn btn-sm flex-1 ${
                                 deletable
                                   ? "btn-outline btn-error"
                                   : "btn-disabled"
