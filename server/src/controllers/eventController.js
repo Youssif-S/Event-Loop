@@ -1,6 +1,7 @@
 import { Event } from "../models/Event.js";
 import { User } from "../models/User.js";
 import Joi from "joi";
+import { createNewEventNotifications } from '../controllers/notificationController.js';
 
 // GET /api/events?upcoming=true
 export async function listEvents(req, res, next) {
@@ -193,7 +194,19 @@ export async function createEvent(req, res, next) {
           : true,
       // Trip field
       price: value.price,
+      createdBy: req.user?.id
     });
+
+    // Simple debug logging
+    console.log('Event created:', { id: event._id, title: event.title, type: event.type });
+
+    // Create "New Event" notifications for all users (best-effort)
+    try {
+      const createdCount = await createNewEventNotifications(event);
+      console.log(`Notifications created for new event: ${createdCount}`);
+    } catch (notifErr) {
+      console.error('Failed to create notifications for new event:', notifErr);
+    }
 
     res.status(201).json(event);
   } catch (err) {

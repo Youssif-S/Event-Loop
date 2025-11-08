@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import NotificationBell from '../NotificationBell'; // new: bell for staff/professor/event_office
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -111,12 +112,15 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
   
     return (
       <div className="container">
-        <div className="header">
+        <div className="header flex items-center justify-between">
           <h1>{getRoleTitle()}</h1>
-          <div className="user-info items-center">
-            <span className="leading-tight">Welcome, {user.firstName}!</span>
-            <span className="role-badge bg-gray-700 text-white px-2 py-1 rounded-md text-[11px] leading-none capitalize self-center">{user.role.replace('_', ' ')}</span>
-            <button onClick={onLogout} className="logout-btn">Logout</button>
+          <div className="flex items-center gap-3">
+            {user && <NotificationBell />}
+            <div className="user-info items-center">
+              <span className="leading-tight">Welcome, {user.firstName}!</span>
+              <span className="role-badge bg-gray-700 text-white px-2 py-1 rounded-md text-[11px] leading-none capitalize self-center">{user.role.replace('_', ' ')}</span>
+              <button onClick={onLogout} className="logout-btn">Logout</button>
+            </div>
           </div>
         </div>
 

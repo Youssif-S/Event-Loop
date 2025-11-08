@@ -6,7 +6,9 @@ function App() {
   return (
     <Router>
       <div className="app">
-        <AppRouter />
+        <main className="min-h-screen">
+          <AppRouter />
+        </main>
       </div>
     </Router>
   );

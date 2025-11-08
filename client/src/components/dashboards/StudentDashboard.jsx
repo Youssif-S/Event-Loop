@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import NotificationBell from '../NotificationBell'; // new: bell for dashboard users
 
 export default function StudentDashboard({ user, onLogout, showAlert }) {
     return (
@@ -6,6 +7,7 @@ export default function StudentDashboard({ user, onLogout, showAlert }) {
         <div className="header">
           <h1>Student Dashboard</h1>
           <div className="user-info items-center">
+            <NotificationBell />
             <span className="leading-tight">Welcome, {user.firstName}!</span>
             <span className="role-badge bg-gray-700 text-white px-2 py-1 rounded-md text-[11px] leading-none capitalize self-center">{user.role}</span>
             <button onClick={onLogout} className="logout-btn">Logout</button>
