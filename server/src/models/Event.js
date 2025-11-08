@@ -36,7 +36,19 @@ const EventSchema = new mongoose.Schema({
   pendingApproval: { type: String, enum: ["Accepted", "Rejected","Pending"], default: "Pending" },
   rejectionReason: { type: String },
   editFeedback: { type: String },
-  needsRevision: { type: Boolean, default: false }
+  needsRevision: { type: Boolean, default: false },
+    // event ratings
+  ratings: [{
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    rating: { type: Number, required: true, min: 1, max: 5 },
+    createdAt: { type: Date, default: Date.now }
+  }],
+  averageRating: { type: Number, default: 0, min: 0, max: 5 },
+  comments: [{
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    text: { type: String, required: true, trim: true, maxlength: 500 },
+    createdAt: { type: Date, default: Date.now }
+  }]
 });
 
 export const Event = mongoose.model('Event', EventSchema);

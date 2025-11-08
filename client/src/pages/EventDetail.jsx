@@ -25,10 +25,17 @@ export default function EventDetail() {
   const [error, setError] = useState('');
   const [isRegistered, setIsRegistered] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [userRating, setUserRating] = useState(0);
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false);
+  const [comments, setComments] = useState([]);
+  const [newComment, setNewComment] = useState('');
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [loadingComments, setLoadingComments] = useState(false);
   const user = getUser();
 
   useEffect(() => {
     fetchEventDetails();
+    fetchComments();
   }, [id]);
 
   const fetchEventDetails = async () => {
@@ -59,6 +66,130 @@ export default function EventDetail() {
     }
   };
 
+  const fetchComments = async () => {
+    setLoadingComments(true);
+    try {
+      const response = await fetch(`${API_BASE}/events/${id}/comments`);
+      if (response.ok) {
+        const data = await response.json();
+        setComments(data.comments || []);
+      }
+    } catch (err) {
+      console.error('Failed to load comments:', err);
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+  const handleRating = async (rating) => {
+    const token = getToken(); 
+    if (!token) {
+      alert('Please login to rate this event');
+      return;
+    }
+    
+    setIsSubmittingRating(true);
+    try {
+      const response = await fetch(`${API_BASE}/events/${id}/rate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ rating })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to submit rating');
+      }
+      
+      const data = await response.json();
+      setUserRating(rating);
+      
+      // Update event's average rating in state
+      setEvent(prev => ({
+        ...prev,
+        averageRating: data.averageRating,
+        ratings: [...(prev.ratings || []), { userId: 'current', rating }]
+      }));
+      
+      alert('Rating submitted successfully!');
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsSubmittingRating(false);
+    }
+  };
+
+  const handleCommentSubmit = async (e) => {
+    e.preventDefault();
+    
+    const token = getToken();
+    if (!token) {
+      alert('Please login to comment');
+      return;
+    }
+    
+    if (!newComment.trim()) {
+      alert('Please enter a comment');
+      return;
+    }
+    
+    setIsSubmittingComment(true);
+    try {
+      const response = await fetch(`${API_BASE}/events/${id}/comment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ text: newComment })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to submit comment');
+      }
+      
+      const data = await response.json();
+      
+      // Add new comment to the list
+      setComments(prev => [data.comment, ...prev]);
+      setNewComment('');
+      alert('Comment added successfully!');
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsSubmittingComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    if (!window.confirm('Are you sure you want to delete this comment?')) {
+      return;
+    }
+    
+    const token = getToken();
+    try {
+      const response = await fetch(`${API_BASE}/events/${id}/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete comment');
+      }
+      
+      // Remove comment from list
+      setComments(prev => prev.filter(c => c._id !== commentId));
+      alert('Comment deleted successfully!');
+    } catch (err) {
+      alert(err.message);
+    }
+  };
   const handleRegister = async () => {
     if (!user) {
       alert('Please login to register for events');
@@ -284,6 +415,139 @@ export default function EventDetail() {
               </div>
             )}
 
+            {/* Rating Section */}
+            {event && event.registeredUsers?.includes(user?.id) && (
+              <div className="card bg-base-100 shadow-xl mt-6">
+                <div className="card-body">
+                  <h3 className="card-title text-base-content mb-4">Rate this Event</h3>
+                  
+                  {/* Display average rating */}
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map(star => (
+                        <span key={star} className="text-2xl">
+                          {star <= Math.round(event.averageRating || 0) ? '⭐' : '☆'}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="text-base-content opacity-70">
+                      {event.averageRating 
+                        ? `${event.averageRating} (${event.ratings?.length || 0} ratings)` 
+                        : 'No ratings yet'}
+                    </span>
+                  </div>
+                  
+                  {/* User rating input */}
+                  <div>
+                    <p className="text-sm text-base-content opacity-70 mb-2">
+                      Your rating:
+                    </p>
+                    <div className="flex gap-2">
+                      {[1, 2, 3, 4, 5].map(star => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => handleRating(star)}
+                          disabled={isSubmittingRating}
+                          className="text-3xl hover:scale-110 transition-transform disabled:opacity-50"
+                        >
+                          {star <= userRating ? '⭐' : '☆'}
+                        </button>
+                      ))}
+                    </div>
+                    {isSubmittingRating && (
+                      <p className="text-sm text-base-content opacity-50 mt-2">
+                        Submitting rating...
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+            {/* Comments Section */}
+            {event && event.registeredUsers?.includes(user?.id) && (
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-2xl font-bold mb-4 text-gray-800">Comments</h2>
+                
+                {/* Comment Form */}
+                <form onSubmit={handleCommentSubmit} className="mb-6">
+                  <textarea
+                    className="textarea textarea-bordered w-full mb-2"
+                    placeholder="Share your thoughts about this event..."
+                    rows="3"
+                    maxLength="500"
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    disabled={isSubmittingComment}
+                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-500">
+                      {newComment.length}/500 characters
+                    </span>
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={isSubmittingComment || !newComment.trim()}
+                    >
+                      {isSubmittingComment ? (
+                        <span className="loading loading-spinner loading-sm"></span>
+                      ) : (
+                        'Post Comment'
+                      )}
+                    </button>
+                  </div>
+                </form>
+                
+                {/* Comments List */}
+                <div className="space-y-4">
+                  {loadingComments ? (
+                    <div className="flex justify-center py-4">
+                      <span className="loading loading-spinner loading-md"></span>
+                    </div>
+                  ) : comments.length === 0 ? (
+                    <p className="text-center text-gray-500 py-4">
+                      No comments yet. Be the first to share your thoughts!
+                    </p>
+                  ) : (
+                    comments.map((comment) => (
+                      <div key={comment._id} className="bg-gray-50 rounded-lg p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
+                              {comment.userId?.firstName?.[0]}{comment.userId?.lastName?.[0]}
+                            </div>
+                            <div>
+                              <p className="font-semibold text-gray-800">
+                                {comment.userId?.firstName} {comment.userId?.lastName}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {new Date(comment.createdAt).toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit'
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                          {(user?.id === comment.userId?._id || user?.role === 'admin') && (
+                            <button
+                              onClick={() => handleDeleteComment(comment._id)}
+                              className="btn btn-ghost btn-sm text-error"
+                              title="Delete comment"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-gray-700 ml-13">{comment.text}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
             {/* Attendee List - Only visible to workshop creator */}
             {event.attendeeDetails && event.attendeeDetails.length > 0 && (
               <div className="bg-white rounded-2xl shadow-lg p-6">

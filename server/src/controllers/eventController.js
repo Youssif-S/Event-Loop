@@ -6,13 +6,15 @@ import { createNewEventNotifications } from '../controllers/notificationControll
 // GET /api/events?upcoming=true
 export async function listEvents(req, res, next) {
   try {
-    const { upcoming, q, type } = req.query;
+    const { upcoming, q, type, sortBy, order, creatorName, location, startDate, endDate } = req.query;
     const now = new Date();
     const filter = {};
     const andClauses = [];
 
     if (upcoming === "true") {
       andClauses.push({ startAt: { $gte: now } });
+    } else if (upcoming === "false") {
+      andClauses.push({ startAt: { $lt: now } });
     }
 
     if (type) {
@@ -31,7 +33,50 @@ export async function listEvents(req, res, next) {
         ],
       });
     }
-
+    if (creatorName) {
+      // Search for users where firstName, lastName, or "firstName lastName" matches
+      const matchingUsers = await User.aggregate([
+        {
+          $addFields: {
+            fullName: { $concat: ["$firstName", " ", "$lastName"] }
+          }
+        },
+        {
+          $match: {
+            $or: [
+              { firstName: { $regex: creatorName, $options: 'i' } },
+              { lastName: { $regex: creatorName, $options: 'i' } },
+              { fullName: { $regex: creatorName, $options: 'i' } }
+            ]
+          }
+        },
+        {
+          $project: { _id: 1 }
+        }
+      ]);
+      
+      const userIds = matchingUsers.map(u => u._id);
+      
+      if (userIds.length > 0) {
+        andClauses.push({ createdBy: { $in: userIds } });
+      } else {
+        andClauses.push({ _id: { $in: [] } });
+      }
+    }
+    if (location) {
+      const locRegex = new RegExp(location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      andClauses.push({ location: locRegex });
+    }
+    if (startDate || endDate) {
+      const dateFilter = {};
+      if (startDate) dateFilter.$gte = new Date(startDate);
+      if (endDate) {
+        const endDateTime = new Date(endDate);
+        endDateTime.setHours(23, 59, 59, 999); // Include events on end date
+        dateFilter.$lte = endDateTime;
+      }
+      andClauses.push({ startAt: dateFilter });
+    }
     // Only show accepted workshops to regular users (students, etc.)
     // Admins, event_office, and professors can see all workshops
     const userRole = req.user?.role;
@@ -51,9 +96,17 @@ export async function listEvents(req, res, next) {
       filter.$and = andClauses;
     }
 
+    // Build dynamic sort object
+    let sortQuery = {};
+    if (sortBy) {
+      const sortOrder = order === 'desc' ? -1 : 1;
+      sortQuery[sortBy] = sortOrder;
+    }
+    // If no sortBy provided, sortQuery remains empty (natural order)
+
     const events = await Event.find(filter)
       .populate("createdBy", "firstName lastName email")
-      .sort({ startAt: 1 })
+      .sort(sortQuery)
       .lean();
     res.json(events);
   } catch (err) {
@@ -755,6 +808,183 @@ export async function getMyEventRegistrations(req, res, next) {
     past.sort((a, b) => new Date(b.startAt) - new Date(a.startAt));
 
     res.json({ upcoming, past, total: upcoming.length + past.length });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/events/:id/rate - rate an event (only if user attended)
+export async function rateEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { rating } = req.body;
+    
+    // Validate rating
+    if (!rating || rating < 1 || rating > 5) {
+      return res.status(400).json({ message: 'Rating must be between 1 and 5' });
+    }
+    
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+    
+    // Check if user attended the event
+    const hasAttended = event.registeredUsers && event.registeredUsers.some(
+      userId => userId.toString() === req.user.id
+    );
+    
+    if (!hasAttended) {
+      return res.status(403).json({ 
+        message: 'You must have attended this event to rate it' 
+      });
+    }
+    
+    // Check if event has already ended (optional - you can remove this if you want)
+    if (new Date(event.endAt) > new Date()) {
+      return res.status(400).json({ 
+        message: 'You can only rate events that have ended' 
+      });
+    }
+    
+    // Remove existing rating from this user (if any)
+    event.ratings = event.ratings.filter(
+      r => r.userId.toString() !== req.user.id
+    );
+    
+    // Add new rating
+    event.ratings.push({
+      userId: req.user.id,
+      rating: Number(rating)
+    });
+    
+    // Recalculate average rating
+    const sum = event.ratings.reduce((acc, r) => acc + r.rating, 0);
+    event.averageRating = event.ratings.length > 0 
+      ? (sum / event.ratings.length).toFixed(1)
+      : 0;
+    
+    await event.save();
+    
+    res.json({ 
+      message: 'Rating submitted successfully',
+      averageRating: event.averageRating,
+      totalRatings: event.ratings.length
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/events/:id/comment - add a comment to an event (only if user attended)
+export async function addComment(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { text } = req.body;
+    
+    // Validate comment text
+    if (!text || text.trim().length === 0) {
+      return res.status(400).json({ message: 'Comment text is required' });
+    }
+    
+    if (text.length > 500) {
+      return res.status(400).json({ message: 'Comment must be 500 characters or less' });
+    }
+    
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+    
+    // Check if user attended the event
+    const hasAttended = event.registeredUsers && event.registeredUsers.some(
+      userId => userId.toString() === req.user.id
+    );
+    
+    if (!hasAttended) {
+      return res.status(403).json({ 
+        message: 'You must have attended this event to comment on it' 
+      });
+    }
+    
+    // Add comment
+    event.comments.push({
+      userId: req.user.id,
+      text: text.trim(),
+      createdAt: new Date()
+    });
+    
+    await event.save();
+    
+    // Populate the newly added comment with user details
+    await event.populate({
+      path: 'comments.userId',
+      select: 'firstName lastName email'
+    });
+    
+    const newComment = event.comments[event.comments.length - 1];
+    
+    res.status(201).json({ 
+      message: 'Comment added successfully',
+      comment: newComment
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/events/:id/comments - get all comments for an event
+export async function getComments(req, res, next) {
+  try {
+    const { id } = req.params;
+    
+    const event = await Event.findById(id)
+      .populate({
+        path: 'comments.userId',
+        select: 'firstName lastName email'
+      })
+      .select('comments')
+      .lean();
+    
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+    
+    // Sort comments by newest first
+    const sortedComments = (event.comments || []).sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+    
+    res.json({ comments: sortedComments });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// DELETE /api/events/:id/comments/:commentId - delete own comment
+export async function deleteComment(req, res, next) {
+  try {
+    const { id, commentId } = req.params;
+    
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+    
+    const comment = event.comments.id(commentId);
+    if (!comment) {
+      return res.status(404).json({ message: 'Comment not found' });
+    }
+    
+    // Check if user owns the comment or is admin
+    if (comment.userId.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'You can only delete your own comments' });
+    }
+    
+    comment.remove();
+    await event.save();
+    
+    res.json({ message: 'Comment deleted successfully' });
   } catch (err) {
     next(err);
   }

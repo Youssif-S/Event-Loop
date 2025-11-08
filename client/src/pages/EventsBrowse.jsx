@@ -10,18 +10,35 @@ export default function EventsBrowse() {
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const navigate = useNavigate();
-
+  const [sortOption, setSortOption] = useState('none');
+  const [creatorNameFilter, setCreatorNameFilter] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [startDateFilter, setStartDateFilter] = useState("");
+  const [endDateFilter, setEndDateFilter] = useState("");
+  const [showPastEvents, setShowPastEvents] = useState(false);
+  
   useEffect(() => {
     fetchEvents();
-  }, [searchQuery, typeFilter]);
-
+  }, [searchQuery, typeFilter, sortOption, creatorNameFilter, locationFilter, startDateFilter, endDateFilter, showPastEvents]);
+  
   const fetchEvents = async () => {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ upcoming: "true" });
+      const params = new URLSearchParams({ upcoming: showPastEvents ? "false" : "true" });
       if (searchQuery) params.append("q", searchQuery);
       if (typeFilter) params.append("type", typeFilter);
+      if (creatorNameFilter) params.append("creatorName", creatorNameFilter);
+      if (locationFilter) params.append("location", locationFilter);
+      if (startDateFilter) params.append("startDate", startDateFilter);
+      if (endDateFilter) params.append("endDate", endDateFilter);
+      if (sortOption === 'date-asc') {
+        params.append("sortBy", "startAt");
+        params.append("order", "asc");
+      } else if (sortOption === 'date-desc') {
+        params.append("sortBy", "startAt");
+        params.append("order", "desc");
+      }
 
       const response = await fetch(`${API_BASE}/events?${params}`);
       if (!response.ok) throw new Error("Failed to fetch events");
@@ -31,25 +48,25 @@ export default function EventsBrowse() {
 
       // Ensure workshops created by professors appear in browse results.
       // If no explicit type filter is set (or user requested workshops), fetch workshops and merge any missing ones.
-      if (!typeFilter || typeFilter === "workshop") {
-        try {
-          const wParams = new URLSearchParams({
-            upcoming: "true",
-            type: "workshop",
-          });
-          if (searchQuery) wParams.append("q", searchQuery);
-          const wRes = await fetch(`${API_BASE}/events?${wParams}`);
-          if (wRes.ok) {
-            const wData = await wRes.json();
-            const existingIds = new Set(merged.map((e) => e._id));
-            const toAdd = (wData || []).filter((e) => !existingIds.has(e._id));
-            if (toAdd.length) merged = merged.concat(toAdd);
-          }
-        } catch (err) {
-          // ignore secondary fetch errors — main list remains shown
-          console.warn("Failed to fetch workshops for merge", err);
-        }
-      }
+      // if (!typeFilter || typeFilter === "workshop") {
+      //   try {
+      //     const wParams = new URLSearchParams({
+      //       upcoming: "true",
+      //       type: "workshop",
+      //     });
+      //     if (searchQuery) wParams.append("q", searchQuery);
+      //     const wRes = await fetch(`${API_BASE}/events?${wParams}`);
+      //     if (wRes.ok) {
+      //       const wData = await wRes.json();
+      //       const existingIds = new Set(merged.map((e) => e._id));
+      //       const toAdd = (wData || []).filter((e) => !existingIds.has(e._id));
+      //       if (toAdd.length) merged = merged.concat(toAdd);
+      //     }
+      //   } catch (err) {
+      //     // ignore secondary fetch errors — main list remains shown
+      //     console.warn("Failed to fetch workshops for merge", err);
+      //   }
+      // }
 
       setEvents(merged);
     } catch (err) {
@@ -112,7 +129,23 @@ export default function EventsBrowse() {
             ← Back to Dashboard
           </button>
         </div>
-
+        {/* Upcoming/Past Toggle */}
+        <div className="flex justify-center mb-6">
+          <div className="btn-group">
+            <button 
+              className={`btn ${!showPastEvents ? 'btn-active' : ''}`}
+              onClick={() => setShowPastEvents(false)}
+            >
+              Upcoming Events
+            </button>
+            <button 
+              className={`btn ${showPastEvents ? 'btn-active' : ''}`}
+              onClick={() => setShowPastEvents(true)}
+            >
+              Past Events
+            </button>
+          </div>
+        </div>
         {/* Search and Filter Section */}
         <div className="card bg-base-100 shadow-xl mb-8">
           <div className="card-body">
@@ -154,7 +187,98 @@ export default function EventsBrowse() {
                   <option value="other">Other</option>
                 </select>
               </div>
+              <div className="md:w-64">
+                <label className="label">
+                  <span className="label-text font-semibold text-base-content">
+                    Sort By
+                  </span>
+                </label>
+                <select
+                  className="select select-bordered w-full bg-base-100 h-12 text-sm px-4"
+                  value={sortOption}
+                  onChange={(e) => setSortOption(e.target.value)}
+                >
+                  <option value="none">Default Order</option>
+                  <option value="date-asc">Date: Earliest First</option>
+                  <option value="date-desc">Date: Latest First</option>
+                </select>
+              </div>
             </div>
+            <div className="divider">Advanced Filters</div>
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                  <label className="label">
+                    <span className="label-text font-semibold text-base-content">
+                      Creator Name (Professor/Staff)
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., John Smith"
+                    className="input input-bordered w-full bg-base-100 h-12 text-sm px-4"
+                    value={creatorNameFilter}
+                    onChange={(e) => setCreatorNameFilter(e.target.value)}
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="label">
+                    <span className="label-text font-semibold text-base-content">
+                      Specific Location
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., Main Hall"
+                    className="input input-bordered w-full bg-base-100 h-12 text-sm px-4"
+                    value={locationFilter}
+                    onChange={(e) => setLocationFilter(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col md:flex-row gap-4 mt-4">
+                <div className="flex-1">
+                  <label className="label">
+                    <span className="label-text font-semibold text-base-content">
+                      From Date
+                    </span>
+                  </label>
+                  <input
+                    type="date"
+                    className="input input-bordered w-full bg-base-100 h-12 text-sm px-4"
+                    value={startDateFilter}
+                    onChange={(e) => setStartDateFilter(e.target.value)}
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="label">
+                    <span className="label-text font-semibold text-base-content">
+                      To Date
+                    </span>
+                  </label>
+                  <input
+                    type="date"
+                    className="input input-bordered w-full bg-base-100 h-12 text-sm px-4"
+                    value={endDateFilter}
+                    onChange={(e) => setEndDateFilter(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end mt-4">
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setTypeFilter("");
+                    setSortOption("none");
+                    setCreatorNameFilter("");
+                    setLocationFilter("");
+                    setStartDateFilter("");
+                    setEndDateFilter("");
+                  }}
+                >
+                  Clear All Filters
+                </button>
+              </div>
           </div>
         </div>
 
@@ -253,7 +377,41 @@ export default function EventsBrowse() {
                         <span>{event.location}</span>
                       </div>
                     )}
-
+                    {event.createdBy && (
+                      <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                          />
+                        </svg>
+                        <span>
+                          Created by: {event.createdBy.firstName} {event.createdBy.lastName}
+                        </span>
+                      </div>
+                    )}
+                    {event.averageRating > 0 && (
+                      <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
+                        <div className="flex gap-0.5">
+                          {[1, 2, 3, 4, 5].map(star => (
+                            <span key={star} className="text-yellow-500 text-base">
+                              {star <= Math.round(event.averageRating) ? '⭐' : '☆'}
+                            </span>
+                          ))}
+                        </div>
+                        <span>
+                          {event.averageRating} ({event.ratings?.length || 0} {event.ratings?.length === 1 ? 'rating' : 'ratings'})
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center gap-2 text-sm text-base-content opacity-80">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
