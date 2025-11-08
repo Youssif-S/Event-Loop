@@ -5,6 +5,7 @@ import { connectDB } from './config/db.js';
 import { User } from './models/User.js';
 import { Event } from './models/Event.js';
 import bcrypt from 'bcryptjs';
+import { startNotificationScheduler } from './utils/notificationScheduler.js'; // added
 
 const PORT = process.env.PORT || 4000;
 
@@ -21,8 +22,16 @@ async function bootstrap() {
       console.log('Seeded base admin:', adminEmail);
     }
   }
+  // Start notification scheduler (safe no-op if scheduler not configured)
+  try {
+    startNotificationScheduler();
+    console.log('🔔 Notification scheduler started');
+  } catch (err) {
+    console.error('❌ Failed to start notification scheduler:', err);
+  }
   app.listen(PORT, () => {
     console.log(`API listening on http://localhost:${PORT}`);
   });
 }
+
 bootstrap();

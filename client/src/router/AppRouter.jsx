@@ -42,6 +42,10 @@ import EventsOfficeEvents from '../pages/EventsOfficeEvents';
 import EventsOfficePlatformApplications from '../pages/EventsOfficePlatformApplications';
 import EventsOfficeBazaarApplications from '../pages/EventsOfficeBazaarApplications';
 import EventsOfficePendingWorkshops from '../pages/EventsOfficePendingWorkshops';
+import EventsAttendeeReport from '../pages/EventsAttendeeReport';
+import EventsRevenueReport from '../pages/EventsRevenueReport';
+import ProtectedRoute from '../components/ProtectedRoute.jsx';
+import NotificationsPage from '../pages/NotificationsPage';
 
 export default function AppRouter() {
   return (
@@ -63,7 +67,7 @@ export default function AppRouter() {
       <Route path="/events/manage" element={<EventsManage />} />
       <Route path="/events/:id/edit" element={<EventEdit />} />
       <Route path="/events/workshop" element={<WorkshopCreate />} />
-  <Route path="/events/my-workshops" element={<MyWorkshops />} />
+      <Route path="/events/my-workshops" element={<MyWorkshops />} />
       <Route path="/events/:id/attendees" element={<EventAttendees />} />
       <Route path="/vendor/dashboard" element={<VendorDashboard />} />
       <Route path="/vendor/profile" element={<VendorProfile />} />
@@ -86,6 +90,44 @@ export default function AppRouter() {
       <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
       <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
       
+      <Route 
+        path="/admin/attendee-reports" 
+        element={
+          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+            <EventsAttendeeReport />
+          </ProtectedRoute>
+        } 
+      />
+      
+      <Route 
+        path="/events-office/attendee-report" 
+        element={
+          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+            <EventsAttendeeReport />
+          </ProtectedRoute>
+        } 
+      />
+
+      <Route 
+        path="/admin/revenue-reports" 
+        element={
+          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+            <EventsRevenueReport />
+          </ProtectedRoute>
+        } 
+      />
+      
+      <Route 
+        path="/events-office/revenue-report" 
+        element={
+          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+            <EventsRevenueReport />
+          </ProtectedRoute>
+        } 
+      />
+
+      <Route path="/notifications" element={<NotificationsPage />} />
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

@@ -28,11 +28,14 @@ export default function VendorPlatformApply() {
   const [duration, setDuration] = useState(1);
   const [selectedArea, setSelectedArea] = useState('');
   const [coordinates, setCoordinates] = useState({ x: 0, y: 0 });
-  const [attendees, setAttendees] = useState([{ name: '', email: '' }]);
+  const [attendees, setAttendees] = useState([{ name: '', email: '', idDocument: null }]);
+
+  // Add refs for file inputs
+  const fileInputRefs = React.useRef([]);
 
   const addAttendee = () => {
     if (attendees.length < 5) {
-      setAttendees([...attendees, { name: '', email: '' }]);
+      setAttendees([...attendees, { name: '', email: '', idDocument: null }]);
     }
   };
 
@@ -46,6 +49,23 @@ export default function VendorPlatformApply() {
     const updated = [...attendees];
     updated[index][field] = value;
     setAttendees(updated);
+  };
+
+  const handleIdUpload = (index, file) => {
+    const updated = [...attendees];
+    updated[index].idDocument = file;
+    setAttendees(updated);
+  };
+
+  const removeIdDocument = (index) => {
+    const updated = [...attendees];
+    updated[index].idDocument = null;
+    setAttendees(updated);
+    
+    // Clear the file input
+    if (fileInputRefs.current[index]) {
+      fileInputRefs.current[index].value = '';
+    }
   };
 
   const handleMapClick = (e) => {
@@ -75,6 +95,14 @@ export default function VendorPlatformApply() {
       return;
     }
 
+    // Check if all attendees have ID documents
+    const missingIds = validAttendees.some(a => !a.idDocument);
+    if (missingIds) {
+      setError('Please upload ID documents for all attendees');
+      setSubmitting(false);
+      return;
+    }
+
     if (!selectedArea) {
       setError('Please select a platform area');
       setSubmitting(false);
@@ -89,21 +117,29 @@ export default function VendorPlatformApply() {
 
     try {
       const token = getToken();
+      
+      // Create a regular object to send as JSON
+      const applicationData = {
+        attendees: validAttendees.map(a => ({ 
+          name: a.name, 
+          email: a.email 
+        })),
+        duration: parseInt(duration),
+        location: {
+          area: selectedArea,
+          coordinates: coordinates
+        },
+        boothSize: boothSize
+      };
+
+      // First, submit the application without files
       const response = await fetch(`${API_BASE}/platform-booth/applications`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          attendees: validAttendees,
-          duration: parseInt(duration),
-          location: {
-            area: selectedArea,
-            coordinates: coordinates
-          },
-          boothSize
-        })
+        body: JSON.stringify(applicationData)
       });
 
       if (response.status === 401) {
@@ -117,6 +153,25 @@ export default function VendorPlatformApply() {
 
       if (!response.ok) {
         throw new Error(data.message || 'Failed to submit application');
+      }
+
+      // Then upload ID documents if we have the application ID
+      if (data.application && data.application._id) {
+        const formData = new FormData();
+        validAttendees.forEach((attendee) => {
+          if (attendee.idDocument) {
+            formData.append('idDocuments', attendee.idDocument);
+          }
+        });
+
+        // Upload the ID documents to a separate endpoint
+        await fetch(`${API_BASE}/platform-booth/applications/${data.application._id}/upload-ids`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          },
+          body: formData
+        });
       }
 
       setSuccess('Platform booth application submitted successfully!');
@@ -252,7 +307,7 @@ export default function VendorPlatformApply() {
                       <div className="space-y-3">
                         <div className="form-control">
                           <label className="label">
-                            <span className="label-text text-gray-700">Name</span>
+                            <span className="label-text text-gray-700">Name *</span>
                           </label>
                           <input
                             type="text"
@@ -266,7 +321,7 @@ export default function VendorPlatformApply() {
                         
                         <div className="form-control">
                           <label className="label">
-                            <span className="label-text text-gray-700">Email</span>
+                            <span className="label-text text-gray-700">Email *</span>
                           </label>
                           <input
                             type="email"
@@ -276,6 +331,43 @@ export default function VendorPlatformApply() {
                             placeholder="john@example.com"
                             required
                           />
+                        </div>
+
+                        {/* ID Document Upload */}
+                        <div className="form-control">
+                          <label className="label">
+                            <span className="label-text text-gray-700">ID Document * (PDF, JPG, PNG - Max 5MB)</span>
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              ref={(el) => (fileInputRefs.current[index] = el)}
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              onChange={(e) => handleIdUpload(index, e.target.files[0])}
+                              className="file-input file-input-bordered w-full bg-white"
+                              required={!attendee.idDocument}
+                            />
+                            {attendee.idDocument && (
+                              <button
+                                type="button"
+                                onClick={() => removeIdDocument(index)}
+                                className="btn btn-error btn-outline"
+                                title="Remove ID"
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                          {attendee.idDocument && (
+                            <label className="label">
+                              <span className="label-text-alt text-success flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                                {attendee.idDocument.name}
+                              </span>
+                            </label>
+                          )}
                         </div>
                       </div>
                     </div>

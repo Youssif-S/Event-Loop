@@ -4,6 +4,63 @@ import { FaBuilding, FaFileUpload, FaCheckCircle, FaTimesCircle, FaImage, FaFile
 
 const API_BASE = 'http://localhost:4000/api';
 
+// Helper function to compress images
+const compressImage = (file, maxSizeKB = 500) => {
+  return new Promise((resolve, reject) => {
+    // If it's not an image or already small, return as is
+    if (!file.type.startsWith('image/') || file.size < maxSizeKB * 1024) {
+      resolve(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        // Calculate new dimensions (max 1200px)
+        const maxDimension = 1200;
+        if (width > height && width > maxDimension) {
+          height = (height / width) * maxDimension;
+          width = maxDimension;
+        } else if (height > maxDimension) {
+          width = (width / height) * maxDimension;
+          height = maxDimension;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Convert to blob with quality compression
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              const compressedFile = new File([blob], file.name, {
+                type: 'image/jpeg',
+                lastModified: Date.now(),
+              });
+              resolve(compressedFile);
+            } else {
+              resolve(file);
+            }
+          },
+          'image/jpeg',
+          0.7 // 70% quality
+        );
+      };
+      img.onerror = () => resolve(file);
+    };
+    reader.onerror = () => resolve(file);
+  });
+};
+
 export default function VendorProfile() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
@@ -14,6 +71,10 @@ export default function VendorProfile() {
   
   const [taxCardFile, setTaxCardFile] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
+
+  // Add refs for file inputs
+  const taxCardInputRef = React.useRef(null);
+  const logoInputRef = React.useRef(null);
 
   useEffect(() => {
     loadProfile();
@@ -58,6 +119,28 @@ export default function VendorProfile() {
     }
   };
 
+  const handleFileChange = async (e, setter) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Show loading state
+      setUploading(true);
+      try {
+        // Compress if it's an image
+        const processedFile = await compressImage(file);
+        setter(processedFile);
+        
+        // Show file size info
+        const sizeMB = (processedFile.size / (1024 * 1024)).toFixed(2);
+        console.log(`File ready: ${processedFile.name} (${sizeMB}MB)`);
+      } catch (err) {
+        console.error('Error processing file:', err);
+        setter(file); // Use original if processing fails
+      } finally {
+        setUploading(false);
+      }
+    }
+  };
+
   const handleUpload = async (e) => {
     e.preventDefault();
     
@@ -91,21 +174,30 @@ export default function VendorProfile() {
 
       if (response.ok) {
         const data = await response.json();
-        setSuccess('Documents uploaded successfully!');
+        
+        // Clear form first
         setTaxCardFile(null);
         setLogoFile(null);
-        // Reset file inputs
-        document.getElementById('taxCardInput').value = '';
-        document.getElementById('logoInput').value = '';
-        // Reload profile to show updated status
-        await loadProfile();
+        if (taxCardInputRef.current) taxCardInputRef.current.value = '';
+        if (logoInputRef.current) logoInputRef.current.value = '';
+        
+        // Show success message
+        setSuccess('Documents uploaded successfully! Refreshing...');
+        
+        // Wait a moment for the server to finish processing
+        setTimeout(async () => {
+          // Force reload the profile data
+          await loadProfile();
+          setSuccess('Documents uploaded successfully!');
+          setTimeout(() => setSuccess(''), 3000);
+        }, 500);
       } else {
         const data = await response.json();
         setError(data.message || 'Failed to upload documents');
       }
     } catch (err) {
       console.error('Error uploading documents:', err);
-      setError('Failed to upload documents');
+      setError('Failed to upload documents. Please check your connection.');
     } finally {
       setUploading(false);
     }
@@ -113,7 +205,22 @@ export default function VendorProfile() {
 
   const getDocumentUrl = (type) => {
     if (!profile) return null;
-    return `${API_BASE}/auth/vendor/${profile.id}/document/${type}`;
+    // Add a key to force image reload
+    return `${API_BASE}/auth/vendor/${profile.id}/document/${type}?v=${profile.documentInfo?.[type]?.uploadedAt || Date.now()}`;
+  };
+
+  const clearTaxCard = () => {
+    setTaxCardFile(null);
+    if (taxCardInputRef.current) {
+      taxCardInputRef.current.value = '';
+    }
+  };
+
+  const clearLogo = () => {
+    setLogoFile(null);
+    if (logoInputRef.current) {
+      logoInputRef.current.value = '';
+    }
   };
 
   if (isLoading) {
@@ -141,25 +248,6 @@ export default function VendorProfile() {
           </div>
           <p className="text-gray-600 text-lg">Manage your company information and documents</p>
         </div>
-
-        {/* Alerts */}
-        {error && (
-          <div className="alert alert-error shadow-lg mb-6">
-            <div>
-              <FaTimesCircle />
-              <span>{error}</span>
-            </div>
-          </div>
-        )}
-
-        {success && (
-          <div className="alert alert-success shadow-lg mb-6">
-            <div>
-              <FaCheckCircle />
-              <span>{success}</span>
-            </div>
-          </div>
-        )}
 
         {/* Company Info */}
         <div className="bg-white rounded-2xl shadow-xl p-8 mb-6">
@@ -271,6 +359,25 @@ export default function VendorProfile() {
           </div>
         </div>
 
+        {/* Alerts - Moved here, right before Upload Form */}
+        {error && (
+          <div className="alert alert-error shadow-lg mb-6">
+            <div>
+              <FaTimesCircle />
+              <span>{error}</span>
+            </div>
+          </div>
+        )}
+
+        {success && (
+          <div className="alert alert-success shadow-lg mb-6">
+            <div>
+              <FaCheckCircle />
+              <span>{success}</span>
+            </div>
+          </div>
+        )}
+
         {/* Upload Form */}
         <div className="bg-white rounded-2xl shadow-xl p-8">
           <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
@@ -285,13 +392,26 @@ export default function VendorProfile() {
                   <span className="label-text font-semibold">Tax Card Document</span>
                   <span className="label-text-alt text-gray-500">PDF, JPG, PNG (Max 5MB)</span>
                 </label>
-                <input
-                  id="taxCardInput"
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={(e) => setTaxCardFile(e.target.files[0])}
-                  className="file-input file-input-bordered file-input-primary w-full"
-                />
+                <div className="flex gap-2">
+                  <input
+                    id="taxCardInput"
+                    ref={taxCardInputRef}
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => handleFileChange(e, setTaxCardFile)}
+                    className="file-input file-input-bordered file-input-primary w-full"
+                  />
+                  {taxCardFile && (
+                    <button
+                      type="button"
+                      onClick={clearTaxCard}
+                      className="btn btn-error btn-outline"
+                      title="Clear file"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
                 {taxCardFile && (
                   <p className="text-sm text-gray-600 mt-2">Selected: {taxCardFile.name}</p>
                 )}
@@ -303,13 +423,26 @@ export default function VendorProfile() {
                   <span className="label-text font-semibold">Company Logo</span>
                   <span className="label-text-alt text-gray-500">JPG, PNG (Max 5MB)</span>
                 </label>
-                <input
-                  id="logoInput"
-                  type="file"
-                  accept=".jpg,.jpeg,.png"
-                  onChange={(e) => setLogoFile(e.target.files[0])}
-                  className="file-input file-input-bordered file-input-primary w-full"
-                />
+                <div className="flex gap-2">
+                  <input
+                    id="logoInput"
+                    ref={logoInputRef}
+                    type="file"
+                    accept=".jpg,.jpeg,.png"
+                    onChange={(e) => handleFileChange(e, setLogoFile)}
+                    className="file-input file-input-bordered file-input-primary w-full"
+                  />
+                  {logoFile && (
+                    <button
+                      type="button"
+                      onClick={clearLogo}
+                      className="btn btn-error btn-outline"
+                      title="Clear file"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
                 {logoFile && (
                   <p className="text-sm text-gray-600 mt-2">Selected: {logoFile.name}</p>
                 )}

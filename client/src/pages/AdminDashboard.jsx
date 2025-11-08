@@ -59,6 +59,20 @@ export default function AdminDashboard() {
       icon: FaClipboardList,
       color: 'from-pink-500 to-pink-600',
       path: '/admin/platform-applications'
+    },
+    {
+      title: 'Attendee Reports',
+      description: 'View attendance statistics and analytics across all events.',
+      icon: FaClipboardList,
+      color: 'from-blue-500 to-blue-600',
+      path: '/admin/attendee-reports'
+    },
+    {
+      title: 'Revenue Reports',
+      description: 'View sales report containing all revenue from different events.',
+      icon: FaClipboardList,
+      color: 'from-green-500 to-emerald-600',
+      path: '/admin/revenue-reports'
     }
   ];
 

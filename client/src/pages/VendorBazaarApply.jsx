@@ -12,14 +12,19 @@ export default function VendorBazaarApply() {
   const { bazaarId } = useParams();
   const navigate = useNavigate();
   
-  const [bazaar, setBazaar] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   
+  const [bazaar, setBazaar] = useState(null);
   const [boothSize, setBoothSize] = useState('2x2');
-  const [attendees, setAttendees] = useState([{ name: '', email: '' }]);
+  const [attendees, setAttendees] = useState([
+    { name: '', email: '', idDocument: null }
+  ]);
+
+  // Add refs for file inputs
+  const fileInputRefs = React.useRef([]);
 
   useEffect(() => {
     fetchBazaar();
@@ -64,7 +69,7 @@ export default function VendorBazaarApply() {
 
   const addAttendee = () => {
     if (attendees.length < 5) {
-      setAttendees([...attendees, { name: '', email: '' }]);
+      setAttendees([...attendees, { name: '', email: '', idDocument: null }]);
     }
   };
 
@@ -78,6 +83,23 @@ export default function VendorBazaarApply() {
     const updated = [...attendees];
     updated[index][field] = value;
     setAttendees(updated);
+  };
+
+  const handleIdUpload = (index, file) => {
+    const updated = [...attendees];
+    updated[index].idDocument = file;
+    setAttendees(updated);
+  };
+
+  const removeIdDocument = (index) => {
+    const updated = [...attendees];
+    updated[index].idDocument = null;
+    setAttendees(updated);
+    
+    // Clear the file input
+    if (fileInputRefs.current[index]) {
+      fileInputRefs.current[index].value = '';
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -94,23 +116,38 @@ export default function VendorBazaarApply() {
       return;
     }
 
+    // Check if all attendees have ID documents
+    const missingIds = validAttendees.some(a => !a.idDocument);
+    if (missingIds) {
+      setError('Please upload ID documents for all attendees');
+      setSubmitting(false);
+      return;
+    }
+
     try {
-      const token = getToken();
+      const token = localStorage.getItem('token');
+      
+      // Create a regular object to send as JSON
+      const applicationData = {
+        boothSize: boothSize,
+        attendees: validAttendees.map(a => ({ 
+          name: a.name, 
+          email: a.email 
+        }))
+      };
+
+      // First, submit the application without files
       const response = await fetch(`${API_BASE}/bazaars/${bazaarId}/applications`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          attendees: validAttendees,
-          boothSize
-        })
+        body: JSON.stringify(applicationData)
       });
 
       if (response.status === 401) {
         localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
         navigate('/login');
         return;
       }
@@ -119,6 +156,25 @@ export default function VendorBazaarApply() {
 
       if (!response.ok) {
         throw new Error(data.message || 'Failed to submit application');
+      }
+
+      // Then upload ID documents if we have the application ID
+      if (data.application && data.application._id) {
+        const formData = new FormData();
+        validAttendees.forEach((attendee) => {
+          if (attendee.idDocument) {
+            formData.append('idDocuments', attendee.idDocument);
+          }
+        });
+
+        // Upload the ID documents to a separate endpoint
+        await fetch(`${API_BASE}/bazaars/applications/${data.application._id}/upload-ids`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          },
+          body: formData
+        });
       }
 
       setSuccess('Application submitted successfully!');
@@ -233,7 +289,7 @@ export default function VendorBazaarApply() {
               </label>
               
               {attendees.map((attendee, index) => (
-                <div key={index} className="border border-gray-300 rounded-lg p-4 mb-4">
+                <div key={index} className="border border-gray-300 rounded-lg p-4 mb-4 bg-white">
                   <div className="flex justify-between items-center mb-3">
                     <h4 className="font-semibold text-gray-700">Attendee {index + 1}</h4>
                     {attendees.length > 1 && (
@@ -250,7 +306,7 @@ export default function VendorBazaarApply() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="form-control">
                       <label className="label">
-                        <span className="label-text text-gray-700">Name</span>
+                        <span className="label-text text-gray-700">Name *</span>
                       </label>
                       <input
                         type="text"
@@ -264,7 +320,7 @@ export default function VendorBazaarApply() {
                     
                     <div className="form-control">
                       <label className="label">
-                        <span className="label-text text-gray-700">Email</span>
+                        <span className="label-text text-gray-700">Email *</span>
                       </label>
                       <input
                         type="email"
@@ -275,6 +331,43 @@ export default function VendorBazaarApply() {
                         required
                       />
                     </div>
+                  </div>
+
+                  {/* ID Document Upload */}
+                  <div className="form-control mt-4">
+                    <label className="label">
+                      <span className="label-text text-gray-700">ID Document * (PDF, JPG, PNG - Max 5MB)</span>
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        ref={(el) => (fileInputRefs.current[index] = el)}
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) => handleIdUpload(index, e.target.files[0])}
+                        className="file-input file-input-bordered w-full bg-white"
+                        required={!attendee.idDocument}
+                      />
+                      {attendee.idDocument && (
+                        <button
+                          type="button"
+                          onClick={() => removeIdDocument(index)}
+                          className="btn btn-error btn-outline"
+                          title="Remove ID"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                    {attendee.idDocument && (
+                      <label className="label">
+                        <span className="label-text-alt text-success flex items-center gap-1">
+                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                          {attendee.idDocument.name}
+                        </span>
+                      </label>
+                    )}
                   </div>
                 </div>
               ))}
