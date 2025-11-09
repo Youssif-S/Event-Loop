@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 const ReservationSchema = new mongoose.Schema(
   {
     studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    studentName: { type: String, required: true },     // Full name of student
+    studentUniId: { type: String, required: true },    // University ID
     date: { type: String, required: true },      // 'YYYY-MM-DD'
     startAt: { type: String, required: true },   // 'HH:mm' (24h)
     endAt: { type: String, required: true },     // 'HH:mm' (24h), must be > startAt

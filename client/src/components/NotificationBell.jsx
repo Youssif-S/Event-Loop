@@ -63,7 +63,11 @@ export default function NotificationBell() {
   function onNotificationClick(n) {
     if (!n.read) markRead(n);
     setOpen(false);
-    if (n.eventId) {
+    
+    // Handle different notification types
+    if (n.type === 'loyalty_program_approved' || n.type === 'loyalty_program_application') {
+      navigate('/loyalty-programs');
+    } else if (n.eventId) {
       navigate(`/events/${n.eventId}`);
     }
   }
