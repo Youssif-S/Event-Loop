@@ -38,6 +38,42 @@ const notifyAdminsAndEventsOffice = async (application, vendorName) => {
   }
 };
 
+// Helper function to notify students, staff, TAs, and professors when a vendor is approved
+const notifyUsersAboutNewPartner = async (application, vendorName) => {
+  try {
+    // Find all students, staff, TAs, professors, and event_office users
+    const users = await User.find({
+      role: { $in: ['student', 'staff', 'ta', 'professor', 'event_office'] }
+    }).select('_id').lean();
+
+    if (users.length === 0) {
+      console.log('[LoyaltyProgram] No users found to notify about new partner');
+      return;
+    }
+
+    const message = `🎁 New GUC Loyalty Partner: ${vendorName} is now offering ${application.discountRate}% off! Use code: ${application.promoCode}`;
+    
+    const notifications = users.map(user => ({
+      userId: user._id,
+      type: 'loyalty_program_approved',
+      message,
+      read: false,
+      metadata: {
+        applicationId: application._id,
+        vendorName,
+        discountRate: application.discountRate,
+        promoCode: application.promoCode
+      }
+    }));
+
+    await Notification.insertMany(notifications);
+    console.log(`[LoyaltyProgram] Created ${notifications.length} notifications for new loyalty partner approval`);
+  } catch (error) {
+    console.error('[LoyaltyProgram] Error creating user notifications:', error);
+    // Don't throw - notifications are not critical for approval
+  }
+};
+
 // @desc    Submit a loyalty program application
 // @route   POST /api/loyalty-program/applications
 // @access  Vendor
@@ -168,7 +204,8 @@ export const approveApplication = async (req, res) => {
     const { id } = req.params;
     const userId = req.user._id || req.user.id || req.user.userId;
 
-    const application = await LoyaltyProgramApplication.findById(id);
+    const application = await LoyaltyProgramApplication.findById(id)
+      .populate('vendor', 'username email companyName');
     
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
@@ -186,9 +223,12 @@ export const approveApplication = async (req, res) => {
     
     await application.save();
 
-    // Populate for response
-    await application.populate('vendor', 'username email companyName');
+    // Populate reviewer for response
     await application.populate('reviewedBy', 'username email');
+
+    // Notify all students, staff, TAs, and professors about the new partner
+    const vendorName = application.vendor?.companyName || application.vendor?.username || 'A vendor';
+    await notifyUsersAboutNewPartner(application, vendorName);
 
     res.status(200).json({
       message: 'Loyalty program application approved successfully',
