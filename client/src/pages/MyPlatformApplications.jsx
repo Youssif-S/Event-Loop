@@ -123,6 +123,12 @@ export default function MyPlatformApplications() {
               <p className="font-semibold">Coordinates:</p>
               <p>({application.location.coordinates.x}, {application.location.coordinates.y})</p>
             </div>
+            {application.startDate && (
+              <div>
+                <p className="font-semibold">Requested Start Date:</p>
+                <p>{new Date(application.startDate).toLocaleDateString()}</p>
+              </div>
+            )}
           </div>
 
           {/* Approved Dates */}

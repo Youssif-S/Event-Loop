@@ -17,6 +17,10 @@ const applySchema = Joi.object({
     'number.min': 'Duration must be at least 1 week',
     'number.max': 'Duration must be at most 4 weeks',
   }),
+  startDate: Joi.date().iso().greater('now').required().messages({
+    'date.greater': 'Start date must be in the future',
+    'any.required': 'Start date is required',
+  }),
   location: Joi.object({
     area: Joi.string().required(),
     coordinates: Joi.object({
@@ -38,11 +42,18 @@ export async function applyForPlatformBooth(req, res, next) {
     // Vendors can apply for multiple platform booths
     // No restriction on number of applications
 
+    // Calculate end date based on start date and duration
+    const startDate = new Date(value.startDate);
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + (value.duration * 7)); // duration is in weeks
+
     // Create new application
     const application = await PlatformBoothApplication.create({
       vendorId,
       attendees: value.attendees,
       duration: value.duration,
+      startDate: value.startDate,
+      endDate: endDate,
       location: value.location,
       boothSize: value.boothSize,
     });
@@ -106,7 +117,7 @@ const updateStatusSchema = Joi.object({
   }),
   startDate: Joi.date().iso().when('status', {
     is: 'approved',
-    then: Joi.required(),
+    then: Joi.optional(), // Optional now since vendor provides it, but admin can override
     otherwise: Joi.forbidden(),
   }),
 });
@@ -137,10 +148,13 @@ export async function updatePlatformApplicationStatus(req, res, next) {
       application.rejectionReason = value.rejectionReason;
     }
 
-    if (value.status === 'approved' && value.startDate) {
-      application.startDate = new Date(value.startDate);
+    if (value.status === 'approved') {
+      // If admin provides a new startDate, use it; otherwise keep the one from application
+      const finalStartDate = value.startDate ? new Date(value.startDate) : application.startDate;
+      application.startDate = finalStartDate;
+      
       // Calculate end date based on duration
-      const endDate = new Date(value.startDate);
+      const endDate = new Date(finalStartDate);
       endDate.setDate(endDate.getDate() + application.duration * 7);
       application.endDate = endDate;
     }

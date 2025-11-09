@@ -26,6 +26,7 @@ export default function VendorPlatformApply() {
   
   const [boothSize, setBoothSize] = useState('2x2');
   const [duration, setDuration] = useState(1);
+  const [startDate, setStartDate] = useState('');
   const [selectedArea, setSelectedArea] = useState('');
   const [coordinates, setCoordinates] = useState({ x: 0, y: 0 });
   const [attendees, setAttendees] = useState([{ name: '', email: '', idDocument: null }]);
@@ -115,6 +116,23 @@ export default function VendorPlatformApply() {
       return;
     }
 
+    if (!startDate) {
+      setError('Please select a start date for your booth');
+      setSubmitting(false);
+      return;
+    }
+
+    // Validate that start date is in the future
+    const selectedDate = new Date(startDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (selectedDate < today) {
+      setError('Start date must be in the future');
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const token = getToken();
       
@@ -125,6 +143,7 @@ export default function VendorPlatformApply() {
           email: a.email 
         })),
         duration: parseInt(duration),
+        startDate: startDate,
         location: {
           area: selectedArea,
           coordinates: coordinates
@@ -252,6 +271,24 @@ export default function VendorPlatformApply() {
                     <option value="3">3 weeks</option>
                     <option value="4">4 weeks</option>
                   </select>
+                </div>
+
+                {/* Start Date */}
+                <div className="form-control mb-4">
+                  <label className="label">
+                    <span className="label-text font-semibold text-gray-900">Start Date *</span>
+                  </label>
+                  <input
+                    type="date"
+                    className="input input-bordered bg-white"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    min={new Date().toISOString().split('T')[0]}
+                    required
+                  />
+                  <label className="label">
+                    <span className="label-text-alt text-gray-600">Select when you want your booth duration to begin</span>
+                  </label>
                 </div>
 
                 {/* Platform Area */}
