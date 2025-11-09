@@ -140,7 +140,65 @@ export async function createSession(req, res, next) {
 
 // --- Stubbed Controller Functions ---
 
-export async function bookSession(req, res) { res.status(501).json({ message: 'bookSession not implemented' }); }
+export async function bookSession(req, res, next) {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.id || req.user?._id || req.user?.userId;
+    
+    if (!userId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    // Check if user role is allowed to book sessions
+    const allowedRoles = ['student', 'staff', 'ta', 'professor'];
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ 
+        message: 'Only students, staff, TAs, and professors can book gym sessions' 
+      });
+    }
+
+    const session = await GymSession.findById(id);
+    
+    if (!session) {
+      return res.status(404).json({ message: 'Gym session not found' });
+    }
+
+    // Check if session is in the past
+    const sessionDateTime = new Date(session.date);
+    sessionDateTime.setUTCHours(0, 0, 0, 0);
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    
+    if (sessionDateTime < today) {
+      return res.status(400).json({ message: 'Cannot book a past session' });
+    }
+
+    // Check if user already booked this session
+    const alreadyBooked = session.bookings.some(
+      booking => booking.toString() === userId.toString()
+    );
+    
+    if (alreadyBooked) {
+      return res.status(400).json({ message: 'You have already booked this session' });
+    }
+
+    // Check if session is full
+    if (session.bookings.length >= session.maxParticipants) {
+      return res.status(400).json({ message: 'This session is full' });
+    }
+
+    // Add user to bookings
+    session.bookings.push(userId);
+    await session.save();
+
+    res.status(200).json({ 
+      message: 'Successfully booked gym session',
+      session 
+    });
+  } catch (err) {
+    next(err);
+  }
+}
 
 export async function updateSession(req, res, next) {
   try {

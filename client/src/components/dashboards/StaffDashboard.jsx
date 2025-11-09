@@ -248,7 +248,7 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
                   </Link>
                 </>
               )}
-              <Link to="/gym-schedule">
+              <Link to="/gym-schedule-viewer">
                 <button className="primary">Gym Schedule</button>
               </Link>
               <Link to="/loyalty-programs">
