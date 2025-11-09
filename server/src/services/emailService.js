@@ -358,3 +358,210 @@ export async function sendRoleVerificationEmail(email, name, verificationLink, r
     throw error;
   }
 }
+
+/**
+ * Send warning email when a comment is deleted by admin/moderator
+ * @param {string} email - User email address
+ * @param {string} name - User name
+ * @param {string} eventTitle - Event title
+ * @param {string} commentText - The deleted comment text
+ * @param {string} deletedBy - Name of admin who deleted it
+ */
+export async function sendCommentDeletionWarning(email, name, eventTitle, commentText, deletedBy = 'Administrator') {
+  try {
+    const transporter = await createTransporter();
+
+    const mailOptions = {
+      from: `"Event Loop" <${process.env.GMAIL_USER}>`,
+      to: email,
+      subject: '⚠️ Comment Removed - Community Guidelines Notice',
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              line-height: 1.6;
+              color: #333;
+              background-color: #f4f4f4;
+              margin: 0;
+              padding: 0;
+            }
+            .container {
+              max-width: 600px;
+              margin: 20px auto;
+              background: white;
+              border-radius: 10px;
+              overflow: hidden;
+              box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            .header {
+              background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+              color: white;
+              padding: 30px;
+              text-align: center;
+            }
+            .header h1 {
+              margin: 0;
+              font-size: 28px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 10px;
+            }
+            .warning-icon {
+              font-size: 32px;
+            }
+            .content {
+              padding: 40px 30px;
+            }
+            .content p {
+              margin: 15px 0;
+              font-size: 16px;
+            }
+            .warning-box {
+              background: #fef2f2;
+              border-left: 4px solid #dc2626;
+              padding: 20px;
+              margin: 25px 0;
+              border-radius: 4px;
+            }
+            .warning-box h3 {
+              margin: 0 0 10px 0;
+              color: #dc2626;
+              font-size: 18px;
+            }
+            .comment-box {
+              background: #f8f9fa;
+              border: 1px solid #dee2e6;
+              padding: 15px;
+              margin: 20px 0;
+              border-radius: 6px;
+              font-style: italic;
+              color: #495057;
+            }
+            .event-info {
+              background: #f0f9ff;
+              border-left: 4px solid #2563eb;
+              padding: 15px;
+              margin: 20px 0;
+              border-radius: 4px;
+            }
+            .guidelines-list {
+              background: #f9fafb;
+              padding: 20px;
+              margin: 25px 0;
+              border-radius: 6px;
+              border: 1px solid #e5e7eb;
+            }
+            .guidelines-list h3 {
+              margin: 0 0 15px 0;
+              color: #374151;
+            }
+            .guidelines-list ul {
+              margin: 0;
+              padding-left: 20px;
+            }
+            .guidelines-list li {
+              margin: 8px 0;
+              color: #4b5563;
+            }
+            .footer {
+              background: #f8f9fa;
+              padding: 20px;
+              text-align: center;
+              font-size: 14px;
+              color: #666;
+            }
+            .consequences {
+              background: #fff7ed;
+              border-left: 4px solid #ea580c;
+              padding: 15px;
+              margin: 20px 0;
+              border-radius: 4px;
+            }
+            .consequences strong {
+              color: #ea580c;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>
+                <span class="warning-icon">⚠️</span>
+                Comment Removed
+              </h1>
+            </div>
+            
+            <div class="content">
+              <p>Hello <strong>${name}</strong>,</p>
+              
+              <div class="warning-box">
+                <h3>Your comment has been removed</h3>
+                <p style="margin: 5px 0;">One of your comments was removed by ${deletedBy} for violating our community guidelines.</p>
+              </div>
+
+              <div class="event-info">
+                <p style="margin: 5px 0;"><strong>Event:</strong> ${eventTitle}</p>
+              </div>
+
+              <p><strong>Removed Comment:</strong></p>
+              <div class="comment-box">
+                "${commentText}"
+              </div>
+
+              <div class="guidelines-list">
+                <h3>📋 Community Guidelines Reminder</h3>
+                <ul>
+                  <li>Be respectful and courteous to others</li>
+                  <li>No hate speech, harassment, or discriminatory language</li>
+                  <li>No spam, advertising, or irrelevant content</li>
+                  <li>Keep comments relevant to the event</li>
+                  <li>No profanity or inappropriate content</li>
+                  <li>Respect others' opinions and perspectives</li>
+                </ul>
+              </div>
+
+              <div class="consequences">
+                <p><strong>⚠️ Please Note:</strong> Repeated violations of our community guidelines may result in:</p>
+                <ul style="margin: 10px 0;">
+                  <li>Temporary comment restrictions</li>
+                  <li>Loss of event participation privileges</li>
+                  <li>Account suspension or termination</li>
+                </ul>
+              </div>
+
+              <p>We appreciate your cooperation in maintaining a positive and respectful community for all users. If you believe this was removed in error, please contact our support team.</p>
+
+              <p style="margin-top: 30px;">Thank you for your understanding.</p>
+              
+              <p style="margin-top: 5px;">
+                <strong>The Event Loop Team</strong>
+              </p>
+            </div>
+            
+            <div class="footer">
+              <p>This is an automated message from Event Loop.</p>
+              <p>If you have questions about this removal, please contact us.</p>
+              <p style="margin-top: 15px; font-size: 12px; color: #999;">
+                © 2025 Event Loop. All rights reserved.
+              </p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `
+    };
+
+    const result = await transporter.sendMail(mailOptions);
+    console.log('✅ Comment deletion warning email sent:', result.messageId);
+    return { success: true, messageId: result.messageId };
+  } catch (error) {
+    console.error('❌ Error sending comment deletion warning email:', error);
+    throw error;
+  }
+}
+
