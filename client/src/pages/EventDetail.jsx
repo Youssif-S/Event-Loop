@@ -503,7 +503,7 @@ export default function EventDetail() {
               </div>
             )}
             {/* Comments Section - ONLY registered users can comment, ONLY admins can moderate */}
-            {event && event.registeredUsers?.includes(user?.id) && (
+            {event.registeredUsers?.includes(user?.id) && (
               <div className="bg-white rounded-2xl shadow-lg p-6">
                 <h2 className="text-2xl font-bold mb-4 text-gray-800">Comments</h2>
                 

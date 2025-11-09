@@ -424,18 +424,8 @@ export async function confirmPayment(req, res, next) {
   try {
     const { applicationId } = req.params;
 
-    console.log('='.repeat(50));
-    console.log('🔔 CONFIRM PAYMENT ENDPOINT HIT');
-    console.log('Application ID:', applicationId);
-    console.log('Request method:', req.method);
-    console.log('Request path:', req.path);
-    console.log('Request URL:', req.url);
-    console.log('User:', req.user);
-    console.log('='.repeat(50));
-
     const application = await BazaarApplication.findById(applicationId);
     if (!application) {
-      console.log('❌ Application not found:', applicationId);
       return res.status(404).json({ message: 'Application not found' });
     }
 

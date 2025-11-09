@@ -343,19 +343,10 @@ export async function confirmPlatformPayment(req, res, next) {
   try {
     const { applicationId } = req.params;
 
-    console.log('='.repeat(50));
-    console.log('🔔 CONFIRM PLATFORM PAYMENT ENDPOINT HIT');
-    console.log('Application ID:', applicationId);
-    console.log('User:', req.user);
-    console.log('='.repeat(50));
-
     const application = await PlatformBoothApplication.findById(applicationId);
     if (!application) {
-      console.log('❌ Application not found:', applicationId);
       return res.status(404).json({ message: 'Application not found' });
     }
-
-    console.log('📋 Application found:', application.status, application.paymentStatus);
 
     if (application.status !== 'approved') {
       return res.status(400).json({ message: 'Application must be approved before confirming payment' });
@@ -369,14 +360,12 @@ export async function confirmPlatformPayment(req, res, next) {
     application.paidAt = new Date();
     await application.save();
 
-    console.log('✅ Payment confirmed successfully for application:', applicationId);
-
     res.json({ 
       message: 'Payment confirmed successfully', 
       application 
     });
   } catch (err) {
-    console.error('❌ Confirm platform payment error:', err);
+    console.error('Confirm platform payment error:', err);
     next(err);
   }
 }
