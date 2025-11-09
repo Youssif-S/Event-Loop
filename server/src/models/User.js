@@ -50,6 +50,10 @@ const userSchema = new mongoose.Schema(
   isBlocked: { type: Boolean, default: false },
   verificationToken: { type: String },
   verificationTokenExpires: { type: Date },
+  favorites: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Event'
+  }],
   createdAt: { type: Date, default: () => new Date() }
   },
   { timestamps: true }

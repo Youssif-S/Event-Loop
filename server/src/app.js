@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 import gymSessionRouter from './routes/GymSessionRouter.js';
 import { GymSession } from './models/GymSession.js';
 import notificationRoutes from './routes/notifications.js'; // added
+import userRoutes from './routes/userRoutes.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -35,7 +36,8 @@ app.use('/api', platformBoothRoutes);
 app.use('/api/courts', courtsRoutes);
 app.use('/api/sessions', gymSessionRouter);
 app.use('/api/loyalty-program', loyaltyProgramRoutes);
-app.use('/api/notifications', notificationRoutes); // added
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/users', userRoutes);
 
 // TEMP: Seed mock gym sessions for quick testing
 app.post('/api/sessions/seed', async (req, res) => {

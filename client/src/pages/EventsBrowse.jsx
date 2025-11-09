@@ -15,17 +15,28 @@ export default function EventsBrowse() {
   const [locationFilter, setLocationFilter] = useState("");
   const [startDateFilter, setStartDateFilter] = useState("");
   const [endDateFilter, setEndDateFilter] = useState("");
-  const [showPastEvents, setShowPastEvents] = useState(false);
+  const [viewMode, setViewMode] = useState('upcoming'); // 'all', 'upcoming', 'past', or 'favorites'
+  const [favorites, setFavorites] = useState([]);
   
   useEffect(() => {
-    fetchEvents();
-  }, [searchQuery, typeFilter, sortOption, creatorNameFilter, locationFilter, startDateFilter, endDateFilter, showPastEvents]);
-  
+    if (viewMode === 'favorites') {
+      fetchFavoritesWithEvents();
+    } else {
+      fetchEvents();
+      fetchFavorites(); // Still fetch favorites for heart icons
+    }
+  }, [viewMode, searchQuery, typeFilter, sortOption, creatorNameFilter, locationFilter, startDateFilter, endDateFilter]);
+
   const fetchEvents = async () => {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ upcoming: showPastEvents ? "false" : "true" });
+      const params = new URLSearchParams();
+      if (viewMode === 'upcoming') {
+        params.append('upcoming', 'true');
+      } else if (viewMode === 'past') {
+        params.append('upcoming', 'false');
+      }
       if (searchQuery) params.append("q", searchQuery);
       if (typeFilter) params.append("type", typeFilter);
       if (creatorNameFilter) params.append("creatorName", creatorNameFilter);
@@ -75,6 +86,56 @@ export default function EventsBrowse() {
       setLoading(false);
     }
   };
+
+const fetchFavorites = async () => {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    
+    const response = await fetch(`${API_BASE}/users/favorites`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    if (response.ok) {
+      const data = await response.json();
+      setFavorites(data.favorites.map(e => e._id));
+    }
+  } catch (err) {
+    console.error('Failed to fetch favorites:', err);
+  }
+};
+
+const fetchFavoritesWithEvents = async () => {
+  setLoading(true);
+  setError("");
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setError('Please login to view favorites');
+      setEvents([]);
+      return;
+    }
+    
+    const response = await fetch(`${API_BASE}/users/favorites`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      setFavorites(data.favorites.map(e => e._id));
+      setEvents(data.favorites || []); // Display favorites as events
+    } else {
+      setError('Failed to fetch favorites');
+    }
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString("en-US", {
@@ -129,20 +190,32 @@ export default function EventsBrowse() {
             ← Back to Dashboard
           </button>
         </div>
-        {/* Upcoming/Past Toggle */}
+        {/* upcoming/all/past/favorites toggle */}
         <div className="flex justify-center mb-6">
           <div className="btn-group">
             <button 
-              className={`btn ${!showPastEvents ? 'btn-active' : ''}`}
-              onClick={() => setShowPastEvents(false)}
+              className={`btn ${viewMode === 'upcoming' ? 'btn-active' : ''}`}
+              onClick={() => setViewMode('upcoming')}
             >
-              Upcoming Events
+              Upcoming
             </button>
             <button 
-              className={`btn ${showPastEvents ? 'btn-active' : ''}`}
-              onClick={() => setShowPastEvents(true)}
+              className={`btn ${viewMode === 'all' ? 'btn-active' : ''}`}
+              onClick={() => setViewMode('all')}
+            >
+              All Events
+            </button>
+            <button 
+              className={`btn ${viewMode === 'past' ? 'btn-active' : ''}`}
+              onClick={() => setViewMode('past')}
             >
               Past Events
+            </button>
+            <button 
+              className={`btn ${viewMode === 'favorites' ? 'btn-active' : ''}`}
+              onClick={() => setViewMode('favorites')}
+            >
+              My Favorites
             </button>
           </div>
         </div>
@@ -525,6 +598,21 @@ export default function EventsBrowse() {
                     <button className="btn btn-primary btn-md px-5">
                       View Details
                     </button>
+                    <button
+                      onClick={(e) => toggleFavorite(event._id, e)}
+                      className="btn btn-ghost btn-circle"
+                      title={favorites.includes(event._id) ? "Remove from favorites" : "Add to favorites"}
+                    >
+                      {favorites.includes(event._id) ? (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                        </svg>
+                      ) : (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                      )}
+                    </button>                 
                   </div>
                 </div>
               </div>
