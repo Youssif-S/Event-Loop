@@ -35,13 +35,16 @@ import MyWorkshops from '../pages/MyWorkshops';
 import VendorBazaarApply from '../pages/VendorBazaarApply';
 import VendorPlatformApply from '../pages/VendorPlatformApply';
 import VendorApplications from '../pages/VendorApplications';
+import VendorLoyaltyApply from '../pages/VendorLoyaltyApply';
 import AdminBazaarApplications from '../pages/AdminBazaarApplications';
 import AdminPlatformApplications from '../pages/AdminPlatformApplications';
+import AdminLoyaltyApplications from '../pages/AdminLoyaltyApplications';
 import EventsOfficeDashboard from '../pages/EventsOfficeDashboard';
 import EventsOfficeEvents from '../pages/EventsOfficeEvents';
 import EventsOfficePlatformApplications from '../pages/EventsOfficePlatformApplications';
 import EventsOfficeBazaarApplications from '../pages/EventsOfficeBazaarApplications';
 import EventsOfficePendingWorkshops from '../pages/EventsOfficePendingWorkshops';
+import EventsOfficeLoyaltyApplications from '../pages/EventsOfficeLoyaltyApplications';
 import EventsAttendeeReport from '../pages/EventsAttendeeReport';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
@@ -74,6 +77,7 @@ export default function AppRouter() {
       <Route path="/vendor/events" element={<VendorEvents />} />
       <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
       <Route path="/vendor/platform/apply" element={<VendorPlatformApply />} />
+      <Route path="/vendor/loyalty/apply" element={<VendorLoyaltyApply />} />
       <Route path="/vendor/applications" element={<VendorApplications />} />
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
@@ -82,6 +86,7 @@ export default function AppRouter() {
       <Route path="/admin/admins" element={<AdminAccounts />} />
       <Route path="/admin/bazaar/:bazaarId/applications" element={<AdminBazaarApplications />} />
       <Route path="/admin/platform-applications" element={<AdminPlatformApplications />} />
+      <Route path="/admin/loyalty-applications" element={<AdminLoyaltyApplications />} />
       
       {/* Events Office Routes */}
       <Route path="/events-office/dashboard" element={<EventsOfficeDashboard />} />
@@ -89,6 +94,7 @@ export default function AppRouter() {
       <Route path="/events-office/platform-applications" element={<EventsOfficePlatformApplications />} />
       <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
       <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
+      <Route path="/events-office/loyalty-applications" element={<EventsOfficeLoyaltyApplications />} />
       
       <Route 
         path="/admin/attendee-reports" 

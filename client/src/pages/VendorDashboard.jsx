@@ -123,7 +123,7 @@ export default function VendorDashboard() {
         </div>
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
           <button
             onClick={() => navigate('/vendor/profile')}
             className="btn btn-md h-14 text-base bg-green-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
@@ -165,6 +165,20 @@ export default function VendorDashboard() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
             </svg>
             <span>Apply for Platform Booth</span>
+          </button>
+          <button
+            onClick={() => navigate('/vendor/loyalty/apply')}
+            className="btn btn-md h-14 text-base bg-amber-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
+            style={{
+              backgroundImage: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #d97706 0%, #b45309 100%)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+            </svg>
+            <span>Apply for Loyalty Program</span>
           </button>
           <button
             onClick={() => navigate('/events/browse')}

@@ -61,6 +61,13 @@ export default function AdminDashboard() {
       path: '/admin/platform-applications'
     },
     {
+      title: 'Loyalty Program Applications',
+      description: 'Review and approve vendor loyalty program requests.',
+      icon: FaClipboardList,
+      color: 'from-amber-500 to-amber-600',
+      path: '/admin/loyalty-applications'
+    },
+    {
       title: 'Attendee Reports',
       description: 'View attendance statistics and analytics across all events.',
       icon: FaClipboardList,

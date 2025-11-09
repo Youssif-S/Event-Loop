@@ -9,7 +9,8 @@ import {
   FaChartLine,
   FaSignOutAlt,
   FaChalkboardTeacher,
-  FaDumbbell
+  FaDumbbell,
+  FaGift
 } from 'react-icons/fa';
 import NotificationBell from '../components/NotificationBell';
 
@@ -262,6 +263,20 @@ export default function EventsOfficeDashboard() {
             </div>
             <h3 className="text-xl font-bold text-gray-800 mb-2">Platform Applications</h3>
             <p className="text-gray-600">Review platform booth requests</p>
+          </button>
+
+          {/* Loyalty Program Applications */}
+          <button
+            onClick={() => navigate('/events-office/loyalty-applications')}
+            className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 text-left group"
+          >
+            <div className="flex items-center mb-4">
+              <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-full p-4 group-hover:scale-110 transition-transform">
+                <FaGift className="text-3xl text-white" />
+              </div>
+            </div>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">Loyalty Programs</h3>
+            <p className="text-gray-600">Review vendor loyalty program requests</p>
           </button>
 
           {/* Pending Workshops */}
