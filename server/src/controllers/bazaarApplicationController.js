@@ -163,18 +163,44 @@ export async function updateApplicationStatus(req, res, next) {
       application.rejectionReason = value.rejectionReason;
     }
 
-    // Set payment deadline when approving (3 days from now)
     if (value.status === "approved") {
-      const deadline = new Date();
-      deadline.setDate(deadline.getDate() + 3);
+      // Set payment deadline: EXACTLY 3 days (72 hours) from now
+      const now = new Date();
+      const deadline = new Date(now.getTime() + (3 * 24 * 60 * 60 * 1000)); // 3 days in milliseconds
       application.paymentDeadline = deadline;
       
-      // Calculate payment amount based on booth size (mock prices)
-      const mockPrices = {
-        '2x2': 500, // 500 EGP
-        '4x4': 1000 // 1000 EGP
+      console.log(`✅ Bazaar Application ${applicationId} approved`);
+      console.log(`⏰ Approval time: ${now}`);
+      console.log(`⏰ Payment deadline (3 days): ${deadline}`);
+      
+      // PRICING FORMULA FOR BAZAAR:
+      // Location base prices
+      const locationPrices = {
+        'Main Hall': 800,
+        'Student Plaza': 600,
+        'C Building': 500,
+        'D Building': 500,
+        'Outdoor Arena': 700,
+        'Cafeteria Area': 750,
+        'Library Courtyard': 550,
+        'Sports Complex': 600,
       };
-      application.paymentAmount = mockPrices[application.boothSize] || 500;
+      
+      const bazaar = application.bazaarId;
+      const locationName = bazaar?.location || 'Student Plaza';
+      const baseLocationPrice = locationPrices[locationName] || 500;
+      
+      // Booth size pricing: 2x2 = 100 EGP, 4x4 = 500 EGP
+      const boothSizePrices = {
+        '2x2': 100,
+        '4x4': 500
+      };
+      const boothPrice = boothSizePrices[application.boothSize] || 100;
+      
+      // Total = location price + booth size price
+      application.paymentAmount = baseLocationPrice + boothPrice;
+      
+      console.log(`💰 Payment Amount: ${application.paymentAmount} EGP (Location: ${baseLocationPrice} + Booth: ${boothPrice})`);
     }
 
     await application.save();

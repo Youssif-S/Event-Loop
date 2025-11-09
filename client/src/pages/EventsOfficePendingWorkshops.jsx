@@ -193,22 +193,75 @@ export default function EventsOfficePendingWorkshops() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 via-green-50 to-emerald-50">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-teal-600 to-green-600 text-white shadow-lg">
+      {/* Header - Updated to match Revenue/Attendee Analytics style */}
+      <div style={{
+        background: "#ffffff",
+        boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+        borderBottom: "3px solid #14b8a6",
+        padding: "0",
+      }}>
         <div className="container mx-auto px-6 py-6">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-5">
+              <div style={{
+                background: "linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)",
+                borderRadius: "16px",
+                padding: "16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}>
+                <FaCalendarAlt style={{ fontSize: "40px", color: "#ffffff" }} />
+              </div>
+              <div>
+                <h1 style={{
+                  fontSize: "32px",
+                  fontWeight: "700",
+                  color: "#0d9488",
+                  margin: "0",
+                  lineHeight: "1.2",
+                  letterSpacing: "-0.5px",
+                }}>
+                  Pending Workshop Approvals
+                </h1>
+                <p style={{
+                  fontSize: "16px",
+                  fontWeight: "500",
+                  color: "#14b8a6",
+                  margin: "4px 0 0 0",
+                  lineHeight: "1.4",
+                }}>
+                  Review and approve workshops submitted by professors
+                </p>
+              </div>
+            </div>
             <button
               onClick={() => navigate('/events-office/dashboard')}
-              className="btn btn-circle btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
+              style={{
+                width: "56px",
+                height: "56px",
+                borderRadius: "50%",
+                background: "linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)",
+                border: "none",
+                boxShadow: "0 2px 8px rgba(20, 184, 166, 0.3)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.2s ease",
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.transform = "scale(1.05)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(20, 184, 166, 0.4)";
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.transform = "scale(1)";
+                e.currentTarget.style.boxShadow = "0 2px 8px rgba(20, 184, 166, 0.3)";
+              }}
+              title="Back to Dashboard"
             >
-              <FaArrowLeft />
+              <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
             </button>
-            <div>
-              <h1 className="text-3xl font-bold flex items-center gap-3">
-                <FaCalendarAlt /> Pending Workshop Approvals
-              </h1>
-              <p className="text-teal-100 mt-1">Review and approve workshops submitted by professors</p>
-            </div>
           </div>
         </div>
       </div>

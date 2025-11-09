@@ -403,7 +403,13 @@ export default function EventsOfficeDashboard() {
 
           {/* Platform Booth Applications */}
           <button
-            onClick={() => navigate('/events-office/platform-applications')}
+            onClick={() => {
+              console.log('Navigating to platform applications...', {
+                userRole: user?.role,
+                path: '/events-office/platform-applications'
+              });
+              navigate('/events-office/platform-applications');
+            }}
             className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 text-left group"
           >
             <div className="flex items-center mb-4">

@@ -252,13 +252,37 @@ export default function VendorApplications() {
                 </div>
               </div>
             ) : (
-              <div className="alert alert-warning">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <div>
-                  <h3 className="font-bold">Awaiting Payment Confirmation</h3>
-                  <div className="text-xs">Events Office will confirm payment receipt</div>
+              <div className="bg-gradient-to-r from-red-500 to-orange-500 rounded-xl p-6 text-white shadow-2xl">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <div>
+                      <h3 className="font-bold text-2xl">Payment Required!</h3>
+                      <p className="text-sm text-red-100 mt-1">
+                        Amount: <span className="font-bold text-xl">{app.paymentAmount || 0} EGP</span>
+                      </p>
+                      {app.paymentDeadline && (
+                        <p className="text-sm text-red-100">
+                          Deadline: {new Date(app.paymentDeadline).toLocaleDateString()} 
+                          <span className="font-bold ml-2">
+                            ({Math.ceil((new Date(app.paymentDeadline) - new Date()) / (1000 * 60 * 60 * 24))} days left)
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigate('/vendor/payments')}
+                    className="btn btn-warning btn-lg gap-2 shadow-xl hover:shadow-2xl transform hover:scale-110 transition-all animate-pulse"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
+                      <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
+                    </svg>
+                    PAY NOW
+                  </button>
                 </div>
               </div>
             )}
@@ -366,10 +390,37 @@ export default function VendorApplications() {
                   </div>
                 </div>
               ) : (
-                <div className="alert alert-warning">
-                  <div>
-                    <h3 className="font-bold">Awaiting Payment Confirmation</h3>
-                    <div className="text-xs">Events Office will confirm payment receipt</div>
+                <div className="bg-gradient-to-r from-red-500 to-orange-500 rounded-xl p-6 text-white shadow-2xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                      <div>
+                        <h3 className="font-bold text-2xl">Payment Required!</h3>
+                        <p className="text-sm text-red-100 mt-1">
+                          Amount: <span className="font-bold text-xl">{app.paymentAmount || 0} EGP</span>
+                        </p>
+                        {app.paymentDeadline && (
+                          <p className="text-sm text-red-100">
+                            Deadline: {new Date(app.paymentDeadline).toLocaleDateString()} 
+                            <span className="font-bold ml-2">
+                              ({Math.ceil((new Date(app.paymentDeadline) - new Date()) / (1000 * 60 * 60 * 24))} days left)
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => navigate('/vendor/payments')}
+                      className="btn btn-warning btn-lg gap-2 shadow-xl hover:shadow-2xl transform hover:scale-110 transition-all animate-pulse"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
+                        <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
+                      </svg>
+                      PAY NOW
+                    </button>
                   </div>
                 </div>
               )}

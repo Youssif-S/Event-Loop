@@ -235,13 +235,14 @@ export default function AdminPlatformApplications() {
           <h1 className="text-3xl font-bold text-gray-900">Platform Booth Applications</h1>
           <button 
             onClick={() => {
-              // Navigate based on user role - FIXED
+              // Fixed: Ensure proper navigation based on user role
               if (userRole === 'event_office') {
                 navigate('/events-office/dashboard');
               } else if (userRole === 'admin') {
                 navigate('/admin/dashboard');
               } else {
-                navigate('/dashboard');
+                // Fallback to the previous page if role is unclear
+                navigate(-1);
               }
             }} 
             className="btn btn-ghost"

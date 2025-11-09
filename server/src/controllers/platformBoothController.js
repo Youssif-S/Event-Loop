@@ -79,6 +79,18 @@ export async function getMyPlatformApplications(req, res, next) {
     const approved = applications.filter((app) => app.status === 'approved');
     const rejected = applications.filter((app) => app.status === 'rejected');
 
+    console.log('📋 Platform Applications Retrieved:', {
+      pending: pending.length,
+      approved: approved.length,
+      rejected: rejected.length,
+      sampleApproved: approved[0] ? {
+        duration: approved[0].duration,
+        boothSize: approved[0].boothSize,
+        location: approved[0].location,
+        paymentAmount: approved[0].paymentAmount
+      } : null
+    });
+
     return res.json({
       pending,
       approved,
@@ -151,24 +163,39 @@ export async function updatePlatformApplicationStatus(req, res, next) {
       application.rejectionReason = value.rejectionReason;
     }
 
-    if (value.status === 'approved' && value.startDate) {
-      application.startDate = new Date(value.startDate);
-      const endDate = new Date(value.startDate);
-      endDate.setDate(endDate.getDate() + application.duration * 7);
-      application.endDate = endDate;
+    if (value.status === 'approved') {
+      if (value.startDate) {
+        application.startDate = new Date(value.startDate);
+        const endDate = new Date(value.startDate);
+        endDate.setDate(endDate.getDate() + application.duration * 7);
+        application.endDate = endDate;
+      }
       
-      // Set payment deadline (3 days from approval)
-      const deadline = new Date();
-      deadline.setDate(deadline.getDate() + 3);
+      // Set payment deadline: EXACTLY 3 days (72 hours) from now
+      const now = new Date();
+      const deadline = new Date(now.getTime() + (3 * 24 * 60 * 60 * 1000)); // 3 days in milliseconds
       application.paymentDeadline = deadline;
       
-      // Calculate payment amount (booth size × duration)
-      const basePrices = {
-        '2x2': 300, // 300 EGP per week
-        '4x4': 600  // 600 EGP per week
+      console.log(`✅ Platform Application ${applicationId} approved`);
+      console.log(`⏰ Approval time: ${now}`);
+      console.log(`⏰ Payment deadline (3 days): ${deadline}`);
+      
+      // PRICING FORMULA:
+      // Duration pricing: 500 EGP per week
+      // Booth size pricing: 2x2 = 100 EGP, 4x4 = 500 EGP
+      
+      const durationPrice = 500 * application.duration; // 500 per week
+      
+      const boothSizePrices = {
+        '2x2': 100,
+        '4x4': 500
       };
-      const basePrice = basePrices[application.boothSize] || 300;
-      application.paymentAmount = basePrice * application.duration;
+      const boothPrice = boothSizePrices[application.boothSize] || 100;
+      
+      // Total = duration price + booth size price
+      application.paymentAmount = durationPrice + boothPrice;
+      
+      console.log(`💰 Payment Amount: ${application.paymentAmount} EGP (Duration: ${durationPrice} + Booth: ${boothPrice})`);
     }
 
     await application.save();
@@ -270,7 +297,6 @@ export async function updatePlatformApplicationStatus(req, res, next) {
       // Don't fail the request if email fails
     }
 
-    // Populate for response
     await application.populate('vendorId', 'email companyName');
     await application.populate('reviewedBy', 'email');
 
