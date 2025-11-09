@@ -32,7 +32,7 @@ const fileFilter = (req, file, cb) => {
   if (mimetype && extname) {
     return cb(null, true);
   } else {
-    cb(new Error('Only PDF, JPG, and PNG files are allowed'));
+    cb(new Error('Only PDF, JPG, and PNG files up to 5MB are allowed'));
   }
 };
 
@@ -228,8 +228,16 @@ export async function deleteAttendeeId(req, res) {
       return res.status(404).json({ message: 'Attendee ID not found' });
     }
 
-    // Delete file
-    const filePath = path.join(__dirname, '../../', attendee.documentPath);
+    // Delete file with path traversal protection
+    const uploadsDir = path.resolve(__dirname, '../../uploads/attendee-ids');
+    const filePath = path.resolve(__dirname, '../../', attendee.documentPath);
+    
+    // Validate that the resolved path is within the expected directory
+    if (!filePath.startsWith(uploadsDir + path.sep) && filePath !== uploadsDir) {
+      console.warn(`Path traversal attempt detected: ${filePath}`);
+      return res.status(400).json({ message: 'Invalid file path' });
+    }
+    
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }

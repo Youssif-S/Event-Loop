@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers, FaDollarSign, FaArrowLeft, FaCheckCircle, FaEdit } from 'react-icons/fa';
 
-const API_BASE = 'http://localhost:4000/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api';
 
 const getToken = () => {
   return localStorage.getItem('token') || sessionStorage.getItem('token');
@@ -503,7 +503,7 @@ export default function EventDetail() {
               </div>
             )}
             {/* Comments Section - ONLY registered users can comment, ONLY admins can moderate */}
-            {event && event.registeredUsers?.includes(user?.id) && (
+            {event?.registeredUsers?.includes(user?.id) && (
               <div className="bg-white rounded-2xl shadow-lg p-6">
                 <h2 className="text-2xl font-bold mb-4 text-gray-800">Comments</h2>
                 

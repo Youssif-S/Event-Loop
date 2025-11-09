@@ -18,7 +18,16 @@ const createTransporter = async () => {
     refresh_token: process.env.GMAIL_REFRESH_TOKEN
   });
 
-  const accessToken = await oauth2Client.getAccessToken();
+  let accessToken;
+  try {
+    accessToken = await oauth2Client.getAccessToken();
+    if (!accessToken || !accessToken.token) {
+      throw new Error('Failed to retrieve valid access token');
+    }
+  } catch (error) {
+    console.error('❌ OAuth2 token retrieval failed:', error.message);
+    throw new Error('Failed to authenticate with Gmail: ' + error.message);
+  }
 
   const transporter = nodemailer.createTransport({
     service: 'gmail',
