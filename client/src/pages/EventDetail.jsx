@@ -454,7 +454,7 @@ export default function EventDetail() {
             )}
 
             {/* Rating Section */}
-            {event && event.registeredUsers?.includes(user?.id) && (
+            {event.registeredUsers?.includes(user?.id) && (
               <div className="card bg-base-100 shadow-xl mt-6">
                 <div className="card-body">
                   <h3 className="card-title text-base-content mb-4">Rate this Event</h3>
@@ -503,7 +503,7 @@ export default function EventDetail() {
               </div>
             )}
             {/* Comments Section - ONLY registered users can comment, ONLY admins can moderate */}
-            {event && event.registeredUsers?.includes(user?.id) && (
+            {event.registeredUsers?.includes(user?.id) && (
               <div className="bg-white rounded-2xl shadow-lg p-6">
                 <h2 className="text-2xl font-bold mb-4 text-gray-800">Comments</h2>
                 

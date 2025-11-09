@@ -10,7 +10,6 @@ const getToken = () => {
 
 export default function VendorApplications() {
   const navigate = useNavigate();
-  console.debug('[VendorApplications] render');
   
   const [bazaarApplications, setBazaarApplications] = useState({ pending: [], approved: [], rejected: [] });
   const [platformApplications, setPlatformApplications] = useState({ pending: [], approved: [], rejected: [] });
@@ -25,7 +24,6 @@ export default function VendorApplications() {
   const fetchApplications = async () => {
     setLoading(true);
     setError('');
-    console.debug('[VendorApplications] fetching applications');
 
     try {
       const token = getToken();
@@ -39,8 +37,6 @@ export default function VendorApplications() {
       const platformResponse = await fetch(`${API_BASE}/platform-booth/applications/my`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-
-      console.debug('[VendorApplications] bazaar status', bazaarResponse.status, 'platform status', platformResponse.status);
 
       if (bazaarResponse.status === 401 || platformResponse.status === 401) {
         localStorage.removeItem('token');
@@ -70,7 +66,6 @@ export default function VendorApplications() {
         }
       }
     } catch (err) {
-      console.error('[VendorApplications] fetch error', err);
       setError(err.message || 'Failed to fetch applications');
     } finally {
       setLoading(false);

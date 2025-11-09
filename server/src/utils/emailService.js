@@ -19,6 +19,11 @@ const createTransporter = async () => {
   });
 
   const accessToken = await oauth2Client.getAccessToken();
+  
+  // Validate access token response
+  if (!accessToken || !accessToken.token) {
+    throw new Error('Failed to retrieve OAuth2 access token');
+  }
 
   const transporter = nodemailer.createTransport({
     service: 'gmail',

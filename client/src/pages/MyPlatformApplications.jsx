@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export default function MyPlatformApplications() {
-  console.log('[MyPlatformApplications] render');
   const navigate = useNavigate();
   const [applications, setApplications] = useState({
     pending: [],
@@ -15,19 +14,16 @@ export default function MyPlatformApplications() {
   const [activeTab, setActiveTab] = useState('pending');
 
   useEffect(() => {
-    console.log('[MyPlatformApplications] useEffect');
     fetchApplications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchApplications = async () => {
-    console.log('[MyPlatformApplications] fetchApplications start');
     setLoading(true);
     setError('');
     try {
       const token = localStorage.getItem('token') || sessionStorage.getItem('token');
       if (!token) {
-        console.warn('[MyPlatformApplications] no token, redirecting');
         navigate('/login');
         return;
       }
@@ -35,8 +31,6 @@ export default function MyPlatformApplications() {
       const response = await fetch('http://localhost:4000/api/platform-booth/applications/my', {
         headers: { Authorization: `Bearer ${token}` },
       });
-
-      console.log('[MyPlatformApplications] response status:', response.status);
 
       if (response.status === 401) {
         localStorage.removeItem('token');
@@ -46,7 +40,6 @@ export default function MyPlatformApplications() {
       }
 
       const data = await response.json().catch(() => null);
-      console.log('[MyPlatformApplications] data:', data);
 
       if (!response.ok) {
         throw new Error((data && data.message) || 'Failed to fetch applications');
@@ -64,7 +57,6 @@ export default function MyPlatformApplications() {
       setError(err.message || 'Failed to fetch applications');
     } finally {
       setLoading(false);
-      console.log('[MyPlatformApplications] fetchApplications finished');
     }
   };
 
