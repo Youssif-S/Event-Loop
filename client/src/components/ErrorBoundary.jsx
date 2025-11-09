@@ -33,6 +33,11 @@ export default class ErrorBoundary extends React.Component {
           <details className="mt-4 p-3 bg-base-200 rounded">
             <summary className="cursor-pointer">Error details</summary>
             <pre className="text-xs mt-2 whitespace-pre-wrap">{String(this.state.error)}</pre>
+            {this.state.info && (
+              <pre className="text-xs mt-2 whitespace-pre-wrap text-gray-600">
+                {this.state.info.componentStack}
+              </pre>
+            )}
           </details>
         </div>
       );
