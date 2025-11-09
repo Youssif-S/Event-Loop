@@ -2,6 +2,7 @@ import { Event } from "../models/Event.js";
 import { User } from "../models/User.js";
 import Joi from "joi";
 import { createNewEventNotifications } from '../controllers/notificationController.js';
+import { sendCommentDeletionWarning } from '../services/emailService.js';
 
 // GET /api/events?upcoming=true
 export async function listEvents(req, res, next) {
@@ -979,6 +980,32 @@ export async function deleteComment(req, res, next) {
     // Check if user owns the comment or is admin/event_office
     if (comment.userId.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'event_office') {
       return res.status(403).json({ message: 'You can only delete your own comments' });
+    }
+    
+    // Check if an admin/event_office is deleting someone else's comment
+    const isDeletingOthersComment = comment.userId.toString() !== req.user.id;
+    
+    // If admin/event_office is deleting someone else's comment, send warning email
+    if (isDeletingOthersComment) {
+      try {
+        // Get the comment owner's details
+        const commentOwner = await User.findById(comment.userId).select('name email');
+        
+        if (commentOwner && commentOwner.email) {
+          // Send warning email
+          await sendCommentDeletionWarning(
+            commentOwner.email,
+            commentOwner.name,
+            event.title,
+            comment.text,
+            req.user.name || 'Administrator'
+          );
+          console.log(`✅ Warning email sent to ${commentOwner.email} for deleted comment`);
+        }
+      } catch (emailError) {
+        // Log error but don't block the deletion
+        console.error('❌ Failed to send comment deletion warning email:', emailError);
+      }
     }
     
     // Use pull() instead of remove() for Mongoose 8.x
