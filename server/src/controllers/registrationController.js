@@ -1,4 +1,5 @@
 import { Event } from '../models/Event.js';
+import { User } from '../models/User.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import Joi from 'joi';
 
@@ -176,9 +177,57 @@ export async function cancelRegistration(req, res) {
   try {
     const { registrationId } = req.params;
 
-    const registration = await EventRegistration.findById(registrationId);
+    const registration = await EventRegistration.findById(registrationId)
+      .populate('eventId');
+    
     if (!registration) {
       return res.status(404).json({ message: 'Registration not found' });
+    }
+
+    if (registration.status === 'cancelled') {
+      return res.status(400).json({ message: 'Registration is already cancelled' });
+    }
+
+    const event = registration.eventId;
+    if (!event) {
+      return res.status(404).json({ message: 'Associated event not found' });
+    }
+
+    // Check if cancellation is allowed (at least 2 weeks before event)
+    const eventStartDate = new Date(event.startAt);
+    const now = new Date();
+    const twoWeeksInMs = 14 * 24 * 60 * 60 * 1000;
+    const timeDifference = eventStartDate - now;
+
+    if (timeDifference < twoWeeksInMs) {
+      return res.status(400).json({ 
+        message: 'Cancellation is only allowed at least 2 weeks before the event' 
+      });
+    }
+
+    // Process refund if event has a price
+    let refundAmount = 0;
+    if (event.price && event.price > 0) {
+      refundAmount = event.price;
+
+      // Find user by email and add refund to wallet
+      const user = await User.findOne({ email: registration.email.toLowerCase() });
+      if (user) {
+        if (!user.wallet) {
+          user.wallet = { balance: 0, transactions: [] };
+        }
+
+        user.wallet.balance += refundAmount;
+        user.wallet.transactions.push({
+          type: 'refund',
+          amount: refundAmount,
+          description: `Refund for cancelled registration: ${event.title}`,
+          eventId: event._id,
+          createdAt: new Date()
+        });
+
+        await user.save();
+      }
     }
 
     // Update status to cancelled
@@ -186,8 +235,11 @@ export async function cancelRegistration(req, res) {
     await registration.save();
 
     res.json({
-      message: 'Registration cancelled successfully',
-      registration
+      message: refundAmount > 0 
+        ? `Registration cancelled successfully. ${refundAmount} EGP has been refunded to your wallet.`
+        : 'Registration cancelled successfully',
+      registration,
+      refundAmount
     });
 
   } catch (error) {

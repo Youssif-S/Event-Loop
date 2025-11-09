@@ -45,16 +45,43 @@ const userSchema = new mongoose.Schema(
       data: Buffer,
       uploadedAt: Date
     },
-  role: { type: String, enum: ['student', 'admin', 'vendor', 'staff', 'ta', 'professor', 'event_office'], default: 'student' },
-  isVerified: { type: Boolean, default: false },
-  isBlocked: { type: Boolean, default: false },
-  verificationToken: { type: String },
-  verificationTokenExpires: { type: Date },
-  favorites: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Event'
-  }],
-  createdAt: { type: Date, default: () => new Date() }
+    role: { type: String, enum: ['student', 'admin', 'vendor', 'staff', 'ta', 'professor', 'event_office'], default: 'student' },
+    isVerified: { type: Boolean, default: false },
+    isBlocked: { type: Boolean, default: false },
+    verificationToken: { type: String },
+    verificationTokenExpires: { type: Date },
+    favorites: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Event'
+    }],
+    wallet: {
+      balance: {
+        type: Number,
+        default: 0,
+        min: 0
+      },
+      transactions: [{
+        type: {
+          type: String,
+          enum: ['refund', 'deduction', 'credit'],
+          required: true
+        },
+        amount: {
+          type: Number,
+          required: true
+        },
+        description: String,
+        eventId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Event'
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now
+        }
+      }]
+    },
+    createdAt: { type: Date, default: () => new Date() }
   },
   { timestamps: true }
 );

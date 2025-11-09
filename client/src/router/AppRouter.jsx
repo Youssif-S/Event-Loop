@@ -52,6 +52,7 @@ import EventsAttendeeReport from '../pages/EventsAttendeeReport';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
 import NotificationsPage from '../pages/NotificationsPage';
+import Wallet from '../pages/Wallet';
 
 export default function AppRouter() {
   return (
@@ -87,6 +88,7 @@ export default function AppRouter() {
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
+      <Route path="/wallet" element={<Wallet />} />
       <Route path="/admin/events" element={<AdminEvents />} />
       <Route path="/admin/admins" element={<AdminAccounts />} />
       <Route path="/admin/bazaar/:bazaarId/applications" element={<AdminBazaarApplications />} />
