@@ -36,6 +36,18 @@ const BazaarApplicationSchema = new mongoose.Schema({
     enum: ['pending', 'approved', 'rejected'],
     default: 'pending'
   },
+  paymentStatus: {
+    type: String,
+    enum: ['unpaid', 'paid', 'refunded'],
+    default: 'unpaid'
+  },
+  paymentAmount: {
+    type: Number,
+    default: 0
+  },
+  paidAt: {
+    type: Date
+  },
   appliedAt: { 
     type: Date, 
     default: () => new Date() 
@@ -45,7 +57,14 @@ const BazaarApplicationSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId, 
     ref: 'User' 
   },
-  rejectionReason: { type: String }
+  rejectionReason: { type: String },
+  paymentDeadline: {
+    type: Date
+  },
+  autoRejectedForPayment: {
+    type: Boolean,
+    default: false
+  }
 });
 
 // Compound index to prevent duplicate applications

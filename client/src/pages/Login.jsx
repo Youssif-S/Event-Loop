@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { FaEnvelope, FaLock, FaArrowRight, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { postJson, API } from '../utils/api';
 
+const API_BASE = 'http://localhost:4000/api';
+
 export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -28,12 +30,18 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      const result = await postJson(`${API}/login`, { email, password });
-      
-      if (result.status === 200) {
+      const response = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
         // Store token
-        const token = result.body.token;
-        const user = result.body.user;
+        const token = data.token;
+        const user = data.user;
         
         // Write to BOTH storages to avoid inconsistent reads
         localStorage.setItem('token', token);
@@ -51,14 +59,16 @@ export default function Login() {
           navigate('/events-office/dashboard');
         } else if (role === 'vendor') {
           navigate('/vendor/dashboard');
+        } else if (role === 'professor') {
+          navigate('/professor/dashboard');
         } else {
           navigate('/dashboard');
         }
       } else {
-        setError(result.body?.message || 'Invalid credentials');
+        setError(data.message || 'Login failed');
       }
     } catch (err) {
-      setError(err.message || 'An error occurred during login');
+      setError('Network error. Please try again.');
     } finally {
       setIsLoading(false);
     }

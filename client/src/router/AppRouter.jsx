@@ -52,11 +52,17 @@ import EventsAttendeeReport from '../pages/EventsAttendeeReport';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
 import NotificationsPage from '../pages/NotificationsPage';
+import VendorUploadAttendeeIds from '../pages/VendorUploadAttendeeIds';
+import ErrorBoundary from '../components/ErrorBoundary';
+import VendorPayments from '../pages/VendorPayments';
 
 export default function AppRouter() {
   return (
     <Routes>
+      {/* LANDING PAGE - This is the homepage before login */}
       <Route path="/" element={<Landing />} />
+      
+      {/* Auth Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/events/browse" element={<EventsBrowse />} />
@@ -76,14 +82,18 @@ export default function AppRouter() {
       <Route path="/events/workshop" element={<WorkshopCreate />} />
       <Route path="/events/my-workshops" element={<MyWorkshops />} />
       <Route path="/events/:id/attendees" element={<EventAttendees />} />
+      
+      {/* Vendor Routes */}
       <Route path="/vendor/dashboard" element={<VendorDashboard />} />
-      <Route path="/vendor/profile" element={<VendorProfile />} />
-      <Route path="/vendor/events" element={<VendorEvents />} />
+      <Route path="/vendor/applications" element={<VendorApplications />} />
+      <Route path="/vendor/payments" element={<VendorPayments />} />
       <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
-      <Route path="/vendor/platform/apply" element={<VendorPlatformApply />} />
+      <Route path="/vendor/platform/apply" element={<PlatformBoothApply />} />
+      <Route path="/vendor/profile" element={<VendorProfile />} />
       <Route path="/vendor/loyalty/apply" element={<VendorLoyaltyApply />} />
       <Route path="/vendor/loyalty/status" element={<VendorLoyaltyStatus />} />
-      <Route path="/vendor/applications" element={<VendorApplications />} />
+      
+      {/* Admin Routes */}
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
@@ -139,7 +149,7 @@ export default function AppRouter() {
       />
 
       <Route path="/notifications" element={<NotificationsPage />} />
-
+      <Route path="/vendor/upload-ids/:applicationType/:applicationId" element={<VendorUploadAttendeeIds />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

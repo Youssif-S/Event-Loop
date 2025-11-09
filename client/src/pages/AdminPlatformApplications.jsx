@@ -76,17 +76,24 @@ export default function AdminPlatformApplications() {
   const handleApproveClick = (application) => {
     setSelectedApplication(application);
     
-    // Admins use current date, Events Office can choose
-    if (userRole === 'admin') {
-      const today = new Date().toISOString().split('T')[0];
-      setStartDate(today);
-      // Auto-submit for admins
-      submitApprovalWithDate(application._id, today);
+    // Use vendor's requested start date if available, otherwise use current/next day
+    let defaultDate;
+    if (application.startDate) {
+      defaultDate = new Date(application.startDate).toISOString().split('T')[0];
+    } else if (userRole === 'admin') {
+      defaultDate = new Date().toISOString().split('T')[0];
     } else {
-      // Events Office can choose date - set default to tomorrow
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
-      setStartDate(tomorrow.toISOString().split('T')[0]);
+      defaultDate = tomorrow.toISOString().split('T')[0];
+    }
+    
+    setStartDate(defaultDate);
+    
+    // Admins auto-submit, Events Office can choose
+    if (userRole === 'admin') {
+      submitApprovalWithDate(application._id, defaultDate);
+    } else {
       setShowApproveModal(true);
     }
   };
@@ -172,6 +179,34 @@ export default function AdminPlatformApplications() {
     }
   };
 
+  const confirmPlatformPayment = async (applicationId) => {
+    if (!window.confirm('Confirm that payment has been received for this application?')) return;
+
+    try {
+      setProcessingId(applicationId);
+      const token = getToken();
+      const res = await fetch(`${API_BASE}/platform-booth/applications/${applicationId}/confirm-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || 'Failed to confirm payment');
+      }
+
+      // refresh
+      fetchApplications();
+    } catch (err) {
+      alert(err.message || 'Confirm payment failed');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
   const getStatusBadge = (status) => {
     const badges = {
       pending: 'badge-warning',
@@ -198,7 +233,20 @@ export default function AdminPlatformApplications() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold text-gray-900">Platform Booth Applications</h1>
-          <button onClick={() => navigate('/admin/dashboard')} className="btn btn-ghost">
+          <button 
+            onClick={() => {
+              // Fixed: Ensure proper navigation based on user role
+              if (userRole === 'event_office') {
+                navigate('/events-office/dashboard');
+              } else if (userRole === 'admin') {
+                navigate('/admin/dashboard');
+              } else {
+                // Fallback to the previous page if role is unclear
+                navigate(-1);
+              }
+            }} 
+            className="btn btn-ghost"
+          >
             ← Back to Dashboard
           </button>
         </div>
@@ -283,6 +331,12 @@ export default function AdminPlatformApplications() {
                       <p className="text-gray-900">{app.duration} week(s)</p>
                     </div>
                     <div>
+                      <span className="font-semibold text-gray-700">Requested Start Date:</span>
+                      <p className="text-gray-900">
+                        {app.startDate ? new Date(app.startDate).toLocaleDateString() : 'Not specified'}
+                      </p>
+                    </div>
+                    <div>
                       <span className="font-semibold text-gray-700">Location:</span>
                       <p className="text-gray-900">{app.location?.area || 'N/A'}</p>
                     </div>
@@ -345,7 +399,7 @@ export default function AdminPlatformApplications() {
                     <th className="text-center">Duration</th>
                     <th className="text-center">Booth Size</th>
                     <th className="text-center">Location</th>
-                    <th className="text-center">Start Date</th>
+                    <th className="text-center">Payment</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -356,7 +410,19 @@ export default function AdminPlatformApplications() {
                       <td className="text-center">{app.duration} week(s)</td>
                       <td className="text-center">{app.boothSize}</td>
                       <td className="text-center">{app.location?.area || 'N/A'}</td>
-                      <td className="text-center">{app.startDate ? new Date(app.startDate).toLocaleDateString() : 'N/A'}</td>
+                      <td className="text-center">
+                        {app.paymentStatus === 'paid' ? (
+                          <div className="badge badge-success">✓ Paid{app.paidAt ? ` ${new Date(app.paidAt).toLocaleDateString()}` : ''}</div>
+                        ) : (
+                          <button
+                            className="btn btn-sm btn-primary"
+                            disabled={processingId === app._id}
+                            onClick={() => confirmPlatformPayment(app._id)}
+                          >
+                            {processingId === app._id ? <span className="loading loading-spinner loading-sm"></span> : 'Confirm Payment'}
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -412,9 +478,20 @@ export default function AdminPlatformApplications() {
               Approve application from <strong>{selectedApplication?.vendorId?.email}</strong>
             </p>
             
+            {selectedApplication?.startDate && (
+              <div className="alert alert-info mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>
+                  Vendor requested: {new Date(selectedApplication.startDate).toLocaleDateString()}
+                </span>
+              </div>
+            )}
+            
             <div className="form-control mb-6">
               <label className="label">
-                <span className="label-text font-semibold">Start Date *</span>
+                <span className="label-text font-semibold">Start Date {selectedApplication?.startDate ? '(Override if needed)' : '*'}</span>
               </label>
               <input
                 type="date"

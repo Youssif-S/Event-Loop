@@ -5,6 +5,8 @@ import {
   getAllPlatformApplications,
   updatePlatformApplicationStatus,
   cancelPlatformApplication,
+  confirmPlatformPayment,
+  simulatePlatformPayment
 } from '../controllers/platformBoothController.js';
 import { requireAuth, requireRoles } from '../middleware/auth.js';
 
@@ -34,6 +36,14 @@ router.delete(
   cancelPlatformApplication
 );
 
+// Vendor simulates payment
+router.post(
+  '/applications/:applicationId/simulate-payment',
+  requireAuth,
+  requireRoles('vendor'),
+  simulatePlatformPayment
+);
+
 // Admin/Event Office routes - get all platform booth applications
 router.get(
   '/platform-booth/applications',
@@ -48,6 +58,14 @@ router.patch(
   requireAuth,
   requireRoles('admin', 'event_office'),
   updatePlatformApplicationStatus
+);
+
+// Admin/Event Office routes - confirm payment
+router.post(
+  '/platform-booth/applications/:applicationId/confirm-payment',
+  requireAuth,
+  requireRoles('admin', 'event_office'),
+  confirmPlatformPayment
 );
 
 export default router;

@@ -10,10 +10,12 @@ export default function VendorDashboard() {
   const [bazaars, setBazaars] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pendingPayments, setPendingPayments] = useState([]);
   const [approvedLoyaltyProgram, setApprovedLoyaltyProgram] = useState(null);
 
   useEffect(() => {
     loadUpcomingBazaars();
+    checkPendingPayments();
     loadLoyaltyProgramStatus();
   }, []);
 
@@ -65,23 +67,59 @@ export default function VendorDashboard() {
     }
   };
 
-  const loadLoyaltyProgramStatus = async () => {
-    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+  const checkPendingPayments = async () => {
+    const token = getToken();
     if (!token) return;
 
     try {
-      const response = await fetch(`${API_BASE}/loyalty-program/applications/my`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const [bazaarRes, platformRes] = await Promise.all([
+        fetch(`${API_BASE}/bazaars/applications/my`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch(`${API_BASE}/platform-booth/applications/my`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+      ]);
 
-      if (response.ok) {
-        const data = await response.json();
-        // Find the approved application
-        const approved = data.applications?.find(app => app.status === 'approved');
-        setApprovedLoyaltyProgram(approved || null);
+      if (bazaarRes.ok && platformRes.ok) {
+        const bazaarData = await bazaarRes.json();
+        const platformData = await platformRes.json();
+
+        const allApplications = [
+          ...(bazaarData.approved || []).map(app => ({ ...app, type: 'bazaar' })),
+          ...(platformData.approved || []).map(app => ({ ...app, type: 'platform' }))
+        ];
+
+        // ONLY show applications with unpaid status AND deadline set
+        const unpaid = allApplications.filter(
+          app => app.status === 'approved' && 
+                 app.paymentStatus !== 'paid' && 
+                 app.paymentDeadline // Must have deadline
+        );
+
+        setPendingPayments(unpaid);
       }
     } catch (err) {
-      console.error('[VendorDashboard] Error loading loyalty program status:', err);
+      console.error('Error checking payments:', err);
+    }
+  };
+
+  const loadLoyaltyProgramStatus = async () => {
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const url = `${API_BASE}/loyalty-program/status`;
+      
+      const result = await getJson(url, token);
+      console.log('[VendorDashboard] Loyalty Program Status:', result);
+      
+      if (result.status === 200) {
+        setApprovedLoyaltyProgram(result.body.approved);
+      } else {
+        setApprovedLoyaltyProgram(null);
+      }
+    } catch (err) {
+      console.error('Load loyalty program status error:', err);
+      setApprovedLoyaltyProgram(null);
     }
   };
 
@@ -143,6 +181,87 @@ export default function VendorDashboard() {
             Logout
           </button>
         </div>
+
+        {/* FLASHING PAYMENT ALERT - Enhanced */}
+        {pendingPayments.length > 0 && (
+          <div className="mb-8">
+            <div className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 rounded-2xl shadow-2xl p-8 text-white relative overflow-hidden animate-pulse">
+              <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-10 rounded-full -mr-48 -mt-48 animate-ping"></div>
+              <div className="absolute bottom-0 left-0 w-64 h-64 bg-white opacity-10 rounded-full -ml-32 -mb-32"></div>
+              
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-4">
+                    <div className="bg-white bg-opacity-20 p-4 rounded-full animate-bounce">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h2 className="text-4xl font-extrabold mb-2">⚠️ URGENT: Payment Required!</h2>
+                      <p className="text-2xl text-red-100 font-semibold">
+                        You have {pendingPayments.length} unpaid {pendingPayments.length === 1 ? 'application' : 'applications'}
+                      </p>
+                      <p className="text-lg text-red-100 mt-1">
+                        Total Amount Due: {pendingPayments.reduce((sum, app) => sum + (app.paymentAmount || 0), 0)} EGP
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigate('/vendor/payments')}
+                    className="btn btn-warning btn-lg gap-3 shadow-2xl hover:shadow-3xl transform hover:scale-110 transition-all duration-300 animate-pulse border-4 border-white"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
+                      <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
+                    </svg>
+                    PAY NOW
+                  </button>
+                </div>
+
+                {/* Payment Details Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                  {pendingPayments.map((app, idx) => {
+                    const timeLeft = app.paymentDeadline ? 
+                      Math.ceil((new Date(app.paymentDeadline) - new Date()) / (1000 * 60 * 60 * 24)) : 0;
+                    const isUrgent = timeLeft <= 1;
+                    
+                    return (
+                      <div key={idx} className={`bg-white bg-opacity-25 backdrop-blur-sm rounded-xl p-4 border-2 ${isUrgent ? 'border-yellow-300 animate-pulse' : 'border-white border-opacity-30'}`}>
+                        <div className="flex items-start justify-between mb-2">
+                          <h4 className="font-bold text-lg text-white">
+                            {app.type === 'bazaar' ? (app.bazaarId?.title || 'Bazaar Event') : 'Platform Booth'}
+                          </h4>
+                          {isUrgent && (
+                            <span className="badge badge-error badge-lg animate-bounce">URGENT!</span>
+                          )}
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-red-100 font-semibold text-xl">
+                            💰 {app.paymentAmount} EGP
+                          </p>
+                          <p className="text-red-100 text-sm">
+                            📅 Deadline: {new Date(app.paymentDeadline).toLocaleDateString()}
+                          </p>
+                          <p className={`font-bold text-lg ${isUrgent ? 'text-yellow-300 animate-pulse' : 'text-white'}`}>
+                            ⏰ {timeLeft > 0 ? `${timeLeft} day${timeLeft > 1 ? 's' : ''} left` : 'OVERDUE'}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Warning Message */}
+                <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4 border-2 border-white border-opacity-30">
+                  <p className="text-white font-semibold text-center text-lg">
+                    ⚠️ Failure to pay before the deadline will result in automatic rejection of your application!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">

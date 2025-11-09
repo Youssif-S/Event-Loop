@@ -149,47 +149,93 @@ export default function EventsAttendeeReport() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xl">
-        <div className="container mx-auto px-6 py-8">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => navigate(-1)}
-                className="btn btn-circle btn-ghost hover:bg-white hover:bg-opacity-20 border-2 border-white text-white"
-                title="Go Back"
-              >
-                <FaArrowLeft className="text-xl text-white" />
-              </button>
+      {/* Header - Updated to match Revenue Analytics style */}
+      <div style={{
+        background: "#ffffff",
+        boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+        borderBottom: "3px solid #3b82f6",
+        padding: "0",
+      }}>
+        <div className="container mx-auto px-6 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-5">
+              <div style={{
+                background: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
+                borderRadius: "16px",
+                padding: "16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}>
+                <FaChartBar style={{ fontSize: "40px", color: "#ffffff" }} />
+              </div>
               <div>
-                <h1 className="text-4xl font-bold text-blue-900 flex items-center gap-3">
-                  <FaChartBar className="text-blue-900" /> 
-                  <span className="text-blue-900">Attendee Analytics</span>
+                <h1 style={{
+                  fontSize: "32px",
+                  fontWeight: "700",
+                  color: "#2563eb",
+                  margin: "0",
+                  lineHeight: "1.2",
+                  letterSpacing: "-0.5px",
+                }}>
+                  Attendee Analytics
                 </h1>
-                <p className="text-blue-800 mt-2 text-lg font-semibold">Comprehensive attendance insights across all events</p>
+                <p style={{
+                  fontSize: "16px",
+                  fontWeight: "500",
+                  color: "#3b82f6",
+                  margin: "4px 0 0 0",
+                  lineHeight: "1.4",
+                }}>
+                  Comprehensive attendance insights across all events
+                </p>
               </div>
             </div>
             <button
               onClick={() => {
                 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
                 if (token) {
-                  const payload = JSON.parse(atob(token.split('.')[1]));
-                  const role = payload.role;
-                  if (role === 'admin') {
-                    navigate('/admin/dashboard');
-                  } else if (role === 'event_office') {
-                    navigate('/events-office/dashboard');
-                  } else {
+                  try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    const role = payload.role;
+                    if (role === 'admin') {
+                      navigate('/admin/dashboard');
+                    } else if (role === 'event_office') {
+                      navigate('/events-office/dashboard');
+                    } else {
+                      navigate('/dashboard');
+                    }
+                  } catch (err) {
                     navigate('/dashboard');
                   }
                 } else {
                   navigate('/dashboard');
                 }
               }}
-              className="btn border-2 border-white bg-white text-blue-600 hover:bg-blue-100 hover:border-white gap-2 font-bold"
+              style={{
+                width: "56px",
+                height: "56px",
+                borderRadius: "50%",
+                background: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
+                border: "none",
+                boxShadow: "0 2px 8px rgba(59, 130, 246, 0.3)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.2s ease",
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.transform = "scale(1.05)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.4)";
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.transform = "scale(1)";
+                e.currentTarget.style.boxShadow = "0 2px 8px rgba(59, 130, 246, 0.3)";
+              }}
+              title="Back to Dashboard"
             >
-              <FaArrowLeft className="text-blue-600" /> 
-              <span className="text-blue-600">Back to Dashboard</span>
+              <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
             </button>
           </div>
         </div>
