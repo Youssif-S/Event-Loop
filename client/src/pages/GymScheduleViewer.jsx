@@ -1,12 +1,29 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { FaCalendarAlt, FaClock, FaTag, FaArrowLeft, FaArrowRight } from 'react-icons/fa';
+import { FaCalendarAlt, FaClock, FaTag, FaArrowLeft, FaArrowRight, FaUsers, FaCheckCircle } from 'react-icons/fa';
+
+const getToken = () => localStorage.getItem('token') || sessionStorage.getItem('token');
 
 export default function GymScheduleViewer() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [bookingLoading, setBookingLoading] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
+
+  useEffect(() => {
+    // Get user ID from token
+    const token = getToken();
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        setCurrentUserId(payload.id || payload._id || payload.userId);
+      } catch (e) {
+        console.error('Failed to decode token', e);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const fetchSessions = async () => {
@@ -14,9 +31,12 @@ export default function GymScheduleViewer() {
       setError('');
       const year = currentDate.getFullYear();
       const month = currentDate.getMonth() + 1; // API expects 1-12
+      const token = getToken();
 
       try {
-        const res = await fetch(`/api/sessions?year=${year}&month=${month}`);
+        const res = await fetch(`/api/sessions?year=${year}&month=${month}`, {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
         if (!res.ok) {
           const errData = await res.json().catch(() => ({ message: 'Failed to fetch schedule' }));
           throw new Error(errData.message);
@@ -56,6 +76,68 @@ export default function GymScheduleViewer() {
       newDate.setMonth(newDate.getMonth() + offset);
       return newDate;
     });
+  };
+
+  const handleBookSession = async (sessionId) => {
+    const token = getToken();
+    if (!token) {
+      alert('Please log in to book a session');
+      return;
+    }
+
+    setBookingLoading(sessionId);
+    
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/book`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await res.json();
+      
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to book session');
+      }
+
+      alert('✓ Successfully booked gym session!');
+      
+      // Refresh sessions to update booking counts
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth() + 1;
+      const refreshRes = await fetch(`/api/sessions?year=${year}&month=${month}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (refreshRes.ok) {
+        const refreshData = await refreshRes.json();
+        setSessions(Array.isArray(refreshData) ? refreshData : []);
+      }
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    } finally {
+      setBookingLoading(null);
+    }
+  };
+
+  const isSessionFull = (session) => {
+    return session.bookings?.length >= session.maxParticipants;
+  };
+
+  const isUserBooked = (session) => {
+    if (!currentUserId || !session.bookings) return false;
+    return session.bookings.some(booking => 
+      booking === currentUserId || booking.toString() === currentUserId.toString()
+    );
+  };
+
+  const isSessionPast = (session) => {
+    const sessionDate = new Date(session.date);
+    sessionDate.setUTCHours(0, 0, 0, 0);
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    return sessionDate < today;
   };
 
   const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
@@ -115,24 +197,85 @@ export default function GymScheduleViewer() {
               <div key={date}>
                 <h3 className="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-primary pb-2">{date}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {daySessions.map(session => (
-                    <div key={session._id} className="bg-white rounded-lg shadow-lg overflow-hidden transform hover:scale-105 transition-transform duration-300">
-                      <div className="p-6">
-                        <h4 className="text-xl font-bold text-gray-900 mb-2">{session.name}</h4>
-                        <div className="flex items-center text-gray-600 mb-2">
-                          <FaTag className="mr-2 text-primary" />
-                          <span>{session.type}</span>
+                  {daySessions.map(session => {
+                    const isFull = isSessionFull(session);
+                    const isBooked = isUserBooked(session);
+                    const isPast = isSessionPast(session);
+                    const canBook = !isFull && !isBooked && !isPast;
+                    
+                    return (
+                      <div key={session._id} className="bg-white rounded-lg shadow-lg overflow-hidden transform hover:scale-105 transition-transform duration-300">
+                        <div className="p-6">
+                          <h4 className="text-xl font-bold text-gray-900 mb-2">{session.name}</h4>
+                          <div className="flex items-center text-gray-600 mb-2">
+                            <FaTag className="mr-2 text-primary" />
+                            <span>{session.type}</span>
+                          </div>
+                          <div className="flex items-center text-gray-600 mb-2">
+                            <FaClock className="mr-2 text-primary" />
+                            <span>{session.startTime} - {session.endTime}</span>
+                          </div>
+                          <div className="flex items-center text-gray-600 mb-4">
+                            <FaUsers className="mr-2 text-primary" />
+                            <span className={isFull ? 'text-red-600 font-semibold' : ''}>
+                              {session.bookings?.length || 0} / {session.maxParticipants} participants
+                            </span>
+                          </div>
+                          
+                          {isBooked && (
+                            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-3 flex items-center">
+                              <FaCheckCircle className="mr-2" />
+                              <span className="font-semibold">You're registered!</span>
+                            </div>
+                          )}
+                          
+                          {isPast && !isBooked && (
+                            <div className="bg-gray-100 border border-gray-400 text-gray-600 px-4 py-3 rounded mb-3">
+                              <span>Session has passed</span>
+                            </div>
+                          )}
+                          
+                          <button 
+                            onClick={() => handleBookSession(session._id)}
+                            disabled={!canBook || bookingLoading === session._id}
+                            className={`btn w-full ${
+                              isBooked 
+                                ? 'btn-success' 
+                                : isFull 
+                                ? 'btn-disabled' 
+                                : isPast
+                                ? 'btn-disabled'
+                                : 'btn-primary'
+                            }`}
+                            title={
+                              isBooked 
+                                ? 'Already booked' 
+                                : isFull 
+                                ? 'Session is full' 
+                                : isPast
+                                ? 'Session has passed'
+                                : 'Click to book'
+                            }
+                          >
+                            {bookingLoading === session._id ? (
+                              <span className="loading loading-spinner"></span>
+                            ) : isBooked ? (
+                              <>
+                                <FaCheckCircle className="mr-2" />
+                                Registered
+                              </>
+                            ) : isFull ? (
+                              'Full'
+                            ) : isPast ? (
+                              'Past Session'
+                            ) : (
+                              'Book Now'
+                            )}
+                          </button>
                         </div>
-                        <div className="flex items-center text-gray-600 mb-4">
-                          <FaClock className="mr-2 text-primary" />
-                          <span>{session.startTime} - {session.endTime}</span>
-                        </div>
-                        <button className="btn btn-primary w-full">
-                          Book Now
-                        </button>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ))}

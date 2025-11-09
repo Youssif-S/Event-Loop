@@ -158,6 +158,12 @@ export default function MyPlatformApplications() {
                 ({application?.location?.coordinates?.x ?? 0}, {application?.location?.coordinates?.y ?? 0})
               </p>
             </div>
+            {application.startDate && (
+              <div>
+                <p className="font-semibold">Requested Start Date:</p>
+                <p>{new Date(application.startDate).toLocaleDateString()}</p>
+              </div>
+            )}
           </div>
 
           {/* Payment Status (NEW - optional for old data) */}

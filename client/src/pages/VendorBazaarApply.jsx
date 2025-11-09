@@ -215,16 +215,16 @@ export default function VendorBazaarApply() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 p-8">
-      <div className="max-w-4xl mx-auto">
-        <button onClick={() => navigate(-1)} className="btn btn-ghost mb-4">
+    <div className="fixed inset-0 bg-purple-50 overflow-auto">
+      <div className="container mx-auto px-6 py-8 max-w-5xl min-h-screen">
+        <button onClick={() => navigate(-1)} className="btn btn-ghost mb-4 h-12 min-h-12 px-6">
           ← Back
         </button>
 
-        <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">{bazaar?.title}</h1>
-          <p className="text-gray-600 mb-4">{bazaar?.description}</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div className="bg-white rounded-2xl shadow-xl p-8 mb-6">
+          <h1 className="text-4xl font-bold text-gray-900 mb-2">{bazaar?.title}</h1>
+          <p className="text-gray-600 mb-4 text-lg">{bazaar?.description}</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-base">
             <div>
               <span className="font-semibold text-gray-700">Date:</span>
               <p className="text-gray-600">
@@ -244,7 +244,7 @@ export default function VendorBazaarApply() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-lg p-8">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Apply to Join Bazaar</h2>
 
           {error && (
@@ -269,10 +269,10 @@ export default function VendorBazaarApply() {
             {/* Booth Size */}
             <div className="form-control mb-6">
               <label className="label">
-                <span className="label-text font-semibold text-gray-900">Booth Size *</span>
+                <span className="label-text font-semibold text-gray-900 text-base">Booth Size *</span>
               </label>
               <select
-                className="select select-bordered bg-white"
+                className="select select-bordered bg-white h-14 text-base"
                 value={boothSize}
                 onChange={(e) => setBoothSize(e.target.value)}
                 required
@@ -296,7 +296,7 @@ export default function VendorBazaarApply() {
                       <button
                         type="button"
                         onClick={() => removeAttendee(index)}
-                        className="btn btn-sm btn-error btn-outline"
+                        className="btn btn-md btn-error btn-outline h-10 min-h-10"
                       >
                         Remove
                       </button>
@@ -310,7 +310,7 @@ export default function VendorBazaarApply() {
                       </label>
                       <input
                         type="text"
-                        className="input input-bordered bg-white"
+                        className="input input-bordered bg-white h-14 text-base"
                         value={attendee.name}
                         onChange={(e) => updateAttendee(index, 'name', e.target.value)}
                         placeholder="John Doe"
@@ -324,7 +324,7 @@ export default function VendorBazaarApply() {
                       </label>
                       <input
                         type="email"
-                        className="input input-bordered bg-white"
+                        className="input input-bordered bg-white h-14 text-base"
                         value={attendee.email}
                         onChange={(e) => updateAttendee(index, 'email', e.target.value)}
                         placeholder="john@example.com"
@@ -344,14 +344,14 @@ export default function VendorBazaarApply() {
                         type="file"
                         accept=".pdf,.jpg,.jpeg,.png"
                         onChange={(e) => handleIdUpload(index, e.target.files[0])}
-                        className="file-input file-input-bordered w-full bg-white"
+                        className="file-input file-input-bordered w-full bg-white h-14"
                         required={!attendee.idDocument}
                       />
                       {attendee.idDocument && (
                         <button
                           type="button"
                           onClick={() => removeIdDocument(index)}
-                          className="btn btn-error btn-outline"
+                          className="btn btn-error btn-outline h-14 min-h-14 px-6"
                           title="Remove ID"
                         >
                           ✕
@@ -376,7 +376,7 @@ export default function VendorBazaarApply() {
                 <button
                   type="button"
                   onClick={addAttendee}
-                  className="btn btn-outline btn-primary"
+                  className="btn btn-outline btn-primary h-12 min-h-12 px-6"
                 >
                   + Add Another Attendee
                 </button>
@@ -387,13 +387,13 @@ export default function VendorBazaarApply() {
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="btn btn-ghost"
+                className="btn btn-ghost h-12 min-h-12 px-6"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn btn-primary h-12 min-h-12 px-6"
                 disabled={submitting}
               >
                 {submitting ? <span className="loading loading-spinner"></span> : 'Submit Application'}

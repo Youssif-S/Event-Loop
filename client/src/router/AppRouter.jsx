@@ -35,13 +35,19 @@ import MyWorkshops from '../pages/MyWorkshops';
 import VendorBazaarApply from '../pages/VendorBazaarApply';
 import VendorPlatformApply from '../pages/VendorPlatformApply';
 import VendorApplications from '../pages/VendorApplications';
+import VendorLoyaltyApply from '../pages/VendorLoyaltyApply';
+import VendorLoyaltyStatus from '../pages/VendorLoyaltyStatus';
+import LoyaltyProgramsBrowse from '../pages/LoyaltyProgramsBrowse';
 import AdminBazaarApplications from '../pages/AdminBazaarApplications';
 import AdminPlatformApplications from '../pages/AdminPlatformApplications';
+import AdminLoyaltyApplications from '../pages/AdminLoyaltyApplications';
 import EventsOfficeDashboard from '../pages/EventsOfficeDashboard';
 import EventsOfficeEvents from '../pages/EventsOfficeEvents';
 import EventsOfficePlatformApplications from '../pages/EventsOfficePlatformApplications';
 import EventsOfficeBazaarApplications from '../pages/EventsOfficeBazaarApplications';
 import EventsOfficePendingWorkshops from '../pages/EventsOfficePendingWorkshops';
+import EventsOfficeLoyaltyApplications from '../pages/EventsOfficeLoyaltyApplications';
+import GymSessionsManage from '../pages/GymSessionsManage';
 import EventsAttendeeReport from '../pages/EventsAttendeeReport';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
@@ -61,6 +67,7 @@ export default function AppRouter() {
       <Route path="/events/browse" element={<EventsBrowse />} />
       <Route path="/events/calendar" element={<EventCalendar />} />
       <Route path="/events/:id" element={<EventDetail />} />
+      <Route path="/loyalty-programs" element={<LoyaltyProgramsBrowse />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/courts" element={<CourtListing />} />
       <Route path="/gym-schedule" element={<GymSchedule />} />
@@ -79,6 +86,8 @@ export default function AppRouter() {
       <Route path="/vendor/events" element={<VendorEvents />} />
       <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
       <Route path="/vendor/platform/apply" element={<VendorPlatformApply />} />
+      <Route path="/vendor/loyalty/apply" element={<VendorLoyaltyApply />} />
+      <Route path="/vendor/loyalty/status" element={<VendorLoyaltyStatus />} />
       <Route path="/vendor/applications" element={<VendorApplications />} />
       
       {/* Vendor booth applications route (add after /vendor/applications) */}
@@ -98,6 +107,7 @@ export default function AppRouter() {
       <Route path="/admin/admins" element={<AdminAccounts />} />
       <Route path="/admin/bazaar/:bazaarId/applications" element={<AdminBazaarApplications />} />
       <Route path="/admin/platform-applications" element={<AdminPlatformApplications />} />
+      <Route path="/admin/loyalty-applications" element={<AdminLoyaltyApplications />} />
       
       {/* Events Office Routes */}
       <Route path="/events-office/dashboard" element={<EventsOfficeDashboard />} />
@@ -105,6 +115,8 @@ export default function AppRouter() {
       <Route path="/events-office/platform_applications" element={<EventsOfficePlatformApplications />} />
       <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
       <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
+      <Route path="/events-office/loyalty-applications" element={<EventsOfficeLoyaltyApplications />} />
+      <Route path="/events-office/gym-sessions" element={<GymSessionsManage />} />
       
       <Route 
         path="/admin/attendee-reports" 

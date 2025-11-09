@@ -14,6 +14,7 @@ export default function VendorApplications() {
   
   const [bazaarApplications, setBazaarApplications] = useState({ pending: [], approved: [], rejected: [] });
   const [platformApplications, setPlatformApplications] = useState({ pending: [], approved: [], rejected: [] });
+  const [loyaltyApplications, setLoyaltyApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('bazaar');
@@ -40,9 +41,12 @@ export default function VendorApplications() {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
-      console.debug('[VendorApplications] bazaar status', bazaarResponse.status, 'platform status', platformResponse.status);
+      // Fetch loyalty program applications
+      const loyaltyResponse = await fetch(`${API_BASE}/loyalty-program/applications/my`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
 
-      if (bazaarResponse.status === 401 || platformResponse.status === 401) {
+      if (bazaarResponse.status === 401 || platformResponse.status === 401 || loyaltyResponse.status === 401) {
         localStorage.removeItem('token');
         sessionStorage.removeItem('token');
         navigate('/login');
@@ -68,6 +72,11 @@ export default function VendorApplications() {
         } else {
           setPlatformApplications({ pending: [], approved: [], rejected: [] });
         }
+      }
+
+      if (loyaltyResponse.ok) {
+        const loyaltyData = await loyaltyResponse.json();
+        setLoyaltyApplications(loyaltyData.applications || []);
       }
     } catch (err) {
       console.error('[VendorApplications] fetch error', err);
@@ -111,6 +120,76 @@ export default function VendorApplications() {
       rejected: 'badge-error'
     };
     return badges[status] || 'badge-ghost';
+  };
+
+  const renderLoyaltyApplications = (applications, status) => {
+    const filtered = applications.filter(app => app.status === status);
+    
+    if (filtered.length === 0) {
+      return (
+        <div className="text-center py-8 text-gray-500">
+          No {status} applications
+        </div>
+      );
+    }
+
+    return filtered.map((app) => (
+      <div key={app._id} className="border border-gray-300 rounded-lg p-6 hover:shadow-md transition-shadow">
+        <div className="flex justify-between items-start mb-4">
+          <div>
+            <h3 className="text-xl font-bold text-gray-900">GUC Loyalty Program</h3>
+            <p className="text-sm text-gray-600">
+              Applied on {new Date(app.createdAt).toLocaleDateString()}
+            </p>
+            {app.status === 'approved' && (
+              <p className="text-sm font-semibold text-green-600 mt-1">
+                ✓ Your loyalty program is now active!
+              </p>
+            )}
+          </div>
+          <span className={`badge ${getStatusBadge(app.status)}`}>
+            {app.status.toUpperCase()}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <span className="font-semibold text-gray-700">Discount Rate:</span>
+            <p className="text-gray-600 text-2xl font-bold text-purple-600">{app.discountRate}%</p>
+          </div>
+          <div>
+            <span className="font-semibold text-gray-700">Promo Code:</span>
+            <p className="text-gray-600 font-mono text-lg">{app.promoCode}</p>
+          </div>
+        </div>
+
+        <div className="mb-4">
+          <span className="font-semibold text-gray-700">Terms and Conditions:</span>
+          <p className="text-gray-600 mt-1 whitespace-pre-wrap">{app.termsAndConditions}</p>
+        </div>
+
+        {app.status === 'rejected' && app.rejectionReason && (
+          <div className="bg-red-50 border border-red-200 rounded p-3 mb-4">
+            <span className="font-semibold text-red-900">Rejection Reason:</span>
+            <p className="text-red-800 mt-1">{app.rejectionReason}</p>
+          </div>
+        )}
+
+        {app.status === 'pending' && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
+            <p className="text-yellow-800 text-sm">
+              ⏳ Your application is being reviewed by the Events Office or Admin team.
+            </p>
+          </div>
+        )}
+
+        {app.reviewedBy && (
+          <div className="mt-3 pt-3 border-t text-sm text-gray-500">
+            Reviewed by {app.reviewedBy.email || 'Admin'} on {new Date(app.reviewedAt).toLocaleDateString()}
+          </div>
+        )}
+      </div>
+    ));
   };
 
   const renderBazaarApplications = (applications, status) => {
@@ -211,14 +290,12 @@ export default function VendorApplications() {
 
         {/* Cancel button for pending applications */}
         {app.status === 'pending' && (
-          <div className="mt-4">
-            <button
-              onClick={() => cancelApplication(app._id, 'bazaar')}
-              className="btn btn-error btn-outline btn-sm"
-            >
-              Cancel Application
-            </button>
-          </div>
+          <button
+            onClick={() => cancelApplication('bazaar', app._id)}
+            className="btn btn-md btn-error btn-outline h-12 min-h-12 px-6"
+          >
+            Cancel Application
+          </button>
         )}
 
         <div className="text-xs text-gray-500 mt-4">
@@ -348,11 +425,11 @@ export default function VendorApplications() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="fixed inset-0 bg-purple-50 overflow-auto">
+      <div className="container mx-auto px-6 py-8 max-w-7xl min-h-screen">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">My Applications</h1>
-          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost">
+          <h1 className="text-4xl font-bold text-gray-900">My Applications</h1>
+          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost h-12 min-h-12 px-6">
             ← Back to Dashboard
           </button>
         </div>
@@ -367,18 +444,24 @@ export default function VendorApplications() {
         )}
 
         {/* Tabs */}
-        <div className="tabs tabs-boxed bg-white mb-6">
+        <div className="tabs tabs-boxed bg-white mb-8 p-2">
           <button 
-            className={`tab ${activeTab === 'bazaar' ? 'tab-active' : ''}`}
+            className={`tab tab-lg h-12 ${activeTab === 'bazaar' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('bazaar')}
           >
             Bazaar Applications ({bazaarApplications.pending.length + bazaarApplications.approved.length + bazaarApplications.rejected.length})
           </button>
           <button 
-            className={`tab ${activeTab === 'platform' ? 'tab-active' : ''}`}
+            className={`tab tab-lg h-12 ${activeTab === 'platform' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('platform')}
           >
             Platform Booth ({platformApplications.pending.length + platformApplications.approved.length + platformApplications.rejected.length})
+          </button>
+          <button 
+            className={`tab tab-lg h-12 ${activeTab === 'loyalty' ? 'tab-active' : ''}`}
+            onClick={() => setActiveTab('loyalty')}
+          >
+            Loyalty Program ({loyaltyApplications.length})
           </button>
         </div>
 
@@ -446,6 +529,40 @@ export default function VendorApplications() {
               </h2>
               <div className="space-y-4">
                 {renderPlatformApplications(platformApplications.rejected, 'rejected')}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'loyalty' && (
+          <div className="space-y-6">
+            {/* Pending */}
+            <div className="bg-white rounded-lg p-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                Pending Applications ({loyaltyApplications.filter(a => a.status === 'pending').length})
+              </h2>
+              <div className="space-y-4">
+                {renderLoyaltyApplications(loyaltyApplications, 'pending')}
+              </div>
+            </div>
+
+            {/* Approved */}
+            <div className="bg-white rounded-lg p-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                Approved Applications ({loyaltyApplications.filter(a => a.status === 'approved').length})
+              </h2>
+              <div className="space-y-4">
+                {renderLoyaltyApplications(loyaltyApplications, 'approved')}
+              </div>
+            </div>
+
+            {/* Rejected */}
+            <div className="bg-white rounded-lg p-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                Rejected Applications ({loyaltyApplications.filter(a => a.status === 'rejected').length})
+              </h2>
+              <div className="space-y-4">
+                {renderLoyaltyApplications(loyaltyApplications, 'rejected')}
               </div>
             </div>
           </div>

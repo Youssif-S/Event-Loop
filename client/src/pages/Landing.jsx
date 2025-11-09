@@ -17,7 +17,9 @@ import {
   FaCheckCircle,
   FaClock,
   FaMapMarkerAlt,
-  FaAward
+  FaAward,
+  FaGift,
+  FaTag
 } from 'react-icons/fa';
 
 export default function Landing() {
@@ -130,6 +132,49 @@ export default function Landing() {
               <h4 className="font-bold text-gray-900 mb-1">Bazaars</h4>
               <p className="text-sm text-gray-600">Shop & discover</p>
             </div>
+          </div>
+        </div>
+
+        {/* GUC Loyalty Program Section */}
+        <div className="mt-24 bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl shadow-2xl p-12 max-w-6xl mx-auto text-white">
+          <div className="text-center mb-8">
+            <div className="flex justify-center items-center gap-4 mb-4">
+              <FaGift className="text-6xl" />
+              <h2 className="text-4xl md:text-5xl font-bold">
+                GUC Loyalty Program
+              </h2>
+            </div>
+            <p className="text-xl opacity-90 max-w-3xl mx-auto">
+              Exclusive discounts from our partner vendors! Enjoy special offers at local businesses near campus.
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="bg-white/10 backdrop-blur rounded-xl p-6 text-center">
+              <FaStore className="text-4xl mx-auto mb-3" />
+              <h4 className="text-xl font-bold mb-2">50+ Partners</h4>
+              <p className="opacity-90">Local vendors offering exclusive deals</p>
+            </div>
+            <div className="bg-white/10 backdrop-blur rounded-xl p-6 text-center">
+              <FaTag className="text-4xl mx-auto mb-3" />
+              <h4 className="text-xl font-bold mb-2">Up to 50% Off</h4>
+              <p className="opacity-90">Amazing discounts on products & services</p>
+            </div>
+            <div className="bg-white/10 backdrop-blur rounded-xl p-6 text-center">
+              <FaCheckCircle className="text-4xl mx-auto mb-3" />
+              <h4 className="text-xl font-bold mb-2">Easy to Use</h4>
+              <p className="opacity-90">Just show your promo code at checkout</p>
+            </div>
+          </div>
+          
+          <div className="text-center">
+            <button
+              onClick={() => navigate('/loyalty-programs')}
+              className="btn bg-white text-amber-600 hover:bg-amber-50 border-none text-lg px-8 py-4 shadow-lg"
+            >
+              <FaGift className="mr-2" />
+              Browse Loyalty Discounts
+            </button>
           </div>
         </div>
 

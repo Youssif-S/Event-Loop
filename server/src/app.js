@@ -7,6 +7,7 @@ import registrationRoutes from './routes/registrations.js';
 import bazaarApplicationRoutes from './routes/bazaarApplications.js';
 import platformBoothRoutes from './routes/platformBooth.js';
 import courtsRoutes from './routes/courts.js';
+import loyaltyProgramRoutes from './routes/loyaltyProgram.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import gymSessionRouter from './routes/GymSessionRouter.js';
@@ -35,6 +36,7 @@ app.use('/api', bazaarApplicationRoutes);
 app.use('/api', platformBoothRoutes);
 app.use('/api/courts', courtsRoutes);
 app.use('/api/sessions', gymSessionRouter);
+app.use('/api/loyalty-program', loyaltyProgramRoutes);
 app.use('/api/notifications', notificationRoutes); // added
 app.use('/api/vendor-attendee-ids', vendorAttendeeIdRoutes);
 app.use('/api/bazaars', bazaarRoutes);

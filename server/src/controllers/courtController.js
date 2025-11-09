@@ -1,4 +1,5 @@
 import { Court } from '../models/Court.js';
+import { User } from '../models/User.js';
 
 export async function listCourts(req, res, next) {
   try {
@@ -33,8 +34,17 @@ export async function reserveCourt(req, res, next) {
       return res.status(400).json({ message: 'startAt must be before endAt' });
     }
 
-    const studentId = req.user?.id;
+    const studentId = req.user?.id || req.user?._id || req.user?.userId;
     if (!studentId) return res.status(401).json({ message: 'Unauthorized' });
+
+    // Fetch the student's information
+    const student = await User.findById(studentId).select('firstName lastName uniId').lean();
+    if (!student) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const studentName = `${student.firstName} ${student.lastName}`;
+    const studentUniId = student.uniId;
 
     // Overlap rule (on same date): existing.startAt < endAt AND existing.endAt > startAt
     // Atomic update: only push if no overlapping reservation exists
@@ -52,7 +62,16 @@ export async function reserveCourt(req, res, next) {
         }
       },
       {
-        $push: { reservations: { studentId, date, startAt, endAt } }
+        $push: { 
+          reservations: { 
+            studentId, 
+            studentName, 
+            studentUniId, 
+            date, 
+            startAt, 
+            endAt 
+          } 
+        }
       },
       { new: true }
     );

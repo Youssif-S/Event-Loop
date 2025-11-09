@@ -26,6 +26,7 @@ export default function VendorPlatformApply() {
   
   const [boothSize, setBoothSize] = useState('2x2');
   const [duration, setDuration] = useState(1);
+  const [startDate, setStartDate] = useState('');
   const [selectedArea, setSelectedArea] = useState('');
   const [coordinates, setCoordinates] = useState({ x: 0, y: 0 });
   const [attendees, setAttendees] = useState([{ name: '', email: '', idDocument: null }]);
@@ -115,6 +116,23 @@ export default function VendorPlatformApply() {
       return;
     }
 
+    if (!startDate) {
+      setError('Please select a start date for your booth');
+      setSubmitting(false);
+      return;
+    }
+
+    // Validate that start date is in the future
+    const selectedDate = new Date(startDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (selectedDate < today) {
+      setError('Start date must be in the future');
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const token = getToken();
       
@@ -125,6 +143,7 @@ export default function VendorPlatformApply() {
           email: a.email 
         })),
         duration: parseInt(duration),
+        startDate: startDate,
         location: {
           area: selectedArea,
           coordinates: coordinates
@@ -186,15 +205,15 @@ export default function VendorPlatformApply() {
   };
 
   return (
-    <div className="min-h-screen bg-base-200 p-8">
-      <div className="max-w-6xl mx-auto">
-        <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost mb-4">
+    <div className="fixed inset-0 bg-purple-50 overflow-auto">
+      <div className="container mx-auto px-6 py-8 max-w-6xl min-h-screen">
+        <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost mb-4 h-12 min-h-12 px-6">
           ← Back to Dashboard
         </button>
 
-        <div className="bg-white rounded-lg shadow-lg p-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Apply for Platform Booth</h1>
-          <p className="text-gray-600 mb-6">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
+          <h1 className="text-4xl font-bold text-gray-900 mb-2">Apply for Platform Booth</h1>
+          <p className="text-gray-600 mb-6 text-lg">
             Set up a booth on the platform for 1-4 weeks. Select your preferred location and provide attendee details.
           </p>
 
@@ -254,6 +273,24 @@ export default function VendorPlatformApply() {
                   </select>
                 </div>
 
+                {/* Start Date */}
+                <div className="form-control mb-4">
+                  <label className="label">
+                    <span className="label-text font-semibold text-gray-900">Start Date *</span>
+                  </label>
+                  <input
+                    type="date"
+                    className="input input-bordered bg-white"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    min={new Date().toISOString().split('T')[0]}
+                    required
+                  />
+                  <label className="label">
+                    <span className="label-text-alt text-gray-600">Select when you want your booth duration to begin</span>
+                  </label>
+                </div>
+
                 {/* Platform Area */}
                 <div className="form-control mb-6">
                   <label className="label">
@@ -297,7 +334,7 @@ export default function VendorPlatformApply() {
                           <button
                             type="button"
                             onClick={() => removeAttendee(index)}
-                            className="btn btn-sm btn-error btn-outline"
+                            className="btn btn-md btn-error btn-outline h-10 min-h-10"
                           >
                             Remove
                           </button>
@@ -311,7 +348,7 @@ export default function VendorPlatformApply() {
                           </label>
                           <input
                             type="text"
-                            className="input input-bordered bg-white"
+                            className="input input-bordered bg-white h-14 text-base"
                             value={attendee.name}
                             onChange={(e) => updateAttendee(index, 'name', e.target.value)}
                             placeholder="John Doe"
@@ -325,7 +362,7 @@ export default function VendorPlatformApply() {
                           </label>
                           <input
                             type="email"
-                            className="input input-bordered bg-white"
+                            className="input input-bordered bg-white h-14 text-base"
                             value={attendee.email}
                             onChange={(e) => updateAttendee(index, 'email', e.target.value)}
                             placeholder="john@example.com"
@@ -344,14 +381,14 @@ export default function VendorPlatformApply() {
                               type="file"
                               accept=".pdf,.jpg,.jpeg,.png"
                               onChange={(e) => handleIdUpload(index, e.target.files[0])}
-                              className="file-input file-input-bordered w-full bg-white"
+                              className="file-input file-input-bordered w-full bg-white h-14"
                               required={!attendee.idDocument}
                             />
                             {attendee.idDocument && (
                               <button
                                 type="button"
                                 onClick={() => removeIdDocument(index)}
-                                className="btn btn-error btn-outline"
+                                className="btn btn-error btn-outline h-14 min-h-14 px-6"
                                 title="Remove ID"
                               >
                                 ✕
@@ -377,7 +414,7 @@ export default function VendorPlatformApply() {
                     <button
                       type="button"
                       onClick={addAttendee}
-                      className="btn btn-outline btn-primary"
+                      className="btn btn-outline btn-primary h-12 min-h-12 px-6"
                     >
                       + Add Another Attendee
                     </button>
@@ -463,13 +500,13 @@ export default function VendorPlatformApply() {
               <button
                 type="button"
                 onClick={() => navigate('/vendor/dashboard')}
-                className="btn btn-ghost"
+                className="btn btn-ghost h-12 min-h-12 px-6"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn btn-primary h-12 min-h-12 px-6"
                 disabled={submitting}
               >
                 {submitting ? <span className="loading loading-spinner"></span> : 'Submit Application'}

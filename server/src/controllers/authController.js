@@ -465,6 +465,11 @@ export async function verifyRole(req, res, next) {
     // User already has their role assigned, just verify them
     const user = await User.findById(reqDoc.userId._id);
     user.isVerified = true; // Mark user as verified
+    // If an assignedRole exists and differs from current user role, apply it.
+    const finalRole = reqDoc.assignedRole || reqDoc.requestedRole;
+    if (finalRole && user.role !== finalRole) {
+      user.role = finalRole;
+    }
     await user.save();
 
     reqDoc.status = 'completed';

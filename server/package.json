@@ -5,7 +5,8 @@
     "scripts": {
         "dev": "nodemon src/index.js",
         "start": "node src/index.js",
-        "test": "NODE_ENV=test jest --runInBand"
+        "test": "NODE_ENV=test jest --runInBand",
+        "verify:role": "node ./src/scripts/verifyAndAssignRole.js"
     },
     "dependencies": {
         "bcryptjs": "^2.4.3",

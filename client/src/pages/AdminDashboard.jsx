@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaUsers, FaCalendarAlt, FaUserShield, FaClipboardList } from 'react-icons/fa';
 import { API } from '../utils/api';
+import NotificationBell from '../components/NotificationBell';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -61,6 +62,20 @@ export default function AdminDashboard() {
       path: '/admin/platform-applications'
     },
     {
+      title: 'Loyalty Program Applications',
+      description: 'Review and approve vendor loyalty program requests.',
+      icon: FaClipboardList,
+      color: 'from-amber-500 to-amber-600',
+      path: '/admin/loyalty-applications'
+    },
+    {
+      title: 'View Loyalty Programs',
+      description: 'Browse all active loyalty program partners and their discounts.',
+      icon: FaClipboardList,
+      color: 'from-yellow-500 to-orange-500',
+      path: '/loyalty-programs'
+    },
+    {
       title: 'Attendee Reports',
       description: 'View attendance statistics and analytics across all events.',
       icon: FaClipboardList,
@@ -79,8 +94,9 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        {/* Top bar with Logout */}
-        <div className="flex justify-end mb-4">
+        {/* Top bar with Notification Bell and Logout */}
+        <div className="flex justify-end items-center gap-4 mb-4">
+          <NotificationBell />
           <button onClick={handleLogout} className="btn btn-sm btn-outline">Logout</button>
         </div>
 

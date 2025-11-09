@@ -86,7 +86,7 @@ export default function CourtListing() {
 
   const isSlotBooked = (slot) => {
     if (!selectedCourt?.reservations) return false;
-    return selectedCourt.reservations.some(
+    return selectedCourt.reservations.find(
       r => r.date === selectedDate && r.startAt === slot.start
     );
   };
@@ -194,16 +194,29 @@ export default function CourtListing() {
               <h3>Available Slots for {selectedDate}</h3>
               <div className="time-slots">
                 {generateTimeSlots(selectedCourt).map((slot, index) => {
-                  const booked = isSlotBooked(slot);
+                  const reservation = isSlotBooked(slot);
+                  const booked = !!reservation;
                   return (
                     <button
                       key={index}
                       className={`time-slot ${booked ? 'booked' : ''}`}
-                      onClick={() => handleReserve(slot)}
+                      onClick={() => !booked && handleReserve(slot)}
                       disabled={booked || reserving}
+                      title={booked && reservation ? `Reserved by ${reservation.studentName} (${reservation.studentUniId})` : ''}
                     >
                       {slot.start} - {slot.end}
-                      {booked && <span className="booked-label">Booked</span>}
+                      {booked && reservation && (
+                        <span className="booked-label">
+                          Booked
+                          <br />
+                          <small style={{ fontSize: '0.75em' }}>
+                            {reservation.studentName}
+                            <br />
+                            ID: {reservation.studentUniId}
+                          </small>
+                        </span>
+                      )}
+                      {booked && !reservation && <span className="booked-label">Booked</span>}
                     </button>
                   );
                 })}
