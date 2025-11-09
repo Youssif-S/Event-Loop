@@ -342,37 +342,37 @@ export async function cancelApplication(req, res, next) {
   }
 }
 
+// Helper to mark an application as paid
+async function markApplicationPaidHelper(applicationId, amount) {
+  const application = await BazaarApplication.findById(applicationId);
+  if (!application) {
+    return { error: { status: 404, message: "Application not found" } };
+  }
+  if (application.status !== "approved") {
+    return { error: { status: 400, message: "Application must be approved first" } };
+  }
+  if (application.paymentStatus === "paid") {
+    return { error: { status: 400, message: "Application already marked as paid" } };
+  }
+  application.paymentStatus = "paid";
+  application.paymentAmount = amount || 0;
+  application.paidAt = new Date();
+  await application.save();
+  return { application };
+}
+
 // POST /api/bazaars/applications/:applicationId/mark-paid
 export async function markAsPaid(req, res, next) {
   try {
     const { applicationId } = req.params;
     const { amount } = req.body;
-
-    const application = await BazaarApplication.findById(applicationId);
-    if (!application) {
-      return res.status(404).json({ message: "Application not found" });
+    const result = await markApplicationPaidHelper(applicationId, amount);
+    if (result.error) {
+      return res.status(result.error.status).json({ message: result.error.message });
     }
-
-    if (application.status !== "approved") {
-      return res
-        .status(400)
-        .json({ message: "Application must be approved first" });
-    }
-
-    if (application.paymentStatus === "paid") {
-      return res
-        .status(400)
-        .json({ message: "Application already marked as paid" });
-    }
-
-    application.paymentStatus = "paid";
-    application.paymentAmount = amount || 0;
-    application.paidAt = new Date();
-    await application.save();
-
     res.json({
       message: "Application marked as paid",
-      application,
+      application: result.application,
     });
   } catch (err) {
     next(err);
