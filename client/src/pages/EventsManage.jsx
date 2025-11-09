@@ -316,10 +316,10 @@ export default function EventsManage() {
                   {/* Actions */}
                   <div className="flex gap-2 mt-4">
                     <button
-                      onClick={() => navigate(`/events/${event._id}/edit`)}
-                      className="btn btn-sm btn-outline btn-primary flex-1"
+                      onClick={() => navigate(`/events/${event._id}`)}
+                      className="btn btn-sm btn-primary flex-1"
                     >
-                      <FaEdit className="mr-1" /> Edit
+                      <FaCalendarAlt className="mr-1" /> View Details
                     </button>
                     
                     <button
