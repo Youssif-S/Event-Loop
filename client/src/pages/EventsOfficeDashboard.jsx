@@ -310,9 +310,9 @@ export default function EventsOfficeDashboard() {
             <p className="text-gray-600">Review and approve professor workshops</p>
           </button>
 
-          {/* Create Gym Session */}
+          {/* Manage Gym Sessions */}
           <button
-            onClick={() => navigate('/events/create?type=Gym')}
+            onClick={() => navigate('/events-office/gym-sessions')}
             className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 text-left group"
           >
             <div className="flex items-center mb-4">
@@ -320,8 +320,8 @@ export default function EventsOfficeDashboard() {
                 <FaDumbbell className="text-3xl text-white" />
               </div>
             </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">Create Gym Session</h3>
-            <p className="text-gray-600">Add a new gym class to the schedule</p>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">Manage Gym Sessions</h3>
+            <p className="text-gray-600">Create, edit, or delete gym classes</p>
           </button>
 
           {/* Attendee Reports */}

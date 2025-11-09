@@ -47,6 +47,7 @@ import EventsOfficePlatformApplications from '../pages/EventsOfficePlatformAppli
 import EventsOfficeBazaarApplications from '../pages/EventsOfficeBazaarApplications';
 import EventsOfficePendingWorkshops from '../pages/EventsOfficePendingWorkshops';
 import EventsOfficeLoyaltyApplications from '../pages/EventsOfficeLoyaltyApplications';
+import GymSessionsManage from '../pages/GymSessionsManage';
 import EventsAttendeeReport from '../pages/EventsAttendeeReport';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
@@ -99,6 +100,7 @@ export default function AppRouter() {
       <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
       <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
       <Route path="/events-office/loyalty-applications" element={<EventsOfficeLoyaltyApplications />} />
+      <Route path="/events-office/gym-sessions" element={<GymSessionsManage />} />
       
       <Route 
         path="/admin/attendee-reports" 
