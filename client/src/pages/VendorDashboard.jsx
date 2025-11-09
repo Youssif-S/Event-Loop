@@ -102,8 +102,8 @@ export default function VendorDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-indigo-50">
-      <div className="container mx-auto px-4 py-8">
+    <div className="fixed inset-0 bg-purple-50 overflow-auto">
+      <div className="container mx-auto px-6 py-8 max-w-7xl min-h-screen">
         {/* Header */}
         <div className="mb-8 flex justify-between items-center">
           <div className="flex items-center gap-3">
@@ -115,7 +115,7 @@ export default function VendorDashboard() {
           </div>
           <button
             onClick={handleLogout}
-            className="btn btn-error gap-2"
+            className="btn btn-error gap-2 h-12 min-h-12 px-6"
           >
             <FaSignOutAlt />
             Logout
@@ -123,62 +123,62 @@ export default function VendorDashboard() {
         </div>
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <button
             onClick={() => navigate('/vendor/profile')}
-            className="btn btn-lg bg-green-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+            className="btn btn-md h-14 text-base bg-green-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
             style={{
               backgroundImage: 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
             }}
             onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #059669 0%, #047857 100%)'}
             onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #10b981 0%, #059669 100%)'}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
             </svg>
-            My Profile & Documents
+            <span>My Profile & Documents</span>
           </button>
           <button
             onClick={() => navigate('/vendor/applications')}
-            className="btn btn-lg bg-purple-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+            className="btn btn-md h-14 text-base bg-purple-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
             style={{
               backgroundImage: 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)'
             }}
             onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #7e22ce 0%, #6b21a8 100%)'}
             onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)'}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            My Applications
+            <span>My Applications</span>
           </button>
           <button
             onClick={() => navigate('/vendor/platform/apply')}
-            className="btn btn-lg bg-indigo-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+            className="btn btn-md h-14 text-base bg-indigo-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
             style={{
               backgroundImage: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)'
             }}
             onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)'}
             onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)'}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
             </svg>
-            Apply for Platform Booth
+            <span>Apply for Platform Booth</span>
           </button>
           <button
             onClick={() => navigate('/events/browse')}
-            className="btn btn-lg bg-blue-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+            className="btn btn-md h-14 text-base bg-blue-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
             style={{
               backgroundImage: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
             }}
             onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'}
             onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            Browse All Events
+            <span>Browse All Events</span>
           </button>
         </div>
 
@@ -195,7 +195,7 @@ export default function VendorDashboard() {
         )}
 
         {/* Upcoming Bazaars Section */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="rounded-2xl p-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
               <FaCalendarAlt className="text-purple-600" />
@@ -221,9 +221,9 @@ export default function VendorDashboard() {
               {bazaars.map((bazaar) => (
                 <div 
                   key={bazaar._id} 
-                  className="card bg-gradient-to-br from-white to-purple-50 shadow-lg hover:shadow-2xl transition-all duration-300 border border-purple-100"
+                  className="card bg-white shadow-lg hover:shadow-2xl transition-all duration-300 border border-purple-200"
                 >
-                  <div className="card-body">
+                  <div className="card-body p-6">
                     <h3 className="card-title text-xl text-gray-800 mb-3">
                       {bazaar.title}
                     </h3>
@@ -257,13 +257,13 @@ export default function VendorDashboard() {
 
                     <div className="card-actions justify-end mt-4">
                       <button 
-                        className="btn btn-outline btn-sm border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white hover:border-purple-600 transition-all duration-200"
+                        className="btn btn-outline btn-md h-12 min-h-12 px-6 border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white hover:border-purple-600 transition-all duration-200"
                         onClick={() => navigate(`/events/${bazaar._id}`)}
                       >
                         View Details
                       </button>
                       <button 
-                        className="btn btn-sm text-white border-none shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200"
+                        className="btn btn-md h-12 min-h-12 px-6 text-white border-none shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200"
                         style={{
                           backgroundImage: 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)'
                         }}

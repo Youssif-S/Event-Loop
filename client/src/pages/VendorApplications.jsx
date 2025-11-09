@@ -156,7 +156,7 @@ export default function VendorApplications() {
         {app.status === 'pending' && (
           <button
             onClick={() => cancelApplication('bazaar', app._id)}
-            className="btn btn-sm btn-error btn-outline"
+            className="btn btn-md btn-error btn-outline h-12 min-h-12 px-6"
           >
             Cancel Application
           </button>
@@ -235,7 +235,7 @@ export default function VendorApplications() {
         {app.status === 'pending' && (
           <button
             onClick={() => cancelApplication('platform', app._id)}
-            className="btn btn-sm btn-error btn-outline"
+            className="btn btn-md btn-error btn-outline h-12 min-h-12 px-6"
           >
             Cancel Application
           </button>
@@ -253,11 +253,11 @@ export default function VendorApplications() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="fixed inset-0 bg-purple-50 overflow-auto">
+      <div className="container mx-auto px-6 py-8 max-w-7xl min-h-screen">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">My Applications</h1>
-          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost">
+          <h1 className="text-4xl font-bold text-gray-900">My Applications</h1>
+          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost h-12 min-h-12 px-6">
             ← Back to Dashboard
           </button>
         </div>
@@ -272,15 +272,15 @@ export default function VendorApplications() {
         )}
 
         {/* Tabs */}
-        <div className="tabs tabs-boxed bg-white mb-6">
+        <div className="tabs tabs-boxed bg-white mb-8 p-2">
           <button 
-            className={`tab ${activeTab === 'bazaar' ? 'tab-active' : ''}`}
+            className={`tab tab-lg h-12 ${activeTab === 'bazaar' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('bazaar')}
           >
             Bazaar Applications ({bazaarApplications.pending.length + bazaarApplications.approved.length + bazaarApplications.rejected.length})
           </button>
           <button 
-            className={`tab ${activeTab === 'platform' ? 'tab-active' : ''}`}
+            className={`tab tab-lg h-12 ${activeTab === 'platform' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('platform')}
           >
             Platform Booth ({platformApplications.pending.length + platformApplications.approved.length + platformApplications.rejected.length})

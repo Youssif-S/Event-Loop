@@ -232,13 +232,13 @@ export default function VendorProfile() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-indigo-50">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <div className="fixed inset-0 bg-purple-50 overflow-auto">
+      <div className="container mx-auto px-6 py-8 max-w-5xl min-h-screen">
         {/* Header */}
         <div className="mb-8">
           <button
             onClick={() => navigate('/dashboard')}
-            className="btn btn-ghost mb-4"
+            className="btn btn-ghost mb-4 h-12 min-h-12 px-6"
           >
             ← Back to Dashboard
           </button>
@@ -309,7 +309,7 @@ export default function VendorProfile() {
                     href={getDocumentUrl('taxCard')}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-sm btn-outline btn-primary mt-3"
+                    className="btn btn-md btn-outline btn-primary mt-3 h-12 min-h-12 px-6"
                   >
                     View Document
                   </a>
@@ -399,13 +399,13 @@ export default function VendorProfile() {
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png"
                     onChange={(e) => handleFileChange(e, setTaxCardFile)}
-                    className="file-input file-input-bordered file-input-primary w-full"
+                    className="file-input file-input-bordered file-input-primary w-full h-14"
                   />
                   {taxCardFile && (
                     <button
                       type="button"
                       onClick={clearTaxCard}
-                      className="btn btn-error btn-outline"
+                      className="btn btn-error btn-outline h-14 min-h-14 px-6"
                       title="Clear file"
                     >
                       ✕
@@ -430,13 +430,13 @@ export default function VendorProfile() {
                     type="file"
                     accept=".jpg,.jpeg,.png"
                     onChange={(e) => handleFileChange(e, setLogoFile)}
-                    className="file-input file-input-bordered file-input-primary w-full"
+                    className="file-input file-input-bordered file-input-primary w-full h-14"
                   />
                   {logoFile && (
                     <button
                       type="button"
                       onClick={clearLogo}
-                      className="btn btn-error btn-outline"
+                      className="btn btn-error btn-outline h-14 min-h-14 px-6"
                       title="Clear file"
                     >
                       ✕
@@ -452,7 +452,7 @@ export default function VendorProfile() {
               <button
                 type="submit"
                 disabled={uploading || (!taxCardFile && !logoFile)}
-                className="btn btn-primary w-full btn-lg"
+                className="btn btn-primary w-full btn-lg h-14 min-h-14 text-base"
               >
                 {uploading ? (
                   <>
