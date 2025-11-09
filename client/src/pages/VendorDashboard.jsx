@@ -10,9 +10,11 @@ export default function VendorDashboard() {
   const [bazaars, setBazaars] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pendingPayments, setPendingPayments] = useState([]);
 
   useEffect(() => {
     loadUpcomingBazaars();
+    checkPendingPayments();
   }, []);
 
   const loadUpcomingBazaars = async () => {
@@ -60,6 +62,48 @@ export default function VendorDashboard() {
     } finally {
       console.log('[VendorDashboard] Finished loading');
       setIsLoading(false);
+    }
+  };
+
+  const checkPendingPayments = async () => {
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      
+      // Fetch bazaar applications
+      const bazaarRes = await fetch(`${API_BASE}/bazaars/applications/my`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      // Fetch platform applications
+      const platformRes = await fetch(`${API_BASE}/platform-booth/applications/my`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      let unpaidApps = [];
+
+      if (bazaarRes.ok) {
+        const bazaarData = await bazaarRes.json();
+        const unpaidBazaar = (bazaarData.approved || []).filter(app => 
+          app.paymentStatus === 'unpaid' && 
+          app.paymentDeadline && 
+          new Date(app.paymentDeadline) > new Date()
+        );
+        unpaidApps = [...unpaidApps, ...unpaidBazaar.map(app => ({ ...app, type: 'bazaar' }))];
+      }
+
+      if (platformRes.ok) {
+        const platformData = await platformRes.json();
+        const unpaidPlatform = (platformData.approved || []).filter(app => 
+          app.paymentStatus === 'unpaid' &&
+          app.paymentDeadline && 
+          new Date(app.paymentDeadline) > new Date()
+        );
+        unpaidApps = [...unpaidApps, ...unpaidPlatform.map(app => ({ ...app, type: 'platform' }))];
+      }
+
+      setPendingPayments(unpaidApps);
+    } catch (err) {
+      console.error('Check pending payments error:', err);
     }
   };
 
@@ -121,6 +165,54 @@ export default function VendorDashboard() {
             Logout
           </button>
         </div>
+
+        {/* FLASHING PAYMENT ALERT */}
+        {pendingPayments.length > 0 && (
+          <div className="mb-8 animate-pulse">
+            <div className="bg-gradient-to-r from-red-500 to-orange-500 rounded-2xl shadow-2xl p-6 text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full -mr-32 -mt-32"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div>
+                      <h3 className="text-2xl font-bold">⚠️ Payment Required!</h3>
+                      <p className="text-red-100">You have {pendingPayments.length} unpaid application(s)</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigate('/vendor/payments')}
+                    className="btn btn-warning btn-lg gap-2 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
+                      <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
+                    </svg>
+                    Pay Now
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {pendingPayments.slice(0, 3).map((app, idx) => {
+                    const timeLeft = app.paymentDeadline ? 
+                      Math.ceil((new Date(app.paymentDeadline) - new Date()) / (1000 * 60 * 60 * 24)) : 0;
+                    return (
+                      <div key={idx} className="bg-white bg-opacity-20 rounded-lg p-3">
+                        <p className="font-bold text-sm">
+                          {app.type === 'bazaar' ? app.bazaarId?.title || 'Bazaar' : 'Platform Booth'}
+                        </p>
+                        <p className="text-xs text-red-100">
+                          {app.paymentAmount} EGP • {timeLeft} day(s) left
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

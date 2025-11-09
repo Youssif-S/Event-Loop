@@ -35,6 +35,18 @@ const platformBoothApplicationSchema = new mongoose.Schema({
     enum: ['pending', 'approved', 'rejected'],
     default: 'pending',
   },
+  paymentStatus: {
+    type: String,
+    enum: ['unpaid', 'paid', 'refunded'],
+    default: 'unpaid',
+  },
+  paymentAmount: {
+    type: Number,
+    default: 0,
+  },
+  paidAt: {
+    type: Date,
+  },
   appliedAt: {
     type: Date,
     default: Date.now,
@@ -56,6 +68,13 @@ const platformBoothApplicationSchema = new mongoose.Schema({
   endDate: {
     type: Date,
   },
+  paymentDeadline: {
+    type: Date
+  },
+  autoRejectedForPayment: {
+    type: Boolean,
+    default: false
+  }
 });
 
 // Validation: attendees must have at least 1 and at most 5

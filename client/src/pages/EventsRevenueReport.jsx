@@ -103,9 +103,11 @@ export default function EventsRevenueReport() {
   }, {});
 
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-EG', {
       style: 'currency',
-      currency: 'USD'
+      currency: 'EGP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
     }).format(amount);
   };
 
@@ -168,46 +170,73 @@ export default function EventsRevenueReport() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-green-600 to-emerald-600 shadow-xl">
-        <div className="container mx-auto px-6 py-8">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => navigate(-1)}
-                className="btn btn-circle btn-ghost hover:bg-white hover:bg-opacity-20 border-2 border-white text-white"
-                title="Go Back"
-              >
-                <FaArrowLeft className="text-xl text-white" />
-              </button>
+      <div style={{
+        background: '#ffffff',
+        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+        borderBottom: '3px solid #10b981',
+        padding: '0'
+      }}>
+        <div className="container mx-auto px-6 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-5">
+              <div style={{
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                borderRadius: '16px',
+                padding: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <FaDollarSign style={{ fontSize: '40px', color: '#ffffff' }} />
+              </div>
               <div>
-                <h1 className="text-4xl font-bold text-green-900 flex items-center gap-3">
-                  <FaDollarSign className="text-green-900" /> 
-                  <span className="text-green-900">Revenue Analytics</span>
+                <h1 style={{
+                  fontSize: '32px',
+                  fontWeight: '700',
+                  color: '#059669',
+                  margin: '0',
+                  lineHeight: '1.2',
+                  letterSpacing: '-0.5px'
+                }}>
+                  Revenue Analytics
                 </h1>
-                <p className="text-green-800 mt-2 text-lg font-semibold">Sales report containing all revenue from different events</p>
+                <p style={{
+                  fontSize: '16px',
+                  fontWeight: '500',
+                  color: '#10b981',
+                  margin: '4px 0 0 0',
+                  lineHeight: '1.4'
+                }}>
+                  Sales report containing all revenue from different events (EGP)
+                </p>
               </div>
             </div>
             <button
-              onClick={() => {
-                const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-                if (token) {
-                  const payload = JSON.parse(atob(token.split('.')[1]));
-                  const role = payload.role;
-                  if (role === 'admin') {
-                    navigate('/admin/dashboard');
-                  } else if (role === 'event_office') {
-                    navigate('/events-office/dashboard');
-                  } else {
-                    navigate('/dashboard');
-                  }
-                } else {
-                  navigate('/dashboard');
-                }
+              onClick={() => navigate('/events-office/dashboard')}
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                border: 'none',
+                boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.2s ease'
               }}
-              className="btn border-2 border-white bg-white text-green-600 hover:bg-green-100 hover:border-white gap-2 font-bold"
+              onMouseOver={(e) => {
+                e.currentTarget.style.transform = 'scale(1.05)';
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.4)';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.transform = 'scale(1)';
+                e.currentTarget.style.boxShadow = '0 2px 8px rgba(16, 185, 129, 0.3)';
+              }}
+              title="Back to Dashboard"
             >
-              <FaArrowLeft className="text-green-600" /> 
-              <span className="text-green-600">Back to Dashboard</span>
+              <FaArrowLeft style={{ fontSize: '24px', color: '#ffffff' }} />
             </button>
           </div>
         </div>

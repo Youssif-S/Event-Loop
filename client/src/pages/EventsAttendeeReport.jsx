@@ -149,7 +149,7 @@ export default function EventsAttendeeReport() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-      {/* Header */}
+      {/* Header - FIXED */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xl">
         <div className="container mx-auto px-6 py-8">
           <div className="flex items-center justify-between gap-4">
@@ -159,37 +159,41 @@ export default function EventsAttendeeReport() {
                 className="btn btn-circle btn-ghost hover:bg-white hover:bg-opacity-20 border-2 border-white text-white"
                 title="Go Back"
               >
-                <FaArrowLeft className="text-xl text-white" />
+                <FaArrowLeft className="text-xl" />
               </button>
               <div>
-                <h1 className="text-4xl font-bold text-blue-900 flex items-center gap-3">
-                  <FaChartBar className="text-blue-900" /> 
-                  <span className="text-blue-900">Attendee Analytics</span>
+                <h1 className="text-4xl font-bold text-white flex items-center gap-3">
+                  <FaChartBar /> 
+                  <span>Attendee Analytics</span>
                 </h1>
-                <p className="text-blue-800 mt-2 text-lg font-semibold">Comprehensive attendance insights across all events</p>
+                <p className="text-white text-opacity-90 mt-2 text-lg">Comprehensive attendance insights across all events</p>
               </div>
             </div>
             <button
               onClick={() => {
                 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
                 if (token) {
-                  const payload = JSON.parse(atob(token.split('.')[1]));
-                  const role = payload.role;
-                  if (role === 'admin') {
-                    navigate('/admin/dashboard');
-                  } else if (role === 'event_office') {
-                    navigate('/events-office/dashboard');
-                  } else {
+                  try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    const role = payload.role;
+                    if (role === 'admin') {
+                      navigate('/admin/dashboard');
+                    } else if (role === 'event_office') {
+                      navigate('/events-office/dashboard');
+                    } else {
+                      navigate('/dashboard');
+                    }
+                  } catch (err) {
                     navigate('/dashboard');
                   }
                 } else {
                   navigate('/dashboard');
                 }
               }}
-              className="btn border-2 border-white bg-white text-blue-600 hover:bg-blue-100 hover:border-white gap-2 font-bold"
+              className="btn bg-white text-blue-600 hover:bg-blue-50 border-white gap-2 font-bold"
             >
-              <FaArrowLeft className="text-blue-600" /> 
-              <span className="text-blue-600">Back to Dashboard</span>
+              <FaArrowLeft /> 
+              <span>Back to Dashboard</span>
             </button>
           </div>
         </div>

@@ -306,24 +306,83 @@ export default function EventsOfficeEvents() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 via-green-50 to-emerald-50">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-teal-600 to-green-600 text-white shadow-lg">
+      {/* Header - White background with GREEN text */}
+      <div
+        style={{
+          background: "#ffffff",
+          boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+          borderBottom: "3px solid #10b981",
+          padding: "0",
+        }}
+      >
         <div className="container mx-auto px-6 py-6">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-5">
+              <div
+                style={{
+                  background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                  borderRadius: "16px",
+                  padding: "16px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <FaCalendarAlt style={{ fontSize: "40px", color: "#ffffff" }} />
+              </div>
+              <div>
+                <h1
+                  style={{
+                    fontSize: "32px",
+                    fontWeight: "700",
+                    color: "#059669",
+                    margin: "0",
+                    lineHeight: "1.2",
+                    letterSpacing: "-0.5px",
+                  }}
+                >
+                  Manage Events
+                </h1>
+                <p
+                  style={{
+                    fontSize: "16px",
+                    fontWeight: "500",
+                    color: "#10b981",
+                    margin: "4px 0 0 0",
+                    lineHeight: "1.4",
+                  }}
+                >
+                  View and manage all campus events
+                </p>
+              </div>
+            </div>
             <button
               onClick={() => navigate("/events-office/dashboard")}
-              className="btn btn-circle btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
+              style={{
+                width: "56px",
+                height: "56px",
+                borderRadius: "50%",
+                background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                border: "none",
+                boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.2s ease",
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.transform = "scale(1.05)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.transform = "scale(1)";
+                e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
+              }}
+              title="Back to Dashboard"
             >
-              <FaArrowLeft />
+              <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
             </button>
-            <div>
-              <h1 className="text-3xl font-bold flex items-center gap-3">
-                <FaCalendarAlt /> Manage Events
-              </h1>
-              <p className="text-teal-100 mt-1">
-                View and manage all campus events
-              </p>
-            </div>
           </div>
         </div>
       </div>

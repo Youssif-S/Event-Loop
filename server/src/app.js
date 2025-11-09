@@ -12,6 +12,8 @@ import { fileURLToPath } from 'url';
 import gymSessionRouter from './routes/GymSessionRouter.js';
 import { GymSession } from './models/GymSession.js';
 import notificationRoutes from './routes/notifications.js'; // added
+import vendorAttendeeIdRoutes from './routes/vendorAttendeeIds.js';
+import bazaarRoutes from './routes/bazaars.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -34,6 +36,10 @@ app.use('/api', platformBoothRoutes);
 app.use('/api/courts', courtsRoutes);
 app.use('/api/sessions', gymSessionRouter);
 app.use('/api/notifications', notificationRoutes); // added
+app.use('/api/vendor-attendee-ids', vendorAttendeeIdRoutes);
+app.use('/api/bazaars', bazaarRoutes);
+app.use('/api/bazaar-applications', bazaarApplicationRoutes);
+app.use('/uploads', express.static('uploads'));
 
 // TEMP: Seed mock gym sessions for quick testing
 app.post('/api/sessions/seed', async (req, res) => {
@@ -105,5 +111,8 @@ app.use((err, req, res, next) => {
   console.error(err);
   res.status(err.status || 500).json({ message: err.message || 'Server Error' });
 });
+
+// Mount other routers
+app.use('/api', platformBoothRoutes);
 
 export default app;

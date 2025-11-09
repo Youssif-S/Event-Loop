@@ -1,48 +1,39 @@
 import express from 'express';
 import {
-  applyToBazaar,
   getMyApplications,
-  getBazaarApplications,
   updateApplicationStatus,
   cancelApplication,
+  confirmPayment,
+  simulatePayment
 } from '../controllers/bazaarApplicationController.js';
 import { requireAuth, requireRoles } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Vendor routes - apply to a bazaar
-router.post(
-  '/bazaars/:bazaarId/applications',
-  requireAuth,
-  requireRoles('vendor'),
-  applyToBazaar
-);
+// Middleware to check if user is admin or event_office
+const requireEventOfficeOrAdmin = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+  if (req.user.role !== 'admin' && req.user.role !== 'event_office') {
+    return res.status(403).json({ message: 'Forbidden: Requires admin or event office role' });
+  }
+  next();
+};
 
-// Vendor routes - get my applications
-router.get('/bazaars/applications/my', requireAuth, requireRoles('vendor'), getMyApplications);
+// GET /api/bazaar-applications/my
+router.get('/my', requireAuth, getMyApplications);
 
-// Vendor routes - cancel my application
-router.delete(
-  '/bazaars/applications/:applicationId',
-  requireAuth,
-  requireRoles('vendor'),
-  cancelApplication
-);
+// POST /api/bazaar-applications/:applicationId/confirm-payment
+router.post('/:applicationId/confirm-payment', requireAuth, requireEventOfficeOrAdmin, confirmPayment);
 
-// Admin/Event Office routes - get all applications for a bazaar
-router.get(
-  '/bazaars/:bazaarId/applications',
-  requireAuth,
-  requireRoles('admin', 'event_office'),
-  getBazaarApplications
-);
+// PATCH /api/bazaar-applications/:applicationId
+router.patch('/:applicationId', requireAuth, requireEventOfficeOrAdmin, updateApplicationStatus);
 
-// Admin/Event Office routes - update application status
-router.patch(
-  '/bazaars/applications/:applicationId',
-  requireAuth,
-  requireRoles('admin', 'event_office'),
-  updateApplicationStatus
-);
+// DELETE /api/bazaar-applications/:applicationId
+router.delete('/:applicationId', requireAuth, cancelApplication);
+
+// Vendor simulates payment
+router.post('/:applicationId/simulate-payment', requireAuth, requireRoles('vendor'), simulatePayment);
 
 export default router;

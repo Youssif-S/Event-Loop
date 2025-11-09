@@ -46,11 +46,16 @@ import EventsAttendeeReport from '../pages/EventsAttendeeReport';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
 import NotificationsPage from '../pages/NotificationsPage';
+import VendorUploadAttendeeIds from '../pages/VendorUploadAttendeeIds';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 export default function AppRouter() {
   return (
     <Routes>
+      {/* LANDING PAGE - This is the homepage before login */}
       <Route path="/" element={<Landing />} />
+      
+      {/* Auth Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/events/browse" element={<EventsBrowse />} />
@@ -75,6 +80,17 @@ export default function AppRouter() {
       <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
       <Route path="/vendor/platform/apply" element={<VendorPlatformApply />} />
       <Route path="/vendor/applications" element={<VendorApplications />} />
+      
+      {/* Vendor booth applications route (add after /vendor/applications) */}
+      <Route 
+        path="/vendor/booth-applications" 
+        element={
+          <ErrorBoundary>
+            <MyPlatformApplications />
+          </ErrorBoundary>
+        } 
+      />
+
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
@@ -86,7 +102,7 @@ export default function AppRouter() {
       {/* Events Office Routes */}
       <Route path="/events-office/dashboard" element={<EventsOfficeDashboard />} />
       <Route path="/events-office/events" element={<EventsOfficeEvents />} />
-      <Route path="/events-office/platform-applications" element={<EventsOfficePlatformApplications />} />
+      <Route path="/events-office/platform_applications" element={<EventsOfficePlatformApplications />} />
       <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
       <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
       
@@ -127,7 +143,7 @@ export default function AppRouter() {
       />
 
       <Route path="/notifications" element={<NotificationsPage />} />
-
+      <Route path="/vendor/upload-ids/:applicationType/:applicationId" element={<VendorUploadAttendeeIds />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

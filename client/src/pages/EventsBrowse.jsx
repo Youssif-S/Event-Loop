@@ -7,15 +7,27 @@ export default function EventsBrowse() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('browse_searchQuery') || "");
+  const [typeFilter, setTypeFilter] = useState(() => sessionStorage.getItem('browse_typeFilter') || "");
   const navigate = useNavigate();
-  const [sortOption, setSortOption] = useState('none');
-  const [creatorNameFilter, setCreatorNameFilter] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
-  const [startDateFilter, setStartDateFilter] = useState("");
-  const [endDateFilter, setEndDateFilter] = useState("");
-  const [showPastEvents, setShowPastEvents] = useState(false);
+  const [sortOption, setSortOption] = useState(() => sessionStorage.getItem('browse_sortOption') || 'none');
+  const [creatorNameFilter, setCreatorNameFilter] = useState(() => sessionStorage.getItem('browse_creatorNameFilter') || "");
+  const [locationFilter, setLocationFilter] = useState(() => sessionStorage.getItem('browse_locationFilter') || "");
+  const [startDateFilter, setStartDateFilter] = useState(() => sessionStorage.getItem('browse_startDateFilter') || "");
+  const [endDateFilter, setEndDateFilter] = useState(() => sessionStorage.getItem('browse_endDateFilter') || "");
+  const [showPastEvents, setShowPastEvents] = useState(() => sessionStorage.getItem('browse_showPastEvents') === 'true');
+  
+  // Save filters to sessionStorage whenever they change
+  useEffect(() => {
+    sessionStorage.setItem('browse_searchQuery', searchQuery);
+    sessionStorage.setItem('browse_typeFilter', typeFilter);
+    sessionStorage.setItem('browse_sortOption', sortOption);
+    sessionStorage.setItem('browse_creatorNameFilter', creatorNameFilter);
+    sessionStorage.setItem('browse_locationFilter', locationFilter);
+    sessionStorage.setItem('browse_startDateFilter', startDateFilter);
+    sessionStorage.setItem('browse_endDateFilter', endDateFilter);
+    sessionStorage.setItem('browse_showPastEvents', showPastEvents);
+  }, [searchQuery, typeFilter, sortOption, creatorNameFilter, locationFilter, startDateFilter, endDateFilter, showPastEvents]);
   
   useEffect(() => {
     fetchEvents();
