@@ -6,7 +6,8 @@ import {
   getMyApplications,
   approveApplication,
   rejectApplication,
-  getApprovedPrograms
+  getApprovedPrograms,
+  cancelParticipation
 } from '../controllers/loyaltyProgramController.js';
 
 const router = express.Router();
@@ -17,6 +18,7 @@ router.get('/approved', getApprovedPrograms);
 // Protected routes
 router.post('/applications', requireAuth, submitApplication);
 router.get('/applications/my', requireAuth, getMyApplications);
+router.delete('/applications/:id', requireAuth, cancelParticipation);
 
 // Admin/Events Office routes
 router.get('/applications', requireAuth, getAllApplications);

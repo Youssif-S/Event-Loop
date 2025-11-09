@@ -10,9 +10,11 @@ export default function VendorDashboard() {
   const [bazaars, setBazaars] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [approvedLoyaltyProgram, setApprovedLoyaltyProgram] = useState(null);
 
   useEffect(() => {
     loadUpcomingBazaars();
+    loadLoyaltyProgramStatus();
   }, []);
 
   const loadUpcomingBazaars = async () => {
@@ -60,6 +62,26 @@ export default function VendorDashboard() {
     } finally {
       console.log('[VendorDashboard] Finished loading');
       setIsLoading(false);
+    }
+  };
+
+  const loadLoyaltyProgramStatus = async () => {
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    if (!token) return;
+
+    try {
+      const response = await fetch(`${API_BASE}/loyalty-program/applications/my`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Find the approved application
+        const approved = data.applications?.find(app => app.status === 'approved');
+        setApprovedLoyaltyProgram(approved || null);
+      }
+    } catch (err) {
+      console.error('[VendorDashboard] Error loading loyalty program status:', err);
     }
   };
 
@@ -167,18 +189,24 @@ export default function VendorDashboard() {
             <span>Apply for Platform Booth</span>
           </button>
           <button
-            onClick={() => navigate('/vendor/loyalty/apply')}
+            onClick={() => navigate(approvedLoyaltyProgram ? '/vendor/loyalty/status' : '/vendor/loyalty/apply')}
             className="btn btn-md h-14 text-base bg-amber-600 text-white border-none shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
             style={{
-              backgroundImage: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
+              backgroundImage: approvedLoyaltyProgram 
+                ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
+                : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #d97706 0%, #b45309 100%)'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundImage = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundImage = approvedLoyaltyProgram 
+              ? 'linear-gradient(135deg, #059669 0%, #047857 100%)' 
+              : 'linear-gradient(135deg, #d97706 0%, #b45309 100%)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundImage = approvedLoyaltyProgram 
+              ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
+              : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
             </svg>
-            <span>Apply for Loyalty Program</span>
+            <span>{approvedLoyaltyProgram ? 'Loyalty Program Status ✓' : 'Apply for Loyalty Program'}</span>
           </button>
           <button
             onClick={() => navigate('/events/browse')}

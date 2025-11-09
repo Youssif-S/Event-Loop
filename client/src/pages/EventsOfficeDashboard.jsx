@@ -279,6 +279,20 @@ export default function EventsOfficeDashboard() {
             <p className="text-gray-600">Review vendor loyalty program requests</p>
           </button>
 
+          {/* View Loyalty Programs */}
+          <button
+            onClick={() => navigate('/loyalty-programs')}
+            className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 text-left group"
+          >
+            <div className="flex items-center mb-4">
+              <div className="bg-gradient-to-br from-yellow-500 to-orange-500 rounded-full p-4 group-hover:scale-110 transition-transform">
+                <FaGift className="text-3xl text-white" />
+              </div>
+            </div>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">View Loyalty Partners</h3>
+            <p className="text-gray-600">Browse all active loyalty program discounts</p>
+          </button>
+
           {/* Pending Workshops */}
           <button
             onClick={() => navigate('/events-office/pending-workshops')}

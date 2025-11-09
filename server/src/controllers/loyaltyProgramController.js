@@ -1,5 +1,42 @@
 import LoyaltyProgramApplication from '../models/LoyaltyProgramApplication.js';
 import { User } from '../models/User.js';
+import Notification from '../models/Notification.js';
+
+// Helper function to notify admins and events office
+const notifyAdminsAndEventsOffice = async (application, vendorName) => {
+  try {
+    // Find all admin and event_office users
+    const adminsAndEventsOffice = await User.find({
+      role: { $in: ['admin', 'event_office'] }
+    }).select('_id').lean();
+
+    if (adminsAndEventsOffice.length === 0) {
+      console.log('[LoyaltyProgram] No admins or events office users found to notify');
+      return;
+    }
+
+    const message = `New Loyalty Program Application from ${vendorName} - ${application.discountRate}% discount`;
+    
+    const notifications = adminsAndEventsOffice.map(user => ({
+      userId: user._id,
+      type: 'loyalty_program_application',
+      message,
+      read: false,
+      metadata: {
+        applicationId: application._id,
+        vendorName,
+        discountRate: application.discountRate,
+        promoCode: application.promoCode
+      }
+    }));
+
+    await Notification.insertMany(notifications);
+    console.log(`[LoyaltyProgram] Created ${notifications.length} notifications for new application`);
+  } catch (error) {
+    console.error('[LoyaltyProgram] Error creating notifications:', error);
+    // Don't throw - notifications are not critical for application submission
+  }
+};
 
 // @desc    Submit a loyalty program application
 // @route   POST /api/loyalty-program/applications
@@ -58,6 +95,9 @@ export const submitApplication = async (req, res) => {
       promoCode: promoCode.trim(),
       termsAndConditions: termsAndConditions.trim()
     });
+
+    // Notify admins and events office about new application
+    await notifyAdminsAndEventsOffice(application, vendor.companyName || vendor.username);
 
     res.status(201).json({
       message: 'Loyalty program application submitted successfully',
@@ -220,6 +260,43 @@ export const getApprovedPrograms = async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching approved loyalty programs:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// @desc    Cancel vendor's participation in loyalty program (delete their application)
+// @route   DELETE /api/loyalty-program/applications/:id
+// @access  Vendor (own application only)
+export const cancelParticipation = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user._id || req.user.id || req.user.userId;
+
+    const application = await LoyaltyProgramApplication.findById(id);
+    
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found' });
+    }
+
+    // Verify the application belongs to the requesting vendor
+    if (application.vendor.toString() !== userId.toString()) {
+      return res.status(403).json({ message: 'You can only cancel your own applications' });
+    }
+
+    // Only allow cancelling approved applications
+    if (application.status !== 'approved') {
+      return res.status(400).json({ 
+        message: 'You can only cancel approved loyalty program participation' 
+      });
+    }
+
+    await LoyaltyProgramApplication.findByIdAndDelete(id);
+
+    res.status(200).json({
+      message: 'Successfully cancelled loyalty program participation'
+    });
+  } catch (error) {
+    console.error('Error cancelling loyalty program participation:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
