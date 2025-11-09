@@ -1,7 +1,6 @@
 import VendorAttendeeId from '../models/VendorAttendeeId.js';
 import { BazaarApplication } from '../models/BazaarApplication.js';
 import { PlatformBoothApplication } from '../models/PlatformBoothApplication.js'; // Changed: added curly braces
-import { Event } from '../models/Event.js';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
