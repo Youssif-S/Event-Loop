@@ -113,6 +113,5 @@ app.use((err, req, res, next) => {
 });
 
 // Mount other routers
-app.use('/api', platformBoothRoutes);
 
 export default app;
