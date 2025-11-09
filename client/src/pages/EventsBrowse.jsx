@@ -87,55 +87,142 @@ export default function EventsBrowse() {
     }
   };
 
-const fetchFavorites = async () => {
-  try {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-    
-    const response = await fetch(`${API_BASE}/users/favorites`, {
-      headers: {
-        'Authorization': `Bearer ${token}`
+  const fetchFavorites = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      
+      const response = await fetch(`${API_BASE}/users/favorites`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFavorites(data.favorites.map(e => e._id));
       }
-    });
-    if (response.ok) {
-      const data = await response.json();
-      setFavorites(data.favorites.map(e => e._id));
+    } catch (err) {
+      console.error('Failed to fetch favorites:', err);
     }
-  } catch (err) {
-    console.error('Failed to fetch favorites:', err);
-  }
-};
+  };
 
-const fetchFavoritesWithEvents = async () => {
-  setLoading(true);
-  setError("");
-  try {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setError('Please login to view favorites');
-      setEvents([]);
-      return;
-    }
-    
-    const response = await fetch(`${API_BASE}/users/favorites`, {
-      headers: {
-        'Authorization': `Bearer ${token}`
+  const fetchFavoritesWithEvents = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setError('Please login to view favorites');
+        setEvents([]);
+        return;
       }
-    });
-    
-    if (response.ok) {
-      const data = await response.json();
-      setFavorites(data.favorites.map(e => e._id));
-      setEvents(data.favorites || []); // Display favorites as events
-    } else {
-      setError('Failed to fetch favorites');
+      
+      const response = await fetch(`${API_BASE}/users/favorites`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setFavorites(data.favorites.map(e => e._id));
+        
+        // Apply filters to favorites
+        let filtered = data.favorites || [];
+        
+        // Search filter
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          filtered = filtered.filter(e => 
+            e.title?.toLowerCase().includes(query) ||
+            e.description?.toLowerCase().includes(query) ||
+            e.location?.toLowerCase().includes(query)
+          );
+        }
+        
+        // Type filter
+        if (typeFilter) {
+          filtered = filtered.filter(e => e.type === typeFilter);
+        }
+        
+        // Creator name filter
+        if (creatorNameFilter) {
+          const creatorQuery = creatorNameFilter.toLowerCase();
+          filtered = filtered.filter(e => 
+            e.createdBy && 
+            (`${e.createdBy.firstName} ${e.createdBy.lastName}`.toLowerCase().includes(creatorQuery))
+          );
+        }
+        
+        // Location filter
+        if (locationFilter) {
+          const locQuery = locationFilter.toLowerCase();
+          filtered = filtered.filter(e => e.location?.toLowerCase().includes(locQuery));
+        }
+        
+        // Date range filters
+        if (startDateFilter) {
+          const startDate = new Date(startDateFilter);
+          filtered = filtered.filter(e => new Date(e.startAt) >= startDate);
+        }
+        if (endDateFilter) {
+          const endDate = new Date(endDateFilter);
+          endDate.setHours(23, 59, 59, 999); // Include events on end date
+          filtered = filtered.filter(e => new Date(e.startAt) <= endDate);
+        }
+        
+        // Sort
+        if (sortOption === 'date-asc') {
+          filtered.sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
+        } else if (sortOption === 'date-desc') {
+          filtered.sort((a, b) => new Date(b.startAt) - new Date(a.startAt));
+        }
+        
+        setEvents(filtered);
+      } else {
+        setError('Failed to fetch favorites');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
+
+  const toggleFavorite = async (eventId, e) => {
+    e.stopPropagation(); // Prevent card click
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        alert('Please login to add favorites');
+        return;
+      }
+
+      const isFavorite = favorites.includes(eventId);
+      const method = isFavorite ? 'DELETE' : 'POST';
+      
+      const response = await fetch(`${API_BASE}/users/favorites/${eventId}`, {
+        method,
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        if (isFavorite) {
+          setFavorites(favorites.filter(id => id !== eventId));
+        } else {
+          setFavorites([...favorites, eventId]);
+        }
+      } else {
+        const data = await response.json();
+        alert(data.message || 'Failed to update favorites');
+      }
+    } catch (err) {
+      console.error('Failed to toggle favorite:', err);
+      alert('Failed to update favorites');
+    }
+  };
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString("en-US", {
