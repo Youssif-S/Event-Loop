@@ -7,10 +7,15 @@ import { sendCommentDeletionWarning } from '../services/emailService.js';
 // GET /api/events?upcoming=true
 export async function listEvents(req, res, next) {
   try {
-    const { upcoming, q, type, sortBy, order, creatorName, location, startDate, endDate } = req.query;
+    const { upcoming, q, type, sortBy, order, creatorName, location, startDate, endDate, includeArchived } = req.query;
     const now = new Date();
     const filter = {};
     const andClauses = [];
+
+    // By default, exclude archived events unless specifically requested
+    if (includeArchived !== 'true') {
+      andClauses.push({ $or: [{ isArchived: false }, { isArchived: { $exists: false } }] });
+    }
 
     if (upcoming === "true") {
       andClauses.push({ startAt: { $gte: now } });
@@ -778,6 +783,77 @@ export async function requestWorkshopEdits(req, res, next) {
     }
 
     res.json({ message: 'Edit request sent to professor successfully', workshop });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/events/:id/archive - archive a past event (event_office only)
+export async function archiveEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    // Only allow event_office and admin to archive events
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Only event office can archive events' });
+    }
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Check if event has already passed
+    const now = new Date();
+    if (event.endAt && new Date(event.endAt) > now) {
+      return res.status(400).json({ message: 'Cannot archive an event that has not ended yet. Event ends at: ' + event.endAt });
+    } else if (!event.endAt && new Date(event.startAt) > now) {
+      return res.status(400).json({ message: 'Cannot archive an event that has not started yet' });
+    }
+
+    // Check if already archived
+    if (event.isArchived) {
+      return res.status(400).json({ message: 'Event is already archived' });
+    }
+
+    // Archive the event
+    event.isArchived = true;
+    event.archivedAt = new Date();
+    event.archivedBy = req.user.id;
+    await event.save();
+
+    res.json({ message: 'Event archived successfully', event });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/events/:id/unarchive - unarchive an event (event_office only)
+export async function unarchiveEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    // Only allow event_office and admin to unarchive events
+    if (!req.user || (req.user.role !== 'event_office' && req.user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Only event office can unarchive events' });
+    }
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    if (!event.isArchived) {
+      return res.status(400).json({ message: 'Event is not archived' });
+    }
+
+    // Unarchive the event
+    event.isArchived = false;
+    event.archivedAt = null;
+    event.archivedBy = null;
+    await event.save();
+
+    res.json({ message: 'Event unarchived successfully', event });
   } catch (err) {
     next(err);
   }
