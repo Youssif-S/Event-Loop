@@ -831,17 +831,17 @@ export async function rateEvent(req, res, next) {
     const hasAttended = event.attendees && event.attendees.some(
       userId => userId.toString() === req.user.id
     );
-    
+    console.log(event.attendees, req.user.id, hasAttended);
     if (!hasAttended) {
       return res.status(403).json({ 
         message: 'You must have attended this event to rate it' 
       });
     }
     
-    // Check if event has already ended (optional - you can remove this if you want)
-    if (new Date(event.endAt) > new Date()) {
+    // Check if event has already started (optional - you can remove this if you want)
+    if (new Date(event.startAt) > new Date()) {
       return res.status(400).json({ 
-        message: 'You can only rate events that have ended' 
+        message: 'You can only rate events that have started' 
       });
     }
     
