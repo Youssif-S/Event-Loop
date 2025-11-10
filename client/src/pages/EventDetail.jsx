@@ -411,34 +411,45 @@ export default function EventDetail() {
               </div>
             )}
 
-            {(isRegistered || isAdmin) && (
-              <div className="bg-white rounded-3xl shadow-lg p-8">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                   <FaCommentAlt className="text-primary" /> Discussion
-                </h2>
+            {hasStarted && (
+              <div className="mb-8 p-6 bg-indigo-50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    {isRegistered ? 'Rate this event' : 'Event Rating'}
+                  </h2>
+                  {/* ADDED: View-only average for everyone */}
+                  <p className="text-md text-gray-600">
+                    Average Rating: <span className="font-bold text-primary">{event.averageRating?.toFixed(1) || 'N/A'}</span> / 5 ★
+                  </p>
+                </div>
 
-                {/* Rating: Allow if registered and event has started */}
-                {isRegistered && hasStarted && (
-                  <div className="mb-8 p-6 bg-indigo-50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div>
-                      <h3 className="font-bold text-gray-900">Rate this event</h3>
-                      <p className="text-sm text-gray-600">How was your experience?</p>
-                    </div>
-                    <div className="flex gap-2">
-                      {[1, 2, 3, 4, 5].map(star => (
-                        <button
-                          key={star}
-                          disabled={isSubmittingRating}
-                          onClick={() => handleRating(star)}
-                          className={`text-3xl transition-transform hover:scale-110 ${star <= (userRating || event.averageRating || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
-                        >
-                          ★
-                        </button>
-                      ))}
-                    </div>
+                {/* KEEP: Interactive stars ONLY for registered users */}
+                {isRegistered && (
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4, 5].map(star => (
+                      <button
+                        key={star}
+                        disabled={isSubmittingRating}            
+                        onClick={() => handleRating(star)}       
+                        className={`text-3xl transition-transform hover:scale-110 ${
+                          star <= (userRating || event.averageRating || 0)
+                            ? 'text-yellow-400'
+                            : 'text-gray-300'
+                        }`}
+                      >
+                        ★
+                      </button>
+                    ))}
                   </div>
                 )}
+              </div>
+            )}
+            <div className="bg-white rounded-3xl shadow-lg p-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                  <FaCommentAlt className="text-primary" /> Discussion
+              </h2>
 
+              {(isRegistered || isAdmin) && (
                 <form onSubmit={handleCommentSubmit} className="mb-8">
                   <textarea
                     className="w-full p-4 border-2 border-gray-100 rounded-2xl focus:border-primary focus:ring-0 transition-colors resize-none bg-slate-50"
@@ -458,38 +469,37 @@ export default function EventDetail() {
                     </button>
                   </div>
                 </form>
-
-                <div className="space-y-6">
-                  {comments.map(comment => (
-                     <div key={comment._id} className="flex gap-4">
-                        <div className="flex-shrink-0 w-12 h-12 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm">
-                           {comment.userId?.firstName?.[0] || '?'}
-                        </div>
-                        <div className="flex-grow bg-gray-50 p-4 rounded-2xl rounded-tl-none">
-                           <div className="flex justify-between items-start mb-1">
-                              <span className="font-bold text-gray-900">
-                                {comment.userId?.firstName} {comment.userId?.lastName}
-                              </span>
-                              <span className="text-xs text-gray-500">{new Date(comment.createdAt).toLocaleDateString()}</span>
-                           </div>
-                           <p className="text-gray-700">{comment.text}</p>
-                           {(isAdmin || user?.id === comment.userId?._id) && (
-                             <button 
-                               onClick={() => handleDeleteComment(comment._id)}
-                               className="text-red-400 text-sm hover:text-red-600 mt-2 flex items-center gap-1"
-                             >
-                               <FaTrash size={12} /> Delete
-                             </button>
-                           )}
-                        </div>
-                     </div>
-                  ))}
-                  {comments.length === 0 && (
-                    <p className="text-center text-gray-500 py-4">No comments yet.</p>
-                  )}
-                </div>
+              )}
+              <div className="space-y-6">
+                {comments.map(comment => (
+                    <div key={comment._id} className="flex gap-4">
+                      <div className="flex-shrink-0 w-12 h-12 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                          {comment.userId?.firstName?.[0] || '?'}
+                      </div>
+                      <div className="flex-grow bg-gray-50 p-4 rounded-2xl rounded-tl-none">
+                          <div className="flex justify-between items-start mb-1">
+                            <span className="font-bold text-gray-900">
+                              {comment.userId?.firstName} {comment.userId?.lastName}
+                            </span>
+                            <span className="text-xs text-gray-500">{new Date(comment.createdAt).toLocaleDateString()}</span>
+                          </div>
+                          <p className="text-gray-700">{comment.text}</p>
+                          {(isAdmin || user?.id === comment.userId?._id) && (
+                            <button 
+                              onClick={() => handleDeleteComment(comment._id)}
+                              className="text-red-400 text-sm hover:text-red-600 mt-2 flex items-center gap-1"
+                            >
+                              <FaTrash size={12} /> Delete
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                ))}
+                {comments.length === 0 && (
+                  <p className="text-center text-gray-500 py-4">No comments yet.</p>
+                )}
               </div>
-            )}
+            </div>
           </div>
 
           {/* Right Column: Sticky Action Card */}
