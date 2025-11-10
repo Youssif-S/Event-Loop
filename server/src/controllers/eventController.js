@@ -303,6 +303,13 @@ export async function updateEvent(req, res, next) {
       registrationEnabled: Joi.boolean().optional(),
       // Trip-specific field
       price: Joi.number().min(0).optional(),
+      // Workshop approval fields (for event_office/admin)
+      pendingApproval: Joi.string().valid("Accepted", "Rejected", "Pending").optional(),
+      rejectionReason: Joi.string().allow("").optional(),
+      editFeedback: Joi.string().allow("").optional(),
+      adminFeedback: Joi.string().allow("").optional(),
+      requestedEdits: Joi.string().allow("").optional(),
+      needsRevision: Joi.boolean().optional(),
     }).min(1);
 
     const { value, error } = schema.validate(req.body);
@@ -378,6 +385,12 @@ export async function updateEvent(req, res, next) {
       }
     }
 
+    // Detect if this is a professor resubmitting a rejected/needs-revision workshop
+    const isProfessorResubmit = 
+      req.user.role === "professor" && 
+      event.type === "workshop" && 
+      (event.pendingApproval === "Rejected" || event.needsRevision === true);
+
     // Prevent professors from changing protected fields
     let updates = { ...value };
     if (req.user.role === "professor") {
@@ -386,7 +399,18 @@ export async function updateEvent(req, res, next) {
       delete updates.attendees;
       delete updates.vendors;
       delete updates.price;
+      
+      // Auto-change status to Pending when professor resubmits after rejection
+      if (isProfessorResubmit) {
+        updates.pendingApproval = "Pending";
+        updates.needsRevision = false;
+        updates.rejectionReason = null;
+        updates.editFeedback = null;
+      }
     }
+
+    // Store old status for notification comparison
+    const oldStatus = event.pendingApproval;
 
     Object.assign(event, updates);
     // Ensure professors cannot change the event type even if they attempted to send it
@@ -394,6 +418,29 @@ export async function updateEvent(req, res, next) {
       event.type = originalType;
     }
     await event.save();
+
+    // Send notifications for workshop status changes
+    if (event.type === "workshop") {
+      try {
+        const { createWorkshopNotifications, createWorkshopStatusNotification } = await import('./notificationController.js');
+        
+        // If professor resubmitted, notify event office
+        if (isProfessorResubmit && event.pendingApproval === "Pending") {
+          await createWorkshopNotifications(event, true);
+        }
+        
+        // If event office/admin changed the status, notify the professor
+        if ((req.user.role === "event_office" || req.user.role === "admin") && 
+            oldStatus !== event.pendingApproval && 
+            event.createdBy) {
+          const feedback = event.rejectionReason || event.editFeedback || '';
+          await createWorkshopStatusNotification(event, event.createdBy, event.pendingApproval, feedback);
+        }
+      } catch (notifErr) {
+        console.error('Failed to send workshop update notifications:', notifErr);
+      }
+    }
+
     res.json(event);
   } catch (err) {
     next(err);
@@ -531,6 +578,14 @@ export async function createWorkshop(req, res, next) {
       pendingApproval: "Pending",
     });
 
+    // Send notifications to event office about new workshop submission
+    try {
+      const { createWorkshopNotifications } = await import('./notificationController.js');
+      await createWorkshopNotifications(workshop, false);
+    } catch (notifErr) {
+      console.error('Failed to send workshop submission notifications:', notifErr);
+    }
+
     res.status(201).json(workshop);
   } catch (err) {
     next(err);
@@ -606,6 +661,16 @@ export async function approveWorkshop(req, res, next) {
 
     console.log('✅ After approve - Status:', workshop.pendingApproval);
 
+    // Send notification to professor
+    if (workshop.createdBy) {
+      try {
+        const { createWorkshopStatusNotification } = await import('./notificationController.js');
+        await createWorkshopStatusNotification(workshop, workshop.createdBy, 'Accepted', '');
+      } catch (notifErr) {
+        console.error('Failed to send approval notification:', notifErr);
+      }
+    }
+
     res.json({ message: 'Workshop approved successfully', workshop });
   } catch (err) {
     next(err);
@@ -647,6 +712,16 @@ export async function rejectWorkshop(req, res, next) {
     await workshop.save();
 
     console.log('✅ After reject - Status:', workshop.pendingApproval);
+
+    // Send notification to professor
+    if (workshop.createdBy) {
+      try {
+        const { createWorkshopStatusNotification } = await import('./notificationController.js');
+        await createWorkshopStatusNotification(workshop, workshop.createdBy, 'Rejected', reason || '');
+      } catch (notifErr) {
+        console.error('Failed to send rejection notification:', notifErr);
+      }
+    }
 
     res.json({ message: 'Workshop rejected successfully', workshop });
   } catch (err) {
@@ -691,6 +766,16 @@ export async function requestWorkshopEdits(req, res, next) {
     await workshop.save();
 
     console.log('✅ After update - Status:', workshop.pendingApproval, 'needsRevision:', workshop.needsRevision);
+
+    // Send notification to professor about edit request
+    if (workshop.createdBy) {
+      try {
+        const { createWorkshopStatusNotification } = await import('./notificationController.js');
+        await createWorkshopStatusNotification(workshop, workshop.createdBy, 'Pending', feedback);
+      } catch (notifErr) {
+        console.error('Failed to send edit request notification:', notifErr);
+      }
+    }
 
     res.json({ message: 'Edit request sent to professor successfully', workshop });
   } catch (err) {
