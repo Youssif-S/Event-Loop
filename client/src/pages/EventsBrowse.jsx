@@ -10,11 +10,6 @@ export default function EventsBrowse() {
   const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('browse_searchQuery') || "");
   const [typeFilter, setTypeFilter] = useState(() => sessionStorage.getItem('browse_typeFilter') || "");
   const navigate = useNavigate();
-  const [sortOption, setSortOption] = useState('none');
-  const [creatorNameFilter, setCreatorNameFilter] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
-  const [startDateFilter, setStartDateFilter] = useState("");
-  const [endDateFilter, setEndDateFilter] = useState("");
   const [viewMode, setViewMode] = useState('upcoming'); // 'all', 'upcoming', 'past', or 'favorites'
   const [favorites, setFavorites] = useState([]);
   const [sortOption, setSortOption] = useState(() => sessionStorage.getItem('browse_sortOption') || 'none');
