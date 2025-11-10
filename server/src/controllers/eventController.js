@@ -1,4 +1,5 @@
 import { Event } from '../models/Event.js';
+import { EventRegistration } from '../models/EventRegistration.js';
 import Joi from 'joi';
 
 // GET /api/events?upcoming=true
@@ -35,7 +36,21 @@ export async function listEvents(req, res, next) {
     }
 
     const events = await Event.find(filter).sort({ startAt: 1 }).lean();
-    res.json(events);
+    
+    // For each event, get the actual registration count from EventRegistration
+    const eventsWithCounts = await Promise.all(events.map(async (event) => {
+      const registrationCount = await EventRegistration.countDocuments({ 
+        eventId: event._id, 
+        status: 'confirmed' 
+      });
+      return {
+        ...event,
+        attendees: Array(registrationCount).fill(null), // Set attendees array length to match registration count
+        registrationCount // Also include explicit count for clarity
+      };
+    }));
+    
+    res.json(eventsWithCounts);
   } catch (err) {
     next(err);
   }
@@ -47,7 +62,18 @@ export async function getEvent(req, res, next) {
     const { id } = req.params;
     const event = await Event.findById(id).lean();
     if (!event) return res.status(404).json({ message: 'Event not found' });
-    res.json(event);
+    
+    // Get actual registration count from EventRegistration
+    const registrationCount = await EventRegistration.countDocuments({ 
+      eventId: event._id, 
+      status: 'confirmed' 
+    });
+    
+    res.json({
+      ...event,
+      attendees: Array(registrationCount).fill(null), // Set attendees array length to match registration count
+      registrationCount
+    });
   } catch (err) {
     next(err);
   }
@@ -356,6 +382,60 @@ export async function getMyWorkshops(req, res, next) {
     // Find workshops where createdBy matches the authenticated user's id
     const workshops = await Event.find({ type: 'workshop', createdBy: userId }).sort({ startAt: 1 }).lean();
     res.json({ count: workshops.length, workshops });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/events/:id/attendees - get list of participants for a workshop (professor-only, must own the workshop)
+export async function getWorkshopAttendees(req, res, next) {
+  try {
+    if (!req.user || !req.user.id) return res.status(401).json({ message: 'Missing user' });
+    
+    const { id } = req.params;
+    const event = await Event.findById(id).lean();
+    
+    if (!event) return res.status(404).json({ message: 'Event not found' });
+    
+    // Only allow professors to view attendees of workshops they created
+    if (req.user.role === 'professor') {
+      if (event.type !== 'workshop') {
+        return res.status(403).json({ message: 'Professors can only view attendees of their workshops' });
+      }
+      const creatorId = event.createdBy ? event.createdBy.toString() : null;
+      if (!creatorId || creatorId !== req.user.id) {
+        return res.status(403).json({ message: 'You do not own this workshop' });
+      }
+    } else if (!['admin', 'event_office'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+    
+    // Get registrations from EventRegistration collection (the actual source of truth)
+    const registrations = await EventRegistration.find({ 
+      eventId: id, 
+      status: 'confirmed' 
+    }).lean();
+    
+    // Transform registrations to match expected attendee format
+    const attendees = registrations.map(reg => ({
+      _id: reg._id,
+      firstName: reg.name.split(' ')[0] || reg.name,
+      lastName: reg.name.split(' ').slice(1).join(' ') || '',
+      email: reg.email,
+      uniId: reg.universityId
+    }));
+    
+    const capacity = event.capacity || 0;
+    const remainingSpots = capacity > 0 ? Math.max(0, capacity - attendees.length) : null;
+    
+    res.json({
+      eventId: event._id,
+      eventTitle: event.title,
+      capacity,
+      attendeeCount: attendees.length,
+      remainingSpots,
+      attendees
+    });
   } catch (err) {
     next(err);
   }

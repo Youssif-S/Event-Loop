@@ -98,7 +98,7 @@ export default function WorkshopCreate() {
         startAt: startAt ? new Date(startAt).toISOString() : undefined,
         endAt: endAt ? new Date(endAt).toISOString() : undefined,
         registrationDeadline: registrationDeadline ? new Date(registrationDeadline).toISOString() : undefined,
-        
+        fullAgenda: fullAgenda || '',
         facultyResponsible,
         professors: profList,
         requiredBudget: Number(requiredBudget),

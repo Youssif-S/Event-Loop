@@ -23,10 +23,12 @@ export default function EventsBrowse() {
       if (searchQuery) params.append('q', searchQuery);
       if (typeFilter) params.append('type', typeFilter);
 
+      console.log('Fetching events with params:', params.toString());
       const response = await fetch(`${API_BASE}/events?${params}`);
       if (!response.ok) throw new Error('Failed to fetch events');
       
       const data = await response.json();
+      console.log('Fetched events:', data.length, 'events');
       let merged = data || [];
 
       // Ensure workshops created by professors appear in browse results.
@@ -35,11 +37,14 @@ export default function EventsBrowse() {
         try {
           const wParams = new URLSearchParams({ upcoming: 'true', type: 'workshop' });
           if (searchQuery) wParams.append('q', searchQuery);
+          console.log('Fetching workshops with params:', wParams.toString());
           const wRes = await fetch(`${API_BASE}/events?${wParams}`);
           if (wRes.ok) {
             const wData = await wRes.json();
+            console.log('Fetched workshops:', wData.length, 'workshops');
             const existingIds = new Set(merged.map(e => e._id));
             const toAdd = (wData || []).filter(e => !existingIds.has(e._id));
+            console.log('Adding', toAdd.length, 'new workshops to list');
             if (toAdd.length) merged = merged.concat(toAdd);
           }
         } catch (err) {
@@ -48,8 +53,10 @@ export default function EventsBrowse() {
         }
       }
 
+      console.log('Final merged events:', merged.length, 'total events');
       setEvents(merged);
     } catch (err) {
+      console.error('Error fetching events:', err);
       setError(err.message);
     } finally {
       setLoading(false);

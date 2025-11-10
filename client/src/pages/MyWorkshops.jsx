@@ -69,6 +69,7 @@ export default function MyWorkshops() {
                   <div className="mt-2 flex gap-2">
                     <button className="btn btn-primary btn-sm" onClick={() => navigate(`/events/${w._id || w.id}`)}>View</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/events/${w._id || w.id}/edit`)}>Edit</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/events/${w._id || w.id}/attendees`)}>Participants</button>
                   </div>
                 </div>
               );
