@@ -661,6 +661,16 @@ export async function approveWorkshop(req, res, next) {
 
     console.log('✅ After approve - Status:', workshop.pendingApproval);
 
+    // Send notification to professor
+    if (workshop.createdBy) {
+      try {
+        const { createWorkshopStatusNotification } = await import('./notificationController.js');
+        await createWorkshopStatusNotification(workshop, workshop.createdBy, 'Accepted', '');
+      } catch (notifErr) {
+        console.error('Failed to send approval notification:', notifErr);
+      }
+    }
+
     res.json({ message: 'Workshop approved successfully', workshop });
   } catch (err) {
     next(err);
@@ -702,6 +712,16 @@ export async function rejectWorkshop(req, res, next) {
     await workshop.save();
 
     console.log('✅ After reject - Status:', workshop.pendingApproval);
+
+    // Send notification to professor
+    if (workshop.createdBy) {
+      try {
+        const { createWorkshopStatusNotification } = await import('./notificationController.js');
+        await createWorkshopStatusNotification(workshop, workshop.createdBy, 'Rejected', reason || '');
+      } catch (notifErr) {
+        console.error('Failed to send rejection notification:', notifErr);
+      }
+    }
 
     res.json({ message: 'Workshop rejected successfully', workshop });
   } catch (err) {
@@ -746,6 +766,16 @@ export async function requestWorkshopEdits(req, res, next) {
     await workshop.save();
 
     console.log('✅ After update - Status:', workshop.pendingApproval, 'needsRevision:', workshop.needsRevision);
+
+    // Send notification to professor about edit request
+    if (workshop.createdBy) {
+      try {
+        const { createWorkshopStatusNotification } = await import('./notificationController.js');
+        await createWorkshopStatusNotification(workshop, workshop.createdBy, 'Pending', feedback);
+      } catch (notifErr) {
+        console.error('Failed to send edit request notification:', notifErr);
+      }
+    }
 
     res.json({ message: 'Edit request sent to professor successfully', workshop });
   } catch (err) {

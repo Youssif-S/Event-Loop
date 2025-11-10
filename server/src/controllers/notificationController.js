@@ -146,6 +146,10 @@ export async function createWorkshopStatusNotification(workshop, professorId, st
     } else if (status === 'Rejected') {
       message = `Your workshop "${workshop.title}" has been rejected.${feedback ? ' Reason: ' + feedback : ''}`;
       type = 'workshop_rejected';
+    } else if (status === 'Pending' && feedback) {
+      // This is an edit request
+      message = `Your workshop "${workshop.title}" requires revisions. Feedback: ${feedback}`;
+      type = 'workshop_edit_requested';
     } else {
       message = `Your workshop "${workshop.title}" status has been updated to ${status}.`;
       type = 'workshop_status_update';

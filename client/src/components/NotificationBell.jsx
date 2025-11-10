@@ -90,9 +90,14 @@ export default function NotificationBell() {
       
       // Smart routing based on user role and notification type
       if (currentUser?.role === 'professor' && 
-          (n.type === 'workshop_rejected' || n.type === 'workshop_status_update')) {
-        // Professor receiving rejection -> go to edit page to resubmit
+          (n.type === 'workshop_rejected' || 
+           n.type === 'workshop_edit_requested' || 
+           n.type === 'workshop_status_update')) {
+        // Professor receiving rejection/edit request -> go to edit page to resubmit
         navigate(`/events/${eventId}/edit`);
+      } else if (currentUser?.role === 'professor' && n.type === 'workshop_accepted') {
+        // Professor receiving acceptance -> go to detail page to view
+        navigate(`/events/${eventId}`);
       } else if ((currentUser?.role === 'event_office' || currentUser?.role === 'admin') &&
                  (n.type === 'workshop_submitted' || n.type === 'workshop_resubmitted')) {
         // Event office receiving submission -> go to pending workshops page
