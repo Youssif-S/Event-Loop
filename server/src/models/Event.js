@@ -39,6 +39,9 @@ const EventSchema = new mongoose.Schema({
   adminFeedback: { type: String }, // General feedback from admin/event office
   requestedEdits: { type: String }, // Specific edits requested
   needsRevision: { type: Boolean, default: false },
+  isArchived: { type: Boolean, default: false }, // Archive past events
+  archivedAt: { type: Date }, // When the event was archived
+  archivedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Who archived it
     // event ratings
   ratings: [{
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
