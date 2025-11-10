@@ -214,6 +214,47 @@ export default function EventDetail() {
                   <p className="text-lg mb-6">{event.description}</p>
                 )}
 
+                {/* Show approval status for workshop creators */}
+                {currentUser && event.type === 'workshop' && event.createdBy === currentUser.id && (
+                  <div className="mb-6">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="font-semibold">Approval Status:</span>
+                      <span className={`badge ${
+                        event.pendingApproval === 'Accepted' ? 'badge-success' : 
+                        event.pendingApproval === 'Rejected' ? 'badge-error' : 
+                        event.pendingApproval === 'Pending' ? 'badge-warning' : 
+                        'badge-ghost'
+                      }`}>
+                        {event.pendingApproval || 'N/A'}
+                      </span>
+                    </div>
+
+                    {event.adminFeedback && (
+                      <div className="alert alert-info mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <div>
+                          <div className="font-bold">Admin Feedback:</div>
+                          <div className="text-sm">{event.adminFeedback}</div>
+                        </div>
+                      </div>
+                    )}
+
+                    {event.requestedEdits && (
+                      <div className="alert alert-warning mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <div>
+                          <div className="font-bold">Requested Edits:</div>
+                          <div className="text-sm">{event.requestedEdits}</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                   {event.location && (
                     <div className="flex items-center gap-2">

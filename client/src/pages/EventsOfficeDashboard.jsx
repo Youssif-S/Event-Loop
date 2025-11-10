@@ -9,6 +9,7 @@ import {
   FaChartLine,
   FaSignOutAlt
 } from 'react-icons/fa';
+import NotificationBell from '../components/NotificationBell';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -109,12 +110,15 @@ export default function EventsOfficeDashboard() {
               <h1 className="text-3xl font-bold mb-2">Events Office Dashboard</h1>
               <p className="text-teal-100">Welcome back, {user.name || user.email}</p>
             </div>
-            <button
-              onClick={handleLogout}
-              className="btn btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
-            >
-              <FaSignOutAlt className="mr-2" /> Logout
-            </button>
+            <div className="flex items-center gap-4">
+              <NotificationBell />
+              <button
+                onClick={handleLogout}
+                className="btn btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
+              >
+                <FaSignOutAlt className="mr-2" /> Logout
+              </button>
+            </div>
           </div>
         </div>
       </div>

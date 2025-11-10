@@ -1,3 +1,5 @@
+import NotificationBell from '../NotificationBell';
+
 export default function StaffDashboard({ user, onLogout, showAlert }) {
     const getRoleTitle = () => {
       switch(user.role) {
@@ -81,6 +83,7 @@ export default function StaffDashboard({ user, onLogout, showAlert }) {
           <div className="user-info">
             <span>Welcome, {user.firstName}!</span>
             <span className="role-badge">{user.role.replace('_', ' ')}</span>
+            {user.role === 'professor' && <NotificationBell />}
             <button onClick={onLogout} className="logout-btn">Logout</button>
           </div>
         </div>

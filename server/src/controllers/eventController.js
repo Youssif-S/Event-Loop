@@ -1,5 +1,7 @@
 import { Event } from '../models/Event.js';
 import { EventRegistration } from '../models/EventRegistration.js';
+import { User } from '../models/User.js';
+import { createNotification } from './notificationController.js';
 import Joi from 'joi';
 
 // GET /api/events?upcoming=true
@@ -172,7 +174,11 @@ export async function updateEvent(req, res, next) {
       capacity: Joi.number().min(0).optional(),
       registrationEnabled: Joi.boolean().optional(),
       // Trip-specific field
-      price: Joi.number().min(0).optional()
+      price: Joi.number().min(0).optional(),
+      // Admin approval fields
+      pendingApproval: Joi.string().valid('Accepted','Rejected','Pending').optional(),
+      adminFeedback: Joi.string().allow('').max(1000).optional(),
+      requestedEdits: Joi.string().allow('').max(1000).optional()
     }).min(1);
 
     const { value, error } = schema.validate(req.body);
@@ -232,13 +238,28 @@ export async function updateEvent(req, res, next) {
 
     // Prevent professors from changing protected fields
     let updates = { ...value };
+    const isProfessorResubmit = req.user.role === 'professor' && event.type === 'workshop' && event.pendingApproval === 'Rejected';
+    
     if (req.user.role === 'professor') {
       delete updates.type;
       delete updates.createdBy;
       delete updates.attendees;
       delete updates.vendors;
       delete updates.price;
+      delete updates.pendingApproval; // Professors cannot change their own approval status
+      delete updates.adminFeedback;
+      delete updates.requestedEdits;
+      
+      // If professor is editing a rejected workshop, auto-change status to Pending (resubmit)
+      if (isProfessorResubmit) {
+        updates.pendingApproval = 'Pending';
+      }
     }
+
+    // Check if pendingApproval status is changing (for notifications)
+    const oldStatus = event.pendingApproval;
+    const newStatus = updates.pendingApproval;
+    const statusChanged = newStatus && newStatus !== oldStatus;
 
     Object.assign(event, updates);
     // Ensure professors cannot change the event type even if they attempted to send it
@@ -246,6 +267,59 @@ export async function updateEvent(req, res, next) {
       event.type = originalType;
     }
     await event.save();
+
+    // Send notification if workshop approval status changed
+    if (statusChanged && event.type === 'workshop') {
+      
+      // If status changed by admin/event_office, notify professor
+      if (event.createdBy && (req.user.role === 'admin' || req.user.role === 'event_office')) {
+        let notificationTitle = '';
+        let notificationMessage = '';
+        let notificationType = 'general';
+
+        if (newStatus === 'Accepted') {
+          notificationTitle = 'Workshop Accepted! 🎉';
+          notificationMessage = `Your workshop "${event.title}" has been approved by the admin.`;
+          notificationType = 'workshop_accepted';
+        } else if (newStatus === 'Rejected') {
+          notificationTitle = 'Workshop Status Update';
+          notificationMessage = `Your workshop "${event.title}" requires changes. Please check the feedback.`;
+          notificationType = 'workshop_rejected';
+        } else if (newStatus === 'Pending') {
+          notificationTitle = 'Workshop Under Review';
+          notificationMessage = `Your workshop "${event.title}" is now under review.`;
+          notificationType = 'workshop_pending';
+        }
+
+        await createNotification({
+          userId: event.createdBy,
+          type: notificationType,
+          title: notificationTitle,
+          message: notificationMessage,
+          relatedEvent: event._id
+        });
+      }
+      
+      // If professor resubmitted (Rejected → Pending), notify all event_office users
+      if (isProfessorResubmit && newStatus === 'Pending') {
+        try {
+          const eventOfficeUsers = await User.find({ role: 'event_office' }).select('_id').lean();
+          
+          for (const eventOfficeUser of eventOfficeUsers) {
+            await createNotification({
+              userId: eventOfficeUser._id,
+              type: 'general',
+              title: '🔄 Workshop Resubmitted',
+              message: `A professor has resubmitted the workshop "${event.title}" for review after making changes.`,
+              relatedEvent: event._id
+            });
+          }
+        } catch (notifErr) {
+          console.error('Failed to send resubmit notifications:', notifErr);
+        }
+      }
+    }
+
     res.json(event);
   } catch (err) {
     next(err);
@@ -366,6 +440,24 @@ export async function createWorkshop(req, res, next) {
       createdBy: req.user.id,
       pendingApproval: "Pending"
     });
+
+    // Send notification to all event_office users about new workshop submission
+    try {
+      const eventOfficeUsers = await User.find({ role: 'event_office' }).select('_id').lean();
+      
+      for (const eventOfficeUser of eventOfficeUsers) {
+        await createNotification({
+          userId: eventOfficeUser._id,
+          type: 'general',
+          title: '📋 New Workshop Submission',
+          message: `A professor has submitted a new workshop "${workshop.title}" for review.`,
+          relatedEvent: workshop._id
+        });
+      }
+    } catch (notifErr) {
+      console.error('Failed to send workshop submission notifications:', notifErr);
+      // Don't fail the request if notification fails
+    }
 
     res.status(201).json(workshop);
   } catch (err) {

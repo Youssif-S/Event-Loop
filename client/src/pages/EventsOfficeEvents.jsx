@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaCalendarAlt, FaTrash, FaEdit, FaArrowLeft, FaUsers, FaMapMarkerAlt, FaClock, FaSearch, FaFilter, FaClipboardList, FaLock } from 'react-icons/fa';
 import { getJson, API } from '../utils/api';
+import NotificationBell from '../components/NotificationBell';
 
 export default function EventsOfficeEvents() {
   const navigate = useNavigate();
@@ -152,18 +153,33 @@ export default function EventsOfficeEvents() {
       {/* Header */}
       <div className="bg-gradient-to-r from-teal-600 to-green-600 text-white shadow-lg">
         <div className="container mx-auto px-6 py-6">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate('/events-office/dashboard')}
-              className="btn btn-circle btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
-            >
-              <FaArrowLeft />
-            </button>
-            <div>
-              <h1 className="text-3xl font-bold flex items-center gap-3">
-                <FaCalendarAlt /> Manage Events
-              </h1>
-              <p className="text-teal-100 mt-1">View and manage all campus events</p>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => navigate('/events-office/dashboard')}
+                className="btn btn-circle btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
+              >
+                <FaArrowLeft />
+              </button>
+              <div>
+                <h1 className="text-3xl font-bold flex items-center gap-3">
+                  <FaCalendarAlt /> Manage Events
+                </h1>
+                <p className="text-teal-100 mt-1">View and manage all campus events</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <NotificationBell />
+              <button
+                onClick={() => {
+                  localStorage.removeItem('token');
+                  sessionStorage.removeItem('token');
+                  navigate('/login');
+                }}
+                className="btn btn-outline hover:bg-white hover:text-teal-600 text-white border-white"
+              >
+                Logout
+              </button>
             </div>
           </div>
         </div>
@@ -333,6 +349,30 @@ export default function EventsOfficeEvents() {
                         </div>
                       )}
                     </div>
+
+                    {/* Workshop Approval Status */}
+                    {event.type === 'workshop' && event.pendingApproval && (
+                      <div className="mb-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-semibold text-gray-700">Status:</span>
+                          <span className={`badge ${
+                            event.pendingApproval === 'Accepted' ? 'badge-success' :
+                            event.pendingApproval === 'Rejected' ? 'badge-error' :
+                            'badge-warning'
+                          }`}>
+                            {event.pendingApproval}
+                          </span>
+                        </div>
+                        {event.pendingApproval === 'Pending' && (
+                          <button
+                            onClick={() => navigate(`/events/${event._id}/edit`)}
+                            className="btn btn-sm btn-info w-full"
+                          >
+                            Review & Approve/Reject
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     {/* Actions */}
                     <div className="flex gap-2 mt-4">

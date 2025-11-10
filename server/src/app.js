@@ -7,6 +7,7 @@ import registrationRoutes from './routes/registrations.js';
 import bazaarApplicationRoutes from './routes/bazaarApplications.js';
 import platformBoothRoutes from './routes/platformBooth.js';
 import courtsRoutes from './routes/courts.js';
+import notificationRoutes from './routes/notifications.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import gymSessionRouter from './routes/GymSessionRouter.js';
@@ -32,6 +33,7 @@ app.use('/api', bazaarApplicationRoutes);
 app.use('/api', platformBoothRoutes);
 app.use('/api/courts', courtsRoutes);
 app.use('/api/sessions', gymSessionRouter);
+app.use('/api/notifications', notificationRoutes);
 
 // TEMP: Seed mock gym sessions for quick testing
 app.post('/api/sessions/seed', async (req, res) => {
