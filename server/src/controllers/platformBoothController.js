@@ -1,5 +1,6 @@
 import Joi from 'joi';
 import { PlatformBoothApplication } from '../models/PlatformBoothApplication.js';
+import { sendEmail } from '../utils/emailService.js';
 
 // Validation schema for applying to platform booth
 const applySchema = Joi.object({
@@ -78,6 +79,18 @@ export async function getMyPlatformApplications(req, res, next) {
     const approved = applications.filter((app) => app.status === 'approved');
     const rejected = applications.filter((app) => app.status === 'rejected');
 
+    console.log('📋 Platform Applications Retrieved:', {
+      pending: pending.length,
+      approved: approved.length,
+      rejected: rejected.length,
+      sampleApproved: approved[0] ? {
+        duration: approved[0].duration,
+        boothSize: approved[0].boothSize,
+        location: approved[0].location,
+        paymentAmount: approved[0].paymentAmount
+      } : null
+    });
+
     return res.json({
       pending,
       approved,
@@ -128,7 +141,9 @@ export async function updatePlatformApplicationStatus(req, res, next) {
     const { value, error } = updateStatusSchema.validate(req.body);
     if (error) return res.status(400).json({ message: error.message });
 
-    const application = await PlatformBoothApplication.findById(applicationId);
+    const application = await PlatformBoothApplication.findById(applicationId)
+      .populate('vendorId', 'email firstName lastName companyName');
+      
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
     }
@@ -149,19 +164,139 @@ export async function updatePlatformApplicationStatus(req, res, next) {
     }
 
     if (value.status === 'approved') {
-      // If admin provides a new startDate, use it; otherwise keep the one from application
-      const finalStartDate = value.startDate ? new Date(value.startDate) : application.startDate;
-      application.startDate = finalStartDate;
+      if (value.startDate) {
+        application.startDate = new Date(value.startDate);
+        const endDate = new Date(value.startDate);
+        endDate.setDate(endDate.getDate() + application.duration * 7);
+        application.endDate = endDate;
+      }
       
-      // Calculate end date based on duration
-      const endDate = new Date(finalStartDate);
-      endDate.setDate(endDate.getDate() + application.duration * 7);
-      application.endDate = endDate;
+      // Set payment deadline: EXACTLY 3 days (72 hours) from now
+      const now = new Date();
+      const deadline = new Date(now.getTime() + (3 * 24 * 60 * 60 * 1000)); // 3 days in milliseconds
+      application.paymentDeadline = deadline;
+      
+      console.log(`✅ Platform Application ${applicationId} approved`);
+      console.log(`⏰ Approval time: ${now}`);
+      console.log(`⏰ Payment deadline (3 days): ${deadline}`);
+      
+      // PRICING FORMULA:
+      // Duration pricing: 500 EGP per week
+      // Booth size pricing: 2x2 = 100 EGP, 4x4 = 500 EGP
+      
+      const durationPrice = 500 * application.duration; // 500 per week
+      
+      const boothSizePrices = {
+        '2x2': 100,
+        '4x4': 500
+      };
+      const boothPrice = boothSizePrices[application.boothSize] || 100;
+      
+      // Total = duration price + booth size price
+      application.paymentAmount = durationPrice + boothPrice;
+      
+      console.log(`💰 Payment Amount: ${application.paymentAmount} EGP (Duration: ${durationPrice} + Booth: ${boothPrice})`);
     }
 
     await application.save();
 
-    // Populate for response
+    // Send email notification
+    try {
+      const vendorEmail = application.vendorId.email;
+      const vendorName = application.vendorId.firstName || application.vendorId.companyName || 'Vendor';
+
+      if (value.status === "approved") {
+        const startDateStr = new Date(application.startDate).toLocaleDateString('en-US', { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        });
+        const endDateStr = new Date(application.endDate).toLocaleDateString('en-US', { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        });
+        const paymentDeadline = new Date();
+        paymentDeadline.setDate(paymentDeadline.getDate() + 3);
+        const deadlineStr = paymentDeadline.toLocaleDateString('en-US', { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        });
+
+        await sendEmail({
+          to: vendorEmail,
+          subject: `Your Platform Booth Application Status`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #10b981;">🎉 Application Approved!</h2>
+              <p>Dear ${vendorName},</p>
+              <p>Congratulations! Your platform booth application has been <strong>approved</strong>.</p>
+              
+              <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 15px; margin: 20px 0;">
+                <h3 style="margin-top: 0; color: #059669;">Booth Details</h3>
+                <p><strong>Booth Size:</strong> ${application.boothSize}</p>
+                <p><strong>Duration:</strong> ${application.duration} week(s)</p>
+                <p><strong>Start Date:</strong> ${startDateStr}</p>
+                <p><strong>End Date:</strong> ${endDateStr}</p>
+                <p><strong>Location:</strong> ${application.location?.area || 'Campus Platform'}</p>
+              </div>
+
+              <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0;">
+                <h3 style="margin-top: 0; color: #d97706;">⚠️ Payment Required</h3>
+                <p><strong>Payment Deadline:</strong> ${deadlineStr}</p>
+                <p>Please complete your payment before the deadline. Once payment is confirmed by Events Office, you will be able to upload attendee IDs.</p>
+              </div>
+
+              <h4 style="color: #374151;">Payment Instructions:</h4>
+              <ol style="color: #6b7280;">
+                <li>Contact Events Office for payment details</li>
+                <li>Complete payment before ${deadlineStr}</li>
+                <li>Wait for Events Office to confirm payment receipt</li>
+                <li>Upload attendee IDs from your Vendor Dashboard</li>
+              </ol>
+
+              <p style="margin-top: 30px; color: #6b7280;">
+                Best regards,<br>
+                <strong>Events Office Team</strong>
+              </p>
+            </div>
+          `
+        });
+      } else if (value.status === "rejected") {
+        await sendEmail({
+          to: vendorEmail,
+          subject: `Your Platform Booth Application Status`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #ef4444;">❌ Application Rejected</h2>
+              <p>Dear ${vendorName},</p>
+              <p>We regret to inform you that your platform booth application has been <strong>rejected</strong>.</p>
+              
+              <div style="background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0;">
+                <h3 style="margin-top: 0; color: #dc2626;">Application Details</h3>
+                <p><strong>Booth Size:</strong> ${application.boothSize}</p>
+                <p><strong>Duration:</strong> ${application.duration} week(s)</p>
+                <p><strong>Location:</strong> ${application.location?.area || 'Campus Platform'}</p>
+                ${value.rejectionReason ? `
+                  <div style="margin-top: 15px;">
+                    <h4 style="margin-bottom: 5px; color: #991b1b;">Rejection Reason:</h4>
+                    <p style="color: #7f1d1d;">${value.rejectionReason}</p>
+                  </div>
+                ` : ''}
+              </div>
+
+              <p style="color: #6b7280;">
+                If you have any questions or would like to discuss this decision, please contact Events Office.
+              </p>
+
+              <p style="margin-top: 30px; color: #6b7280;">
+                Best regards,<br>
+                <strong>Events Office Team</strong>
+              </p>
+            </div>
+          `
+        });
+      }
+    } catch (emailError) {
+      console.error('Failed to send email notification:', emailError);
+      // Don't fail the request if email fails
+    }
+
     await application.populate('vendorId', 'email companyName');
     await application.populate('reviewedBy', 'email');
 
@@ -197,6 +332,130 @@ export async function cancelPlatformApplication(req, res, next) {
     await application.deleteOne();
 
     return res.json({ message: 'Application cancelled successfully' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/platform-booths/applications/:applicationId/mark-paid
+export async function markPlatformApplicationAsPaid(req, res, next) {
+  try {
+    const { applicationId } = req.params;
+    const { amount } = req.body;
+
+    const application = await PlatformBoothApplication.findById(applicationId);
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found' });
+    }
+
+    if (application.status !== 'approved') {
+      return res.status(400).json({
+        message:
+          'Application must be approved before marking as paid',
+      });
+    }
+
+    if (application.paymentStatus === 'paid') {
+      return res.status(400).json({
+        message: 'Application is already marked as paid',
+      });
+    }
+
+    application.paymentStatus = 'paid';
+    application.paymentAmount = amount || 0;
+    application.paidAt = new Date();
+    await application.save();
+
+    res.json({
+      message: 'Application marked as paid successfully',
+      application,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/platform-booth/applications/:applicationId/confirm-payment
+export async function confirmPlatformPayment(req, res, next) {
+  try {
+    const { applicationId } = req.params;
+
+    console.log('='.repeat(50));
+    console.log('🔔 CONFIRM PLATFORM PAYMENT ENDPOINT HIT');
+    console.log('Application ID:', applicationId);
+    console.log('User:', req.user);
+    console.log('='.repeat(50));
+
+    const application = await PlatformBoothApplication.findById(applicationId);
+    if (!application) {
+      console.log('❌ Application not found:', applicationId);
+      return res.status(404).json({ message: 'Application not found' });
+    }
+
+    console.log('📋 Application found:', application.status, application.paymentStatus);
+
+    if (application.status !== 'approved') {
+      return res.status(400).json({ message: 'Application must be approved before confirming payment' });
+    }
+
+    if (application.paymentStatus === 'paid') {
+      return res.status(400).json({ message: 'Payment already confirmed' });
+    }
+
+    application.paymentStatus = 'paid';
+    application.paidAt = new Date();
+    await application.save();
+
+    console.log('✅ Payment confirmed successfully for application:', applicationId);
+
+    res.json({ 
+      message: 'Payment confirmed successfully', 
+      application 
+    });
+  } catch (err) {
+    console.error('❌ Confirm platform payment error:', err);
+    next(err);
+  }
+}
+
+// POST /api/platform-booth/applications/:applicationId/simulate-payment
+export async function simulatePlatformPayment(req, res, next) {
+  try {
+    const { applicationId } = req.params;
+    const vendorId = req.user.id;
+
+    const application = await PlatformBoothApplication.findOne({
+      _id: applicationId,
+      vendorId
+    });
+
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found or unauthorized' });
+    }
+
+    if (application.status !== 'approved') {
+      return res.status(400).json({ message: 'Application must be approved first' });
+    }
+
+    if (application.paymentStatus === 'paid') {
+      return res.status(400).json({ message: 'Payment already completed' });
+    }
+
+    if (application.paymentDeadline && new Date() > new Date(application.paymentDeadline)) {
+      return res.status(400).json({ message: 'Payment deadline has passed' });
+    }
+
+    application.paymentStatus = 'paid';
+    application.paidAt = new Date();
+    await application.save();
+
+    const populatedApplication = await PlatformBoothApplication.findById(application._id)
+      .populate('vendorId', 'email companyName');
+
+    res.json({ 
+      message: 'Payment simulated successfully', 
+      application: populatedApplication 
+    });
   } catch (err) {
     next(err);
   }

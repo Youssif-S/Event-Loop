@@ -168,25 +168,41 @@ export default function PlatformBoothApply() {
                 <button
                   type="button"
                   onClick={() => setBoothSize('2x2')}
-                  className={`btn ${
-                    boothSize === '2x2' ? 'btn-primary' : 'btn-outline'
+                  className={`btn transition-all duration-300 ${
+                    boothSize === '2x2' 
+                      ? 'btn-primary bg-gradient-to-r from-blue-600 to-blue-700 text-white border-blue-700 shadow-lg scale-105' 
+                      : 'btn-outline btn-neutral hover:scale-105'
                   }`}
+                  style={boothSize === '2x2' ? {
+                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
+                  } : {}}
                 >
                   <div className="text-center">
-                    <div className="text-lg font-bold">2x2</div>
-                    <div className="text-xs">Standard</div>
+                    <div className="text-lg font-bold flex items-center justify-center gap-2">
+                      {boothSize === '2x2' && <span>✓</span>}
+                      2x2
+                    </div>
+                    <div className="text-xs">Standard (100 EGP)</div>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => setBoothSize('4x4')}
-                  className={`btn ${
-                    boothSize === '4x4' ? 'btn-primary' : 'btn-outline'
+                  className={`btn transition-all duration-300 ${
+                    boothSize === '4x4' 
+                      ? 'btn-primary bg-gradient-to-r from-purple-600 to-purple-700 text-white border-purple-700 shadow-lg scale-105' 
+                      : 'btn-outline btn-neutral hover:scale-105'
                   }`}
+                  style={boothSize === '4x4' ? {
+                    boxShadow: '0 4px 12px rgba(147, 51, 234, 0.4)'
+                  } : {}}
                 >
                   <div className="text-center">
-                    <div className="text-lg font-bold">4x4</div>
-                    <div className="text-xs">Large</div>
+                    <div className="text-lg font-bold flex items-center justify-center gap-2">
+                      {boothSize === '4x4' && <span>✓</span>}
+                      4x4
+                    </div>
+                    <div className="text-xs">Large (500 EGP)</div>
                   </div>
                 </button>
               </div>

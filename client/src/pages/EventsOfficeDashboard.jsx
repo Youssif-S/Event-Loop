@@ -84,6 +84,156 @@ export default function EventsOfficeDashboard() {
     navigate('/login');
   };
 
+  const markAsPaid = async (applicationId) => {
+    if (!window.confirm('Mark this application as paid?')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const res = await fetch(`${API_BASE}/bazaars/applications/${applicationId}/mark-paid`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ amount: 0 }) // You can add amount input if needed
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || 'Failed to mark as paid');
+      }
+
+      alert('Application marked as paid successfully');
+      fetchBazaarApplications();
+    } catch (error) {
+      console.error('Mark as paid error:', error);
+      alert(error.message);
+    }
+  };
+
+  const handleConfirmPayment = async (applicationId) => {
+    if (!window.confirm('Confirm that payment has been received for this application?')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const response = await fetch(`${API_BASE}/bazaars/applications/${applicationId}/confirm-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.message || 'Failed to confirm payment');
+      }
+
+      const data = await response.json();
+      alert(data.message || 'Payment confirmed successfully!');
+      
+      // Refresh the applications list
+      fetchBazaarApplications();
+    } catch (error) {
+      console.error('Confirm payment error:', error);
+      alert('Error: ' + error.message);
+    }
+  };
+
+  const renderBazaarApplication = (app) => {
+    return (
+      <div key={app._id} className="card bg-white shadow-lg p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center mb-4">
+          <div className="flex-1 min-w-0">
+            <h3 className="text-lg font-semibold text-gray-800 truncate">{app.eventName}</h3>
+            <p className="text-sm text-gray-600">{app.vendorName} • {app.status}</p>
+          </div>
+          <div className="mt-2 sm:mt-0 sm:ml-4">
+            <span className="badge badge-outline badge-sm">
+              {new Date(app.startAt).toLocaleDateString()}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 text-sm mb-4">
+          <div>
+            <span className="font-semibold text-gray-700">Event Type:</span>
+            <span className="ml-2">{app.eventType}</span>
+          </div>
+          <div>
+            <span className="font-semibold text-gray-700">Booth Type:</span>
+            <span className="ml-2">{app.boothType}</span>
+          </div>
+          <div>
+            <span className="font-semibold text-gray-700">Application ID:</span>
+            <span className="ml-2">{app._id}</span>
+          </div>
+          <div>
+            <span className="font-semibold text-gray-700">Submission Date:</span>
+            <span className="ml-2">{new Date(app.createdAt).toLocaleDateString()}</span>
+          </div>
+          {/* Payment Status */}
+          {app.status === 'approved' && (
+            <div className="col-span-2">
+              <span className="font-semibold text-gray-700">Payment Status:</span>
+              {app.paymentStatus === 'paid' ? (
+                <div className="badge badge-success ml-2">
+                  ✓ Paid on {new Date(app.paidAt).toLocaleDateString()}
+                </div>
+              ) : (
+                <div className="badge badge-warning ml-2">
+                  ⏳ Awaiting Payment Confirmation
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap gap-2 justify-end mt-4">
+          {app.status === 'pending' && (
+            <>
+              <button 
+                onClick={() => handleApproveClick(app)}
+                className="btn btn-success btn-sm"
+              >
+                ✓ Approve
+              </button>
+              <button 
+                onClick={() => handleRejectClick(app)}
+                className="btn btn-error btn-sm"
+              >
+                ✕ Reject
+              </button>
+            </>
+          )}
+          
+          {app.status === 'approved' && app.paymentStatus !== 'paid' && (
+            <button 
+              onClick={() => handleConfirmPayment(app._id)}
+              className="btn btn-primary btn-sm"
+            >
+              💰 Confirm Payment
+            </button>
+          )}
+
+          {app.status === 'approved' && app.paymentStatus === 'paid' && (
+            <div className="text-sm text-success flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              Payment Confirmed - Vendor can upload IDs
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   if (loading || !user) {
     return <div className="min-h-screen flex items-center justify-center"><div className="loading loading-spinner loading-lg text-primary"></div></div>;
   }

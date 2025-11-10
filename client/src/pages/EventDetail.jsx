@@ -32,7 +32,7 @@ export default function EventDetail() {
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [loadingComments, setLoadingComments] = useState(false);
   const user = getUser();
-  const isAdmin = user?.role === 'admin' || user?.role === 'event_office';
+  const isAdmin = user?.role === 'admin'; // ONLY admins can moderate, not event_office
 
   useEffect(() => {
     fetchEventDetails();
@@ -306,11 +306,11 @@ export default function EventDetail() {
         <div className="container mx-auto px-6">
           <button
             onClick={() => {
-              // Smart navigation - go back to appropriate dashboard
+              // Smart navigation - FIXED to prevent events office from accessing admin routes
               if (user?.role === 'admin') {
                 navigate('/admin/events');
               } else if (user?.role === 'event_office') {
-                navigate('/events-office/events');
+                navigate('/events-office/events'); // Fixed: was going to admin
               } else {
                 navigate('/events/browse');
               }
@@ -337,17 +337,13 @@ export default function EventDetail() {
       </div>
 
       <div className="container mx-auto px-6 py-8">
-        {/* Admin Actions Bar */}
-        {isAdmin && (
+        {/* Admin Actions Bar - ONLY for admins, NOT events office */}
+        {user?.role === 'admin' && (
           <div className="bg-gradient-to-r from-purple-500 to-indigo-600 rounded-2xl shadow-lg p-6 mb-6 text-white">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="text-white font-bold uppercase tracking-wide">
-                  {user?.role === 'admin' ? 'ADMIN VIEW' : 'EVENTS OFFICE VIEW'}
-                </div>
-                <p className="text-sm opacity-90">
-                  You have full management access to this event
-                </p>
+                <div className="text-white font-bold uppercase tracking-wide">ADMIN VIEW</div>
+                <p className="text-sm opacity-90">You have full management access to this event</p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -356,17 +352,9 @@ export default function EventDetail() {
                 >
                   <FaEdit className="mr-1" /> Edit Event
                 </button>
-                {event.type === 'bazaar' && user?.role === 'admin' && (
+                {event.type === 'bazaar' && (
                   <button
                     onClick={() => navigate(`/admin/bazaar/${id}/applications`)}
-                    className="btn btn-sm bg-purple-700 hover:bg-purple-600 text-white border-0"
-                  >
-                    View Applications
-                  </button>
-                )}
-                {event.type === 'bazaar' && user?.role === 'event_office' && (
-                  <button
-                    onClick={() => navigate(`/events-office/bazaar/${id}/applications`)}
                     className="btn btn-sm bg-purple-700 hover:bg-purple-600 text-white border-0"
                   >
                     View Applications
@@ -514,104 +502,71 @@ export default function EventDetail() {
                 </div>
               </div>
             )}
-            {/* Comments Section - Now visible to admins even if not registered */}
-            {event && (event.registeredUsers?.includes(user?.id) || isAdmin) && (
+            {/* Comments Section - ONLY registered users can comment, ONLY admins can moderate */}
+            {event && event.registeredUsers?.includes(user?.id) && (
               <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h2 className="text-2xl font-bold mb-4 text-gray-800 flex items-center gap-2">
-                  Comments
-                  {isAdmin && (
-                    <span className="badge badge-sm badge-info">Admin: Can moderate</span>
-                  )}
-                </h2>
+                <h2 className="text-2xl font-bold mb-4 text-gray-800">Comments</h2>
                 
-                {/* Comment Form - Only for registered users, not just for viewing */}
-                {event.registeredUsers?.includes(user?.id) && (
-                  <form onSubmit={handleCommentSubmit} className="mb-6">
-                    <textarea
-                      className="textarea textarea-bordered w-full mb-2"
-                      placeholder="Share your thoughts about this event..."
-                      rows="3"
-                      maxLength="500"
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
-                      disabled={isSubmittingComment}
-                    />
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">
-                        {newComment.length}/500 characters
-                      </span>
-                      <button
-                        type="submit"
-                        className="btn btn-primary"
-                        disabled={isSubmittingComment || !newComment.trim()}
-                      >
-                        {isSubmittingComment ? (
-                          <span className="loading loading-spinner loading-sm"></span>
-                        ) : (
-                          'Post Comment'
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                )}
-                
-                {/* Admin Notice if just viewing */}
-                {isAdmin && !event.registeredUsers?.includes(user?.id) && (
-                  <div className="alert alert-info mb-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <span>You're viewing comments as an admin. You can delete inappropriate comments.</span>
+                <form onSubmit={handleCommentSubmit} className="mb-6">
+                  <textarea
+                    className="textarea textarea-bordered w-full mb-2"
+                    placeholder="Share your thoughts about this event..."
+                    rows="3"
+                    maxLength="500"
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    disabled={isSubmittingComment}
+                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-500">
+                      {newComment.length}/500 characters
+                    </span>
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={isSubmittingComment || !newComment.trim()}
+                    >
+                      {isSubmittingComment ? (
+                        <span className="loading loading-spinner loading-sm"></span>
+                      ) : (
+                        'Post Comment'
+                      )}
+                    </button>
                   </div>
-                )}
+                </form>
                 
                 {/* Comments List */}
                 <div className="space-y-4">
-                  {loadingComments ? (
-                    <div className="flex justify-center py-4">
-                      <span className="loading loading-spinner loading-md"></span>
-                    </div>
-                  ) : comments.length === 0 ? (
-                    <p className="text-center text-gray-500 py-4">
-                      No comments yet. Be the first to share your thoughts!
-                    </p>
-                  ) : (
-                    comments.map((comment) => (
-                      <div key={comment._id} className="bg-gray-50 rounded-lg p-4">
-                        <div className="flex items-start justify-between mb-2">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
-                              {comment.userId?.firstName?.[0]}{comment.userId?.lastName?.[0]}
-                            </div>
-                            <div>
-                              <p className="font-semibold text-gray-800">
-                                {comment.userId?.firstName} {comment.userId?.lastName}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {new Date(comment.createdAt).toLocaleDateString('en-US', {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
-                              </p>
-                            </div>
+                  {comments.map((comment) => (
+                    <div key={comment._id} className="bg-gray-50 rounded-lg p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
+                            {comment.userId?.firstName?.[0]}{comment.userId?.lastName?.[0]}
                           </div>
-                          {(user?.id === comment.userId?._id || isAdmin) && (
-                            <button
-                              onClick={() => handleDeleteComment(comment._id)}
-                              className="btn btn-ghost btn-sm text-error"
-                              title={isAdmin && user?.id !== comment.userId?._id ? "Delete comment (Admin)" : "Delete comment"}
-                            >
-                              ✕
-                            </button>
-                          )}
+                          <div>
+                            <p className="font-semibold text-gray-800">
+                              {comment.userId?.firstName} {comment.userId?.lastName}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {new Date(comment.createdAt).toLocaleDateString()}
+                            </p>
+                          </div>
                         </div>
-                        <p className="text-gray-700 ml-13">{comment.text}</p>
+                        {/* ONLY show delete button if user owns comment OR is admin (not event_office) */}
+                        {(user?.id === comment.userId?._id || isAdmin) && (
+                          <button
+                            onClick={() => handleDeleteComment(comment._id)}
+                            className="btn btn-ghost btn-sm text-error"
+                            title={isAdmin && user?.id !== comment.userId?._id ? "Delete (Admin)" : "Delete"}
+                          >
+                            ✕
+                          </button>
+                        )}
                       </div>
-                    ))
-                  )}
+                      <p className="text-gray-700 ml-13">{comment.text}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
