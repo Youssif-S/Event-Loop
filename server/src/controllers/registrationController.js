@@ -1,6 +1,7 @@
 import { Event } from '../models/Event.js';
-import { User } from '../models/User.js';
 import { EventRegistration } from '../models/EventRegistration.js';
+import { processWalletPayment, processWalletRefund, sendPaymentReceipt } from './paymentController.js';
+import mongoose from 'mongoose';
 import Joi from 'joi';
 
 // Validation schema for registration
@@ -31,104 +32,140 @@ const registrationSchema = Joi.object({
  * Register for an event
  */
 export async function registerForEvent(req, res) {
+  const userId = req.user.id;
+  // Validate request body first to fail fast without starting a session
+  const { error, value } = registrationSchema.validate(req.body);
+  console.log("VVVVVVVVVVVV", value);
+  if (error) {
+    return res.status(400).json({ message: error.details[0].message });
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
-    // Validate request body
-    const { error, value } = registrationSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({ 
-        message: error.details[0].message 
-      });
-    }
-
     const { eventId } = req.params;
+    console.log(value);
     const { name, email, universityId, role } = value;
+    const emailLower = email.toLowerCase();
 
-    // Check if event exists
-    const event = await Event.findById(eventId);
+    // Pass session to all DB operations to ensure atomic read/writes
+    const event = await Event.findById(eventId).session(session);
     if (!event) {
+      await session.abortTransaction();
       return res.status(404).json({ message: 'Event not found' });
     }
 
-    // Check if event type is workshop or trip
     if (!['workshop', 'trip'].includes(event.type)) {
-      return res.status(400).json({ 
-        message: 'Registration is only available for workshops and trips' 
-      });
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Invalid event type for registration' });
     }
 
-    // Check if registration is enabled
     if (!event.registrationEnabled) {
-      return res.status(400).json({ 
-        message: 'Registration is currently closed for this event' 
-      });
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Registration is closed' });
     }
 
-    // Check registration deadline
     if (event.registrationDeadline && new Date() > new Date(event.registrationDeadline)) {
-      return res.status(400).json({ 
-        message: 'Registration deadline has passed' 
-      });
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Registration deadline passed' });
     }
 
-    // Check event capacity
+    // Critical: Check capacity inside transaction to prevent race conditions
     if (event.capacity) {
-      const currentRegistrations = await EventRegistration.countDocuments({ 
+      const currentRegistrations = await EventRegistration.countDocuments({
         eventId,
-        status: 'confirmed' 
-      });
-      
+        status: 'confirmed'
+      }).session(session);
+
       if (currentRegistrations >= event.capacity) {
-        return res.status(400).json({ 
-          message: 'Event is at full capacity' 
+        await session.abortTransaction();
+        return res.status(400).json({ message: 'Event is at full capacity' });
+      }
+    }
+
+    // Critical: Check for duplicates BEFORE charging payment
+    const existingRegistration = await EventRegistration.findOne({
+      eventId,
+      status: 'confirmed',
+      $or: [{ email: emailLower }, { universityId }]
+    }).session(session);
+
+    if (existingRegistration) {
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'You are already registered for this event' });
+    }
+
+    // Process Payment
+    if (event.price && event.price > 0) {
+      const paymentResult = await processWalletPayment(
+        emailLower,
+        event.price,
+        `Payment for: ${event.title}`,
+        event._id,
+        session
+      );
+
+      if (!paymentResult.success) {
+        await session.abortTransaction();
+        return res.status(paymentResult.statusCode || 400).json({
+          message: paymentResult.message,
+          required: paymentResult.required,
+          available: paymentResult.available
         });
       }
     }
-
-    // Create registration
-    const registration = await EventRegistration.create({
+    if (userId) {
+        await Event.findByIdAndUpdate(eventId, {
+            $addToSet: { attendees: userId }
+        }).session(session);
+    }
+    // Create registration (returns an array when using session)
+    const [registration] = await EventRegistration.create([{
       eventId,
       name,
-      email: email.toLowerCase(),
+      email: emailLower,
       universityId,
-      role
-    });
+      role,
+      status: 'confirmed',
+      registeredAt: new Date()
+    }], { session });
+
+    await session.commitTransaction();
+
+    if (event.price && event.price > 0) {
+      sendPaymentReceipt(emailLower, {
+        registrationId: registration._id,
+        registrationName: name,
+        eventTitle: event.title,
+        eventType: event.type,
+        eventLocation: event.location,
+        eventStartAt: event.startAt,
+        amount: event.price,
+        paymentDate: registration.registeredAt
+      }).catch(err => {
+        console.error('Email send failed but registration succeeded:', err);
+      });
+    }
 
     res.status(201).json({
-      message: 'Successfully registered for the event',
-      registration: {
-        id: registration._id,
-        eventId: registration.eventId,
-        name: registration.name,
-        email: registration.email,
-        universityId: registration.universityId,
-        role: registration.role,
-        registeredAt: registration.registeredAt,
-        status: registration.status
-      }
+      message: 'Successfully registered',
+      registration
     });
 
   } catch (error) {
-    // Handle duplicate registration
-    if (error.code === 11000) {
-      if (error.keyPattern.email) {
-        return res.status(400).json({ 
-          message: 'This email is already registered for this event' 
-        });
-      }
-      if (error.keyPattern.universityId) {
-        return res.status(400).json({ 
-          message: 'This university ID is already registered for this event' 
-        });
-      }
+    // If anything fails, rollback changes (including payment)
+    if (session.inTransaction()) {
+      await session.abortTransaction();
     }
-    
-    console.error('Event registration error:', error);
-    console.error('Error stack:', error.stack);
-    console.error('Error message:', error.message);
-    res.status(500).json({ 
-      message: 'An error occurred during registration. Please try again.',
+
+    console.error('Registration error:', error);
+    res.status(500).json({
+      message: 'Registration failed. Please try again.',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
+  } finally {
+    session.endSession();
   }
 }
 
@@ -174,79 +211,92 @@ export async function getEventRegistrations(req, res) {
  * Cancel a registration
  */
 export async function cancelRegistration(req, res) {
+  const userId = req.user.id;
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
     const { registrationId } = req.params;
 
+    // 1. Get registration with session
     const registration = await EventRegistration.findById(registrationId)
-      .populate('eventId');
+      .populate('eventId')
+      .session(session);
     
     if (!registration) {
+      await session.abortTransaction();
       return res.status(404).json({ message: 'Registration not found' });
     }
 
     if (registration.status === 'cancelled') {
+      await session.abortTransaction();
       return res.status(400).json({ message: 'Registration is already cancelled' });
     }
 
     const event = registration.eventId;
     if (!event) {
+      await session.abortTransaction();
       return res.status(404).json({ message: 'Associated event not found' });
     }
 
-    // Check if cancellation is allowed (at least 2 weeks before event)
+    // 2. Check cancellation deadline
     const eventStartDate = new Date(event.startAt);
     const now = new Date();
     const twoWeeksInMs = 14 * 24 * 60 * 60 * 1000;
-    const timeDifference = eventStartDate - now;
-
-    if (timeDifference < twoWeeksInMs) {
+    if (eventStartDate - now < twoWeeksInMs) {
+      await session.abortTransaction();
       return res.status(400).json({ 
         message: 'Cancellation is only allowed at least 2 weeks before the event' 
       });
     }
 
-    // Process refund if event has a price
+    // 3. Process Refund if needed (using the helper with session)
     let refundAmount = 0;
     if (event.price && event.price > 0) {
       refundAmount = event.price;
+      const refundResult = await processWalletRefund(
+        registration.email,
+        refundAmount,
+        `Refund for cancelled registration: ${event.title}`,
+        event._id,
+        session
+      );
 
-      // Find user by email and add refund to wallet
-      const user = await User.findOne({ email: registration.email.toLowerCase() });
-      if (user) {
-        if (!user.wallet) {
-          user.wallet = { balance: 0, transactions: [] };
-        }
-
-        user.wallet.balance += refundAmount;
-        user.wallet.transactions.push({
-          type: 'refund',
-          amount: refundAmount,
-          description: `Refund for cancelled registration: ${event.title}`,
-          eventId: event._id,
-          createdAt: new Date()
+      if (!refundResult.success) {
+        await session.abortTransaction();
+        return res.status(refundResult.statusCode || 500).json({ 
+          message: 'Refund failed: ' + refundResult.message 
         });
-
-        await user.save();
       }
     }
 
-    // Update status to cancelled
+    if (userId) {
+        await Event.findByIdAndUpdate(event._id, {
+            $pull: { attendees: userId }
+        }).session(session);
+    }
+    
+    // 4. Update status
     registration.status = 'cancelled';
-    await registration.save();
+    await registration.save({ session });
+
+    // 5. Commit
+    await session.commitTransaction();
 
     res.json({
       message: refundAmount > 0 
-        ? `Registration cancelled successfully. ${refundAmount} EGP has been refunded to your wallet.`
+        ? `Registration cancelled. ${refundAmount} EGP successfully refunded to wallet.`
         : 'Registration cancelled successfully',
       registration,
       refundAmount
     });
 
   } catch (error) {
+    if (session.inTransaction()) await session.abortTransaction();
     console.error('Cancel registration error:', error);
-    res.status(500).json({ 
-      message: 'An error occurred while cancelling the registration' 
-    });
+    res.status(500).json({ message: 'An error occurred while cancelling' });
+  } finally {
+    session.endSession();
   }
 }
 
@@ -256,8 +306,8 @@ export async function cancelRegistration(req, res) {
  */
 export async function getMyRegistrations(req, res) {
   try {
-    const { email } = req.query;
-    
+    const email = req.user?.email;  
+    console.log("CCCCCCCCCCCCCC", email);
     if (!email) {
       return res.status(400).json({ message: 'Email is required' });
     }
@@ -268,6 +318,7 @@ export async function getMyRegistrations(req, res) {
       status: 'confirmed'
     }).lean();
 
+    console.log("BABABABABABA", registrations);
     if (registrations.length === 0) {
       return res.json({
         upcoming: [],

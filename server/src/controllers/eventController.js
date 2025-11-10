@@ -168,10 +168,7 @@ export async function getEvent(req, res, next) {
         hasAttendees: event.attendees?.length > 0
       });
     }
-    
-    // Add registeredUsers field for frontend compatibility
-    event.registeredUsers = event.attendees || [];
-    
+        
     res.json(event);
   } catch (err) {
     next(err);
@@ -819,7 +816,7 @@ export async function rateEvent(req, res, next) {
   try {
     const { id } = req.params;
     const { rating } = req.body;
-    
+    console.log(id, rating);
     // Validate rating
     if (!rating || rating < 1 || rating > 5) {
       return res.status(400).json({ message: 'Rating must be between 1 and 5' });
@@ -831,7 +828,7 @@ export async function rateEvent(req, res, next) {
     }
     
     // Check if user attended the event
-    const hasAttended = event.registeredUsers && event.registeredUsers.some(
+    const hasAttended = event.attendees && event.attendees.some(
       userId => userId.toString() === req.user.id
     );
     
@@ -898,10 +895,10 @@ export async function addComment(req, res, next) {
     }
     
     // Check if user attended the event
-    const hasAttended = event.registeredUsers && event.registeredUsers.some(
+    const hasAttended = event.attendees && event.attendees.some(
       userId => userId.toString() === req.user.id
     );
-    
+
     if (!hasAttended) {
       return res.status(403).json({ 
         message: 'You must have attended this event to comment on it' 

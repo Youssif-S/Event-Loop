@@ -3,7 +3,6 @@ import morgan from 'morgan';
 import cors from 'cors';
 import authRoutes from './routes/auth.js';
 import eventsRoutes from './routes/events.js';
-import registrationRoutes from './routes/registrations.js';
 import bazaarApplicationRoutes from './routes/bazaarApplications.js';
 import platformBoothRoutes from './routes/platformBooth.js';
 import courtsRoutes from './routes/courts.js';
@@ -16,6 +15,7 @@ import notificationRoutes from './routes/notifications.js'; // added
 import vendorAttendeeIdRoutes from './routes/vendorAttendeeIds.js';
 import bazaarRoutes from './routes/bazaars.js';
 import userRoutes from './routes/userRoutes.js';
+import registrationRoutes from './routes/registrationRoutes.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -32,7 +32,6 @@ app.use(cors({
 
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventsRoutes);
-app.use('/api', registrationRoutes);
 app.use('/api', bazaarApplicationRoutes);
 app.use('/api', platformBoothRoutes);
 app.use('/api/courts', courtsRoutes);
@@ -45,6 +44,7 @@ app.use('/api/bazaar-applications', bazaarApplicationRoutes);
 app.use('/uploads', express.static('uploads'));
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/registrations', registrationRoutes);
 
 // TEMP: Seed mock gym sessions for quick testing
 app.post('/api/sessions/seed', async (req, res) => {

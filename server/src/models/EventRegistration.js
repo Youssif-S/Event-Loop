@@ -38,10 +38,22 @@ const EventRegistrationSchema = new mongoose.Schema({
   }
 });
 
-// Compound index to ensure unique registration per event per email
-EventRegistrationSchema.index({ eventId: 1, email: 1 }, { unique: true });
+EventRegistrationSchema.index(
+  { eventId: 1, email: 1 },
+  { 
+    unique: true, 
+    partialFilterExpression: { status: 'confirmed' },
+    name: 'unique_active_email_registration' // Optional: giving it a new name helps avoid conflicts
+  }
+);
 
-// Compound index to ensure unique registration per event per universityId
-EventRegistrationSchema.index({ eventId: 1, universityId: 1 }, { unique: true });
+EventRegistrationSchema.index(
+  { eventId: 1, universityId: 1 },
+  { 
+    unique: true, 
+    partialFilterExpression: { status: 'confirmed' },
+    name: 'unique_active_uni_id_registration'
+  }
+);
 
 export const EventRegistration = mongoose.model('EventRegistration', EventRegistrationSchema);

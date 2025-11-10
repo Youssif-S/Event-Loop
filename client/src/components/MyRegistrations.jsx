@@ -17,7 +17,7 @@ const MyRegistrations = () => {
       setError(null);
       
       const response = await axios.get(
-        `http://localhost:4000/api/registrations/my?email=${encodeURIComponent(userEmail)}`
+        `http://localhost:4000/api/registrations/my-registrations?email=${encodeURIComponent(userEmail)}`
       );
       
       setRegistrations(response.data);

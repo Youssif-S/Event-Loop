@@ -10,10 +10,10 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js';
 const router = Router();
 
 // Public route - register for an event
-router.post('/events/:eventId/register', registerForEvent);
+router.post('/events/:eventId/register', requireAuth, registerForEvent);
 
 // Public route - get user's registrations by email
-router.get('/registrations/my', getMyRegistrations);
+router.get('/registrations/my-registrations', requireAuth, getMyRegistrations);
 
 // Protected routes - require authentication
 router.get('/events/:eventId/registrations', requireAuth, requireAdmin, getEventRegistrations);

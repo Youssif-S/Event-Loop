@@ -195,6 +195,7 @@ function signToken(user) {
     id: user._id.toString(),
     firstName: user.firstName,
     lastName: user.lastName,
+    email: user.email,
     uniId: user.uniId,
     companyName: user.companyName,
     role: user.role

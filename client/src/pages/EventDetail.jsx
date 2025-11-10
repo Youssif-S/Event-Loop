@@ -1,691 +1,570 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers, FaDollarSign, FaArrowLeft, FaCheckCircle, FaEdit } from 'react-icons/fa';
+import { 
+  FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers, FaArrowLeft, 
+  FaCheckCircle, FaEdit, FaMoneyBillWave, FaInfoCircle, FaTimesCircle,
+  FaChalkboardTeacher, FaCommentAlt, FaTrash
+} from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
-
-const getToken = () => {
-  return localStorage.getItem('token') || sessionStorage.getItem('token');
-};
-
-const getUser = () => {
-  try {
-    const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
-    return userStr ? JSON.parse(userStr) : null;
-  } catch {
-    return null;
-  }
-};
 
 export default function EventDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  
+  // State
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [isRegistered, setIsRegistered] = useState(false);
   const [processing, setProcessing] = useState(false);
+  
+  // Registration State
+  const [isRegistered, setIsRegistered] = useState(false);
+  const [userRegistrationId, setUserRegistrationId] = useState(null);
+
+  // Interaction State
   const [userRating, setUserRating] = useState(0);
   const [isSubmittingRating, setIsSubmittingRating] = useState(false);
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
-  const [loadingComments, setLoadingComments] = useState(false);
-  const user = getUser();
-  const isAdmin = user?.role === 'admin'; // ONLY admins can moderate, not event_office
 
-  useEffect(() => {
-    fetchEventDetails();
-    fetchComments();
-  }, [id]);
-
-  const fetchEventDetails = async () => {
-    setLoading(true);
-    setError('');
-
+  // User Helpers - memoized to prevent infinite effect loops
+  const user = useMemo(() => {
     try {
-      const token = getToken();
-      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-      
-      const response = await fetch(`${API_BASE}/events/${id}`, { headers });
+      const s = localStorage.getItem('user') || sessionStorage.getItem('user');
+      return s ? JSON.parse(s) : null;
+    } catch { return null; }
+  }, []);
+  
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+  const isAdmin = user?.role === 'admin';
 
-      if (response.ok) {
-        const data = await response.json();
-        setEvent(data);
-        
-        // Check if current user is registered
-        if (user && data.registeredUsers) {
-          setIsRegistered(data.registeredUsers.includes(user.id));
-        }
-      } else {
-        throw new Error('Failed to load event');
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // --- Data Loading ---
 
-  const fetchComments = async () => {
-    setLoadingComments(true);
+  const fetchComments = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE}/events/${id}/comments`);
-      if (response.ok) {
-        const data = await response.json();
+      const res = await fetch(`${API_BASE}/events/${id}/comments`);
+      if (res.ok) {
+        const data = await res.json();
         setComments(data.comments || []);
       }
     } catch (err) {
       console.error('Failed to load comments:', err);
-    } finally {
-      setLoadingComments(false);
     }
-  };
-  const handleRating = async (rating) => {
-    const token = getToken(); 
-    if (!token) {
-      alert('Please login to rate this event');
-      return;
-    }
-    
-    setIsSubmittingRating(true);
+  }, [id]);
+
+  const checkRegistrationStatus = useCallback(async () => {
+    if (!user || !token) return;
     try {
-      const response = await fetch(`${API_BASE}/events/${id}/rate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ rating })
+      const res = await fetch(`${API_BASE}/registrations/my-registrations`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to submit rating');
-      }
-      
-      const data = await response.json();
-      setUserRating(rating);
-      
-      // Update event's average rating in state
-      setEvent(prev => ({
-        ...prev,
-        averageRating: data.averageRating,
-        ratings: [...(prev.ratings || []), { userId: 'current', rating }]
-      }));
-      
-      alert('Rating submitted successfully!');
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setIsSubmittingRating(false);
-    }
-  };
-
-  const handleCommentSubmit = async (e) => {
-    e.preventDefault();
-    
-    const token = getToken();
-    if (!token) {
-      alert('Please login to comment');
-      return;
-    }
-    
-    if (!newComment.trim()) {
-      alert('Please enter a comment');
-      return;
-    }
-    
-    setIsSubmittingComment(true);
-    try {
-      const response = await fetch(`${API_BASE}/events/${id}/comment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ text: newComment })
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to submit comment');
-      }
-      
-      const data = await response.json();
-      
-      // Add new comment to the list
-      setComments(prev => [data.comment, ...prev]);
-      setNewComment('');
-      alert('Comment added successfully!');
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setIsSubmittingComment(false);
-    }
-  };
-
-  const handleDeleteComment = async (commentId) => {
-    if (!window.confirm('Are you sure you want to delete this comment?')) {
-      return;
-    }
-    
-    const token = getToken();
-    try {
-      const response = await fetch(`${API_BASE}/events/${id}/comments/${commentId}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`
+      if (res.ok) {
+        const data = await res.json();
+        // Combine upcoming and past registrations
+        const allRegs = [...(data.upcoming || []), ...(data.past || [])];
+        
+        // ROBUST COMPARISON: Ensure both IDs are strings before comparing
+        const myReg = allRegs.find(r => {
+            const regEventId = r.eventId._id || r.eventId;
+            return regEventId && regEventId.toString() === id;
+        });
+        
+        if (myReg) {
+          setIsRegistered(true);
+          setUserRegistrationId(myReg.registrationId || myReg._id);
+           // If the user has already rated, set it (optional, depends if backend returns it)
+           // You might need to fetch the user's specific rating if it's not in the registration object
+        } else {
+          setIsRegistered(false);
+          setUserRegistrationId(null);
         }
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete comment');
       }
-      
-      // Remove comment from list
-      setComments(prev => prev.filter(c => c._id !== commentId));
-      alert('Comment deleted successfully!');
     } catch (err) {
-      alert(err.message);
+      console.error("Error checking registration:", err);
     }
-  };
+  }, [id, user, token]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchEventData = async () => {
+      setLoading(true);
+      try {
+        const eventRes = await fetch(`${API_BASE}/events/${id}`, {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
+        if (!eventRes.ok) throw new Error('Failed to load event');
+        const eventData = await eventRes.json();
+        
+        if (isMounted) {
+          setEvent(eventData);
+          // If the event data includes the user's rating, set it here
+          if (user && eventData.ratings) {
+             const myRating = eventData.ratings.find(r => r.userId === user.id || r.userId._id === user.id);
+             if (myRating) setUserRating(myRating.rating);
+          }
+        }
+
+        await fetchComments();
+        if (user && token) {
+          await checkRegistrationStatus();
+        }
+      } catch (err) {
+        if (isMounted) setError(err.message);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchEventData();
+
+    return () => { isMounted = false; };
+  }, [id, user, token, fetchComments, checkRegistrationStatus]);
+
+  // --- Handlers ---
+
   const handleRegister = async () => {
-    if (!user) {
-      alert('Please login to register for events');
-      navigate('/login');
-      return;
+    if (!user) return navigate('/login');
+
+    if (event.price > 0) {
+      const confirmed = window.confirm(
+        `This event costs ${event.price.toFixed(2)} EGP.\n\nThe amount will be deducted from your wallet. Proceed?`
+      );
+      if (!confirmed) return;
     }
 
     setProcessing(true);
     try {
-      const token = getToken();
-      const response = await fetch(`${API_BASE}/events/${id}/register`, {
+      const res = await fetch(`${API_BASE}/registrations/event/${id}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        body: JSON.stringify({
+           name: `${user.firstName} ${user.lastName}`,
+           email: user.email,
+           universityId: user.uniId,
+           role: user.role
+        })
       });
 
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('Successfully registered for event!');
-        setIsRegistered(true);
-        fetchEventDetails(); // Refresh to get updated attendee count
+      const data = await res.json();
+      if (res.ok) {
+        alert('Successfully registered!');
+        checkRegistrationStatus(); // Re-check status to update UI
+        // Optionally re-fetch event to update attendee count
+        const eventRes = await fetch(`${API_BASE}/events/${id}`);
+        if (eventRes.ok) setEvent(await eventRes.json());
       } else {
-        alert(data.message || 'Failed to register');
+        if (data.required !== undefined) {
+           alert(`Insufficient Funds!\nRequired: ${data.required} EGP\nAvailable: ${data.available} EGP`);
+        } else {
+           alert(data.message || 'Registration failed');
+        }
       }
     } catch (err) {
-      alert('Error: ' + err.message);
+      alert(err.message);
     } finally {
       setProcessing(false);
     }
   };
 
   const handleUnregister = async () => {
-    if (!window.confirm('Are you sure you want to unregister from this event?')) {
-      return;
+    if (!userRegistrationId) {
+      // Fallback: try to find it one last time if state is out of sync
+      await checkRegistrationStatus();
+      if (!userRegistrationId) {
+          alert("Could not find your registration details. Please refresh and try again.");
+          return;
+      }
     }
+
+    let msg = 'Are you sure you want to cancel your registration?';
+    if (event.price > 0) {
+       const daysUntil = (new Date(event.startAt) - new Date()) / (1000 * 60 * 60 * 24);
+       if (daysUntil < 14) msg += '\n\nWARNING: You are within 2 weeks of the event. You may NOT receive a refund.';
+       else msg += `\n\n${event.price} EGP will be refunded to your wallet.`;
+    }
+    if (!window.confirm(msg)) return;
 
     setProcessing(true);
     try {
-      const token = getToken();
-      const response = await fetch(`${API_BASE}/events/${id}/unregister`, {
-        method: 'POST',
-        headers: {
+      const res = await fetch(`${API_BASE}/registrations/${userRegistrationId}/cancel`, {
+        method: 'PUT',
+        headers: { 
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('Successfully unregistered from event');
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message || 'Registration cancelled.');
         setIsRegistered(false);
-        fetchEventDetails(); // Refresh to get updated attendee count
+        setUserRegistrationId(null);
+        // Refresh event data to update counts
+        const eventRes = await fetch(`${API_BASE}/events/${id}`);
+        if (eventRes.ok) setEvent(await eventRes.json());
       } else {
-        alert(data.message || 'Failed to unregister');
+        alert(data.message || 'Cancellation failed');
       }
     } catch (err) {
-      alert('Error: ' + err.message);
+      alert(err.message);
     } finally {
       setProcessing(false);
     }
   };
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+  const handleRating = async (rating) => {
+    if (!user) return alert('Please login to rate');
+    setIsSubmittingRating(true);
+    try {
+      const res = await fetch(`${API_BASE}/events/${id}/rate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ rating })
+      });
+      if (!res.ok) throw new Error('Failed to rate');
+      const data = await res.json();
+      setUserRating(rating);
+      setEvent(prev => ({ ...prev, averageRating: data.averageRating }));
+    } catch (err) { alert(err.message); } 
+    finally { setIsSubmittingRating(false); }
   };
+
+  const handleCommentSubmit = async (e) => {
+    e.preventDefault();
+    if (!user) return alert('Please login to comment');
+    if (!newComment.trim()) return;
+    setIsSubmittingComment(true);
+    try {
+      const res = await fetch(`${API_BASE}/events/${id}/comment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ text: newComment })
+      });
+      if (res.ok) {
+        setNewComment('');
+        fetchComments();
+      } else {
+          const data = await res.json();
+          alert(data.message || 'Failed to post comment');
+      }
+    } catch (err) { alert(err.message); }
+    finally { setIsSubmittingComment(false); }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+      if(!window.confirm("Delete this comment?")) return;
+      try {
+          const res = await fetch(`${API_BASE}/events/${id}/comments/${commentId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) fetchComments();
+      } catch (err) { alert(err.message); }
+  }
+
+  // --- Render Helpers ---
+  const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { 
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+  });
+  const formatTime = (d) => new Date(d).toLocaleTimeString('en-US', { 
+    hour: '2-digit', minute: '2-digit' 
+  });
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="loading loading-spinner loading-lg text-primary"></div>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary"></div>
       </div>
     );
   }
 
   if (error || !event) {
     return (
-      <div className="container mx-auto px-6 py-20">
-        <div className="alert alert-error">
-          <span>{error || 'Event not found'}</span>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="bg-white p-8 rounded-3xl shadow-xl text-center max-w-md">
+          <FaTimesCircle className="text-5xl text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Error Loading Event</h2>
+          <p className="text-gray-600 mb-6">{error || 'Event not found'}</p>
+          <button onClick={() => navigate(-1)} className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition">
+            Go Back
+          </button>
         </div>
-        <button onClick={() => navigate('/events/browse')} className="btn btn-ghost mt-4">
-          <FaArrowLeft className="mr-2" /> Back to Events
-        </button>
       </div>
     );
   }
 
-  const isPastEvent = new Date(event.startAt) < new Date();
-  const isFull = event.capacity && event.registeredUsers && event.registeredUsers.length >= event.capacity;
-  const canRegister = !isPastEvent && !isFull && !isRegistered;
-  const attendeeCount = event.registeredUsers ? event.registeredUsers.length : 0;
+  const now = new Date();
+  const eventStart = new Date(event.startAt);
+  const isPast = eventStart < now;
+  const hasStarted = eventStart <= now;
+  const isFull = event.capacity && (event.attendees?.length || 0) >= event.capacity;
+  const attendeeCount = event.attendees?.length || 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
-      {/* Header */}
-      <div style={{
-        background: '#2563eb',
-        boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-        padding: '24px 0',
-        width: '100%'
-      }}>
-        <div className="container mx-auto px-6">
-          <button
-            onClick={() => {
-              // Smart navigation - FIXED to prevent events office from accessing admin routes
-              if (user?.role === 'admin') {
-                navigate('/admin/events');
-              } else if (user?.role === 'event_office') {
-                navigate('/events-office/events'); // Fixed: was going to admin
-              } else {
-                navigate('/events/browse');
-              }
-            }}
-            className="btn btn-sm bg-white text-blue-600 hover:bg-blue-50 border-0 mb-4"
-          >
-            <FaArrowLeft className="mr-2" /> Back
-          </button>
-          <h1 style={{ 
-            color: '#ffffff !important',
-            fontSize: '36px',
-            fontWeight: 'bold',
-            marginBottom: '8px',
-            textShadow: '2px 2px 4px rgba(0,0,0,0.3)'
-          }}>
-            {event.title}
-          </h1>
-          {event.type && (
-            <span className="badge badge-lg bg-white text-blue-600 font-semibold">
-              {event.type.toUpperCase()}
-            </span>
-          )}
-        </div>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-8 px-4">
+      <div className="max-w-7xl mx-auto">
+        {/* Nav */}
+        <button 
+          onClick={() => navigate(-1)}
+          className="group flex items-center gap-2 text-gray-600 hover:text-primary transition-colors mb-6"
+        >
+          <FaArrowLeft className="group-hover:-translate-x-1 transition-transform" />
+          <span className="font-semibold">Back</span>
+        </button>
 
-      <div className="container mx-auto px-6 py-8">
-        {/* Admin Actions Bar - ONLY for admins, NOT events office */}
-        {user?.role === 'admin' && (
-          <div className="bg-gradient-to-r from-purple-500 to-indigo-600 rounded-2xl shadow-lg p-6 mb-6 text-white">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="text-white font-bold uppercase tracking-wide">ADMIN VIEW</div>
-                <p className="text-sm opacity-90">You have full management access to this event</p>
+        {/* Hero Section */}
+        <div className="bg-white rounded-3xl shadow-xl p-8 mb-8 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -mr-32 -mt-32 pointer-events-none"></div>
+          
+          <div className="relative z-10">
+            <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
+              <div>
+                <div className="flex gap-2 mb-3">
+                  <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-bold uppercase tracking-wider">
+                    {event.type}
+                  </span>
+                  {isPast ? (
+                    <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm font-bold uppercase">Past Event</span>
+                  ) : isFull && !isRegistered ? (
+                     <span className="px-3 py-1 bg-red-100 text-red-600 rounded-full text-sm font-bold uppercase">Full Capacity</span>
+                  ) : null}
+                </div>
+                <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-4">
+                  {event.title}
+                </h1>
               </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => navigate(`/events/${id}/edit`)}
-                  className="btn btn-sm bg-purple-700 hover:bg-purple-600 text-white border-0"
-                >
-                  <FaEdit className="mr-1" /> Edit Event
-                </button>
-                {event.type === 'bazaar' && (
-                  <button
-                    onClick={() => navigate(`/admin/bazaar/${id}/applications`)}
-                    className="btn btn-sm bg-purple-700 hover:bg-purple-600 text-white border-0"
-                  >
-                    View Applications
-                  </button>
-                )}
+              <div className={`flex items-center gap-2 px-5 py-3 rounded-2xl shadow-sm ${event.price > 0 ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}`}>
+                <FaMoneyBillWave className="text-xl" />
+                <span className="text-2xl font-bold">{event.price > 0 ? `${event.price} EGP` : 'Free'}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl">
+                <div className="bg-blue-100 p-3 rounded-xl text-blue-600"><FaCalendarAlt size={20} /></div>
+                <div>
+                  <p className="text-sm text-gray-500 font-medium">Date & Time</p>
+                  <p className="text-gray-900 font-semibold">{formatDate(event.startAt)}</p>
+                  <p className="text-gray-600 text-sm">{formatTime(event.startAt)}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl">
+                <div className="bg-red-100 p-3 rounded-xl text-red-600"><FaMapMarkerAlt size={20} /></div>
+                <div>
+                  <p className="text-sm text-gray-500 font-medium">Location</p>
+                  <p className="text-gray-900 font-semibold">{event.location || 'TBA'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl">
+                <div className="bg-purple-100 p-3 rounded-xl text-purple-600"><FaUsers size={20} /></div>
+                <div>
+                  <p className="text-sm text-gray-500 font-medium">Attendees</p>
+                  <p className="text-gray-900 font-semibold">{attendeeCount} / {event.capacity || '∞'}</p>
+                </div>
               </div>
             </div>
           </div>
-        )}
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Description */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h2 className="text-2xl font-bold mb-4 text-gray-800">About This Event</h2>
-              <p className="text-gray-700 leading-relaxed">
+          {/* Left Column */}
+          <div className="lg:col-span-2 space-y-8">
+            <div className="bg-white rounded-3xl shadow-lg p-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <FaInfoCircle className="text-primary" /> About Event
+              </h2>
+              <p className="text-gray-700 whitespace-pre-line leading-relaxed text-lg">
                 {event.description || 'No description provided.'}
               </p>
             </div>
 
-            {/* Details Grid */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h2 className="text-2xl font-bold mb-4 text-gray-800">Event Details</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex items-start gap-3">
-                  <FaCalendarAlt className="text-blue-500 text-xl mt-1" />
-                  <div>
-                    <p className="text-sm text-gray-600">Start Date</p>
-                    <p className="font-semibold text-gray-800">{formatDate(event.startAt)}</p>
-                  </div>
-                </div>
-
-                {event.endAt && (
-                  <div className="flex items-start gap-3">
-                    <FaClock className="text-blue-500 text-xl mt-1" />
-                    <div>
-                      <p className="text-sm text-gray-600">End Date</p>
-                      <p className="font-semibold text-gray-800">{formatDate(event.endAt)}</p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex items-start gap-3">
-                  <FaMapMarkerAlt className="text-blue-500 text-xl mt-1" />
-                  <div>
-                    <p className="text-sm text-gray-600">Location</p>
-                    <p className="font-semibold text-gray-800">{event.location || 'TBA'}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <FaUsers className="text-blue-500 text-xl mt-1" />
-                  <div>
-                    <p className="text-sm text-gray-600">Attendees</p>
-                    <p className="font-semibold text-gray-800">
-                      {event.capacity ? `${attendeeCount} / ${event.capacity}` : attendeeCount}
-                      {isFull && <span className="badge badge-error ml-2">FULL</span>}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Additional Info for Workshops */}
             {event.type === 'workshop' && (
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h2 className="text-2xl font-bold mb-4 text-gray-800">Workshop Information</h2>
-                
-                {event.professors && event.professors.length > 0 && (
-                  <div className="mb-4">
-                    <p className="text-sm text-gray-600 mb-2">Instructors</p>
-                    <div className="flex flex-wrap gap-2">
-                      {event.professors.map((prof, idx) => (
-                        <span key={idx} className="badge badge-info badge-lg">{prof}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {event.facultyResponsible && (
-                  <div className="mb-4">
-                    <p className="text-sm text-gray-600 mb-2">Faculty</p>
-                    <p className="font-semibold text-gray-800">{event.facultyResponsible}</p>
-                  </div>
-                )}
-
-                {event.fullAgenda && (
-                  <div className="mb-4">
-                    <p className="text-sm text-gray-600 mb-2">Agenda</p>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-sm whitespace-pre-wrap">{event.fullAgenda}</p>
-                    </div>
-                  </div>
-                )}
+              <div className="bg-white rounded-3xl shadow-lg p-8">
+                <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                  <FaChalkboardTeacher className="text-primary" /> Workshop Details
+                </h2>
+                <div className="space-y-4">
+                   {event.professors?.length > 0 && (
+                     <div>
+                       <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Instructors</h3>
+                       <div className="flex flex-wrap gap-2">
+                         {event.professors.map((p, i) => (
+                           <span key={i} className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg font-medium">{p}</span>
+                         ))}
+                       </div>
+                     </div>
+                   )}
+                   {event.fullAgenda && (
+                     <div className="bg-slate-50 p-6 rounded-2xl">
+                       <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Agenda</h3>
+                       <p className="whitespace-pre-wrap text-gray-700">{event.fullAgenda}</p>
+                     </div>
+                   )}
+                </div>
               </div>
             )}
 
-            {/* Rating Section */}
-            {event && event.registeredUsers?.includes(user?.id) && (
-              <div className="card bg-base-100 shadow-xl mt-6">
-                <div className="card-body">
-                  <h3 className="card-title text-base-content mb-4">Rate this Event</h3>
-                  
-                  {/* Display average rating */}
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="flex gap-1">
-                      {[1, 2, 3, 4, 5].map(star => (
-                        <span key={star} className="text-2xl">
-                          {star <= Math.round(event.averageRating || 0) ? '⭐' : '☆'}
-                        </span>
-                      ))}
+            {(isRegistered || isAdmin) && (
+              <div className="bg-white rounded-3xl shadow-lg p-8">
+                <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                   <FaCommentAlt className="text-primary" /> Discussion
+                </h2>
+
+                {/* Rating: Allow if registered and event has started */}
+                {isRegistered && hasStarted && (
+                  <div className="mb-8 p-6 bg-indigo-50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold text-gray-900">Rate this event</h3>
+                      <p className="text-sm text-gray-600">How was your experience?</p>
                     </div>
-                    <span className="text-base-content opacity-70">
-                      {event.averageRating 
-                        ? `${event.averageRating} (${event.ratings?.length || 0} ratings)` 
-                        : 'No ratings yet'}
-                    </span>
-                  </div>
-                  
-                  {/* User rating input */}
-                  <div>
-                    <p className="text-sm text-base-content opacity-70 mb-2">
-                      Your rating:
-                    </p>
                     <div className="flex gap-2">
                       {[1, 2, 3, 4, 5].map(star => (
                         <button
                           key={star}
-                          type="button"
-                          onClick={() => handleRating(star)}
                           disabled={isSubmittingRating}
-                          className="text-3xl hover:scale-110 transition-transform disabled:opacity-50"
+                          onClick={() => handleRating(star)}
+                          className={`text-3xl transition-transform hover:scale-110 ${star <= (userRating || event.averageRating || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
                         >
-                          {star <= userRating ? '⭐' : '☆'}
+                          ★
                         </button>
                       ))}
                     </div>
-                    {isSubmittingRating && (
-                      <p className="text-sm text-base-content opacity-50 mt-2">
-                        Submitting rating...
-                      </p>
-                    )}
                   </div>
-                </div>
-              </div>
-            )}
-            {/* Comments Section - ONLY registered users can comment, ONLY admins can moderate */}
-            {event && event.registeredUsers?.includes(user?.id) && (
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h2 className="text-2xl font-bold mb-4 text-gray-800">Comments</h2>
-                
-                <form onSubmit={handleCommentSubmit} className="mb-6">
+                )}
+
+                <form onSubmit={handleCommentSubmit} className="mb-8">
                   <textarea
-                    className="textarea textarea-bordered w-full mb-2"
-                    placeholder="Share your thoughts about this event..."
+                    className="w-full p-4 border-2 border-gray-100 rounded-2xl focus:border-primary focus:ring-0 transition-colors resize-none bg-slate-50"
+                    placeholder="Share your thoughts..."
                     rows="3"
-                    maxLength="500"
                     value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
+                    onChange={e => setNewComment(e.target.value)}
                     disabled={isSubmittingComment}
                   />
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-500">
-                      {newComment.length}/500 characters
-                    </span>
-                    <button
-                      type="submit"
-                      className="btn btn-primary"
-                      disabled={isSubmittingComment || !newComment.trim()}
+                  <div className="flex justify-end mt-2">
+                    <button 
+                      type="submit" 
+                      disabled={!newComment.trim() || isSubmittingComment}
+                      className="px-6 py-2 bg-primary text-white rounded-xl font-semibold hover:bg-primary-dark transition-colors disabled:opacity-50"
                     >
-                      {isSubmittingComment ? (
-                        <span className="loading loading-spinner loading-sm"></span>
-                      ) : (
-                        'Post Comment'
-                      )}
+                      {isSubmittingComment ? 'Posting...' : 'Post Comment'}
                     </button>
                   </div>
                 </form>
-                
-                {/* Comments List */}
-                <div className="space-y-4">
-                  {comments.map((comment) => (
-                    <div key={comment._id} className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
-                            {comment.userId?.firstName?.[0]}{comment.userId?.lastName?.[0]}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-800">
-                              {comment.userId?.firstName} {comment.userId?.lastName}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {new Date(comment.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
+
+                <div className="space-y-6">
+                  {comments.map(comment => (
+                     <div key={comment._id} className="flex gap-4">
+                        <div className="flex-shrink-0 w-12 h-12 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                           {comment.userId?.firstName?.[0] || '?'}
                         </div>
-                        {/* ONLY show delete button if user owns comment OR is admin (not event_office) */}
-                        {(user?.id === comment.userId?._id || isAdmin) && (
-                          <button
-                            onClick={() => handleDeleteComment(comment._id)}
-                            className="btn btn-ghost btn-sm text-error"
-                            title={isAdmin && user?.id !== comment.userId?._id ? "Delete (Admin)" : "Delete"}
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </div>
-                      <p className="text-gray-700 ml-13">{comment.text}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {/* Attendee List - Only visible to workshop creator */}
-            {event.attendeeDetails && event.attendeeDetails.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h2 className="text-2xl font-bold mb-4 text-gray-800">
-                  Registered Attendees ({event.attendeeDetails.length})
-                </h2>
-                <div className="space-y-3">
-                  {event.attendeeDetails.map((attendee) => (
-                    <div 
-                      key={attendee._id} 
-                      className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-                    >
-                      <div className="flex-shrink-0">
-                        <div className="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold text-lg">
-                          {attendee.firstName?.[0]}{attendee.lastName?.[0]}
+                        <div className="flex-grow bg-gray-50 p-4 rounded-2xl rounded-tl-none">
+                           <div className="flex justify-between items-start mb-1">
+                              <span className="font-bold text-gray-900">
+                                {comment.userId?.firstName} {comment.userId?.lastName}
+                              </span>
+                              <span className="text-xs text-gray-500">{new Date(comment.createdAt).toLocaleDateString()}</span>
+                           </div>
+                           <p className="text-gray-700">{comment.text}</p>
+                           {(isAdmin || user?.id === comment.userId?._id) && (
+                             <button 
+                               onClick={() => handleDeleteComment(comment._id)}
+                               className="text-red-400 text-sm hover:text-red-600 mt-2 flex items-center gap-1"
+                             >
+                               <FaTrash size={12} /> Delete
+                             </button>
+                           )}
                         </div>
-                      </div>
-                      <div className="flex-grow min-w-0">
-                        <p className="font-semibold text-gray-800">
-                          {attendee.firstName} {attendee.lastName}
-                          {attendee.username && (
-                            <span className="text-sm text-gray-500 ml-2">@{attendee.username}</span>
-                          )}
-                        </p>
-                        <p className="text-sm text-gray-600 truncate">{attendee.email}</p>
-                      </div>
-                    </div>
+                     </div>
                   ))}
+                  {comments.length === 0 && (
+                    <p className="text-center text-gray-500 py-4">No comments yet.</p>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Sidebar */}
+          {/* Right Column: Sticky Action Card */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-6">
-              <h2 className="text-xl font-bold mb-4 text-gray-800">Registration</h2>
-
-              {/* Registration Status */}
-              {isRegistered && (
-                <div className="alert alert-success mb-4">
-                  <FaCheckCircle />
-                  <span>You're registered!</span>
-                </div>
-              )}
-
-              {isPastEvent && (
-                <div className="alert alert-info mb-4">
-                  <span>This event has already occurred</span>
-                </div>
-              )}
-
-              {isFull && !isRegistered && (
-                <div className="alert alert-warning mb-4">
-                  <span>This event is full</span>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="space-y-3">
-                {!user && (
-                  <button
-                    onClick={() => navigate('/login')}
-                    className="btn btn-primary w-full"
-                  >
-                    Login to Register
-                  </button>
-                )}
-
-                {user && canRegister && (
-                  <button
-                    onClick={handleRegister}
-                    disabled={processing}
-                    className="btn btn-primary w-full"
-                  >
-                    {processing ? (
-                      <span className="loading loading-spinner loading-sm"></span>
-                    ) : (
-                      'Register for Event'
-                    )}
-                  </button>
-                )}
-
-                {user && isRegistered && (
-                  <button
-                    onClick={handleUnregister}
-                    disabled={processing}
-                    className="btn btn-error w-full"
-                  >
-                    {processing ? (
-                      <span className="loading loading-spinner loading-sm"></span>
-                    ) : (
-                      'Unregister'
-                    )}
-                  </button>
-                )}
-              </div>
-
-              {/* Event Stats */}
-              <div className="divider"></div>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Type</span>
-                  <span className="font-semibold">{event.type || 'Event'}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Registered</span>
-                  <span className="font-semibold">{attendeeCount}</span>
-                </div>
-                {event.capacity && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Capacity</span>
-                    <span className="font-semibold">{event.capacity}</span>
+            <div className="sticky top-8 bg-white rounded-3xl shadow-xl p-6 md:p-8 border-2 border-indigo-50/50">
+              <h3 className="text-xl font-bold text-gray-900 mb-6">Registration</h3>
+              
+              <div className="mb-6">
+                {isRegistered ? (
+                  <div className="bg-green-50 text-green-700 p-4 rounded-2xl flex items-center gap-3">
+                    <FaCheckCircle className="text-2xl" />
+                    <div>
+                      <p className="font-bold">You are registered!</p>
+                      <p className="text-sm opacity-80">{isPast ? 'Thanks for attending.' : 'See you there.'}</p>
+                    </div>
+                  </div>
+                ) : isPast ? (
+                  <div className="bg-gray-100 text-gray-600 p-4 rounded-2xl text-center font-semibold">
+                    Event has ended
+                  </div>
+                ) : isFull ? (
+                  <div className="bg-red-50 text-red-600 p-4 rounded-2xl text-center font-semibold">
+                    Sold Out
+                  </div>
+                ) : (
+                  <div className="bg-blue-50 text-blue-700 p-4 rounded-2xl text-center">
+                    <p className="font-semibold">Spots available!</p>
+                    {event.capacity && <p className="text-sm opacity-75">{event.capacity - attendeeCount} remaining</p>}
                   </div>
                 )}
               </div>
+
+              <div className="space-y-3">
+                {!user ? (
+                  <button 
+                    onClick={() => navigate('/login')}
+                    className="w-full py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-primary-dark hover:shadow-lg transition-all"
+                  >
+                    Login to Register
+                  </button>
+                ) : isRegistered ? (
+                   <button 
+                     onClick={handleUnregister}
+                     disabled={processing || isPast}
+                     className="w-full py-4 bg-red-50 text-red-600 border-2 border-red-100 rounded-xl font-bold text-lg hover:bg-red-100 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                   >
+                     {processing ? 'Processing...' : isPast ? 'Registration Closed' : 'Cancel Registration'}
+                   </button>
+                ) : !isPast && !isFull ? (
+                   <button 
+                     onClick={handleRegister}
+                     disabled={processing}
+                     className={`w-full py-4 rounded-xl font-bold text-lg text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 ${
+                        event.price > 0 
+                        ? 'bg-gradient-to-r from-green-500 to-emerald-600' 
+                        : 'bg-gradient-to-r from-blue-600 to-indigo-600'
+                     }`}
+                   >
+                      {processing ? (
+                        <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      ) : (
+                        event.price > 0 ? `Pay ${event.price} EGP & Join` : 'Register Now - Free'
+                      )}
+                   </button>
+                ) : null}
+              </div>
+
+              {isAdmin && (
+                <button
+                  onClick={() => navigate(`/events/${id}/edit`)}
+                  className="w-full mt-4 py-3 flex items-center justify-center gap-2 text-gray-600 bg-gray-100 rounded-xl font-semibold hover:bg-gray-200 transition-colors"
+                >
+                  <FaEdit /> Edit Event
+                </button>
+              )}
             </div>
           </div>
         </div>
