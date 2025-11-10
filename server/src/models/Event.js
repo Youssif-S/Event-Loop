@@ -36,6 +36,8 @@ const EventSchema = new mongoose.Schema({
   pendingApproval: { type: String, enum: ["Accepted", "Rejected","Pending"], default: "Pending" },
   rejectionReason: { type: String },
   editFeedback: { type: String },
+  adminFeedback: { type: String }, // General feedback from admin/event office
+  requestedEdits: { type: String }, // Specific edits requested
   needsRevision: { type: Boolean, default: false },
     // event ratings
   ratings: [{

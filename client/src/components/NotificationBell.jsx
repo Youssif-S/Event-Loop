@@ -6,11 +6,28 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [currentUser, setCurrentUser] = useState(null);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
   const getToken = () => localStorage.getItem('token') || sessionStorage.getItem('token');
   const API_BASE = '/api';
+
+  async function fetchCurrentUser() {
+    const token = getToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCurrentUser(data.user);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch current user', err);
+    }
+  }
 
   async function fetchNotifications() {
     const token = getToken();
@@ -30,6 +47,7 @@ export default function NotificationBell() {
   }
 
   useEffect(() => {
+    fetchCurrentUser();
     fetchNotifications();
     const id = setInterval(fetchNotifications, 30000); // 30s
     return () => clearInterval(id);
@@ -64,11 +82,25 @@ export default function NotificationBell() {
     if (!n.read) markRead(n);
     setOpen(false);
     
-    // Handle different notification types
+    // Handle different notification types with smart routing
     if (n.type === 'loyalty_program_approved' || n.type === 'loyalty_program_application') {
       navigate('/loyalty-programs');
     } else if (n.eventId) {
-      navigate(`/events/${n.eventId}`);
+      const eventId = n.eventId;
+      
+      // Smart routing based on user role and notification type
+      if (currentUser?.role === 'professor' && 
+          (n.type === 'workshop_rejected' || n.type === 'workshop_status_update')) {
+        // Professor receiving rejection -> go to edit page to resubmit
+        navigate(`/events/${eventId}/edit`);
+      } else if ((currentUser?.role === 'event_office' || currentUser?.role === 'admin') &&
+                 (n.type === 'workshop_submitted' || n.type === 'workshop_resubmitted')) {
+        // Event office receiving submission -> go to pending workshops page
+        navigate('/events-office/pending-workshops');
+      } else {
+        // Default -> go to detail page
+        navigate(`/events/${eventId}`);
+      }
     }
   }
 

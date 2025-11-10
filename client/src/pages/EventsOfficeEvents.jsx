@@ -14,6 +14,7 @@ import {
   FaLock,
 } from "react-icons/fa";
 import { getJson, API } from "../utils/api";
+import NotificationBell from '../components/NotificationBell';
 
 export default function EventsOfficeEvents() {
   const navigate = useNavigate();
@@ -356,33 +357,36 @@ export default function EventsOfficeEvents() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => navigate("/events-office/dashboard")}
-              style={{
-                width: "56px",
-                height: "56px",
-                borderRadius: "50%",
-                background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                border: "none",
-                boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                transition: "all 0.2s ease",
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.transform = "scale(1.05)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.transform = "scale(1)";
-                e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
-              }}
-              title="Back to Dashboard"
-            >
-              <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
-            </button>
+            <div className="flex items-center gap-4">
+              <NotificationBell />
+              <button
+                onClick={() => navigate("/events-office/dashboard")}
+                style={{
+                  width: "56px",
+                  height: "56px",
+                  borderRadius: "50%",
+                  background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                  border: "none",
+                  boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transition: "all 0.2s ease",
+                }}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.transform = "scale(1.05)";
+                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
+                }}
+                title="Back to Dashboard"
+              >
+                <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
