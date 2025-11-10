@@ -59,8 +59,9 @@ export default function Login() {
           navigate('/events-office/dashboard');
         } else if (role === 'vendor') {
           navigate('/vendor/dashboard');
-        } else if (role === 'professor') {
-          navigate('/professor/dashboard');
+        } else if (role === 'professor' || role === 'staff' || role === 'ta') {
+          // Professors, staff, and TAs use the main dashboard which renders StaffDashboard
+          navigate('/dashboard');
         } else {
           navigate('/dashboard');
         }

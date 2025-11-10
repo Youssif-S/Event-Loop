@@ -14,6 +14,7 @@ import {
   FaLock,
 } from "react-icons/fa";
 import { getJson, API } from "../utils/api";
+import NotificationBell from '../components/NotificationBell';
 
 export default function EventsOfficeEvents() {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export default function EventsOfficeEvents() {
   const [successMessage, setSuccessMessage] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [showArchived, setShowArchived] = useState(false);
   const [deletingEventId, setDeletingEventId] = useState(null);
   const [selectedWorkshop, setSelectedWorkshop] = useState(null);
   const [modalAction, setModalAction] = useState(null); // 'reject' or 'request-edits'
@@ -31,7 +33,7 @@ export default function EventsOfficeEvents() {
 
   useEffect(() => {
     loadEvents();
-  }, []);
+  }, [showArchived]);
 
   useEffect(() => {
     applyFilters();
@@ -65,10 +67,18 @@ export default function EventsOfficeEvents() {
     setError("");
 
     try {
-      const result = await getJson("http://localhost:4000/api/events");
+      const url = showArchived 
+        ? "http://localhost:4000/api/events?includeArchived=true" 
+        : "http://localhost:4000/api/events";
+      const result = await getJson(url);
 
       if (result.status === 200) {
-        setEvents(result.body || []);
+        const loadedEvents = result.body || [];
+        // If showing archived, filter to only archived events
+        const eventsToShow = showArchived 
+          ? loadedEvents.filter(e => e.isArchived === true)
+          : loadedEvents;
+        setEvents(eventsToShow);
       } else {
         setError("Failed to load events");
       }
@@ -79,16 +89,24 @@ export default function EventsOfficeEvents() {
     }
   };
 
-  const isEventPast = (startDate) => {
-    return new Date(startDate) <= new Date();
+  const isEventPast = (event) => {
+    const now = new Date();
+    if (event.endAt) {
+      return new Date(event.endAt) <= now;
+    }
+    return new Date(event.startAt) <= now;
   };
 
   const canEditEvent = (event) => {
-    return !isEventPast(event.startAt);
+    return !isEventPast(event);
   };
 
   const canDeleteEvent = (event) => {
     return !event.attendees || event.attendees.length === 0;
+  };
+
+  const canArchiveEvent = (event) => {
+    return isEventPast(event) && !event.isArchived;
   };
 
   const handleDeleteEvent = async (eventId, eventTitle) => {
@@ -140,6 +158,74 @@ export default function EventsOfficeEvents() {
       setError("Error deleting event: " + err.message);
     } finally {
       setDeletingEventId(null);
+    }
+  };
+
+  const handleArchiveEvent = async (eventId, eventTitle) => {
+    if (!window.confirm(`Archive "${eventTitle}"?\n\nArchived events will be hidden from the main event list.`)) {
+      return;
+    }
+
+    setError("");
+    setSuccessMessage("");
+
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const response = await fetch(`http://localhost:4000/api/events/${eventId}/archive`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setSuccessMessage(`Event "${eventTitle}" archived successfully!`);
+        loadEvents(); // Reload to update the list
+        setTimeout(() => setSuccessMessage(""), 3000);
+      } else {
+        setError(data.message || "Failed to archive event");
+      }
+    } catch (err) {
+      setError("Error archiving event: " + err.message);
+    }
+  };
+
+  const handleUnarchiveEvent = async (eventId, eventTitle) => {
+    if (!window.confirm(`Unarchive "${eventTitle}"?`)) {
+      return;
+    }
+
+    setError("");
+    setSuccessMessage("");
+
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const response = await fetch(`http://localhost:4000/api/events/${eventId}/unarchive`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setSuccessMessage(`Event "${eventTitle}" unarchived successfully!`);
+        loadEvents(); // Reload to update the list
+        setTimeout(() => setSuccessMessage(""), 3000);
+      } else {
+        setError(data.message || "Failed to unarchive event");
+      }
+    } catch (err) {
+      setError("Error unarchiving event: " + err.message);
     }
   };
 
@@ -356,33 +442,36 @@ export default function EventsOfficeEvents() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => navigate("/events-office/dashboard")}
-              style={{
-                width: "56px",
-                height: "56px",
-                borderRadius: "50%",
-                background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                border: "none",
-                boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                transition: "all 0.2s ease",
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.transform = "scale(1.05)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.transform = "scale(1)";
-                e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
-              }}
-              title="Back to Dashboard"
-            >
-              <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
-            </button>
+            <div className="flex items-center gap-4">
+              <NotificationBell />
+              <button
+                onClick={() => navigate("/events-office/dashboard")}
+                style={{
+                  width: "56px",
+                  height: "56px",
+                  borderRadius: "50%",
+                  background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                  border: "none",
+                  boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transition: "all 0.2s ease",
+                }}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.transform = "scale(1.05)";
+                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
+                }}
+                title="Back to Dashboard"
+              >
+                <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -467,9 +556,27 @@ export default function EventsOfficeEvents() {
           </div>
 
           <div className="mt-4 flex justify-between items-center text-sm text-gray-600">
-            <span>
-              Showing {filteredEvents.length} of {events.length} events
-            </span>
+            <div className="flex items-center gap-4">
+              <span>
+                Showing {filteredEvents.length} of {events.length} events
+              </span>
+              
+              {/* Archive Toggle */}
+              <div className="form-control">
+                <label className="label cursor-pointer gap-2">
+                  <span className="label-text font-semibold">
+                    {showArchived ? "📦 Archived Events" : "📋 Active Events"}
+                  </span>
+                  <input
+                    type="checkbox"
+                    className="toggle toggle-warning"
+                    checked={showArchived}
+                    onChange={(e) => setShowArchived(e.target.checked)}
+                  />
+                </label>
+              </div>
+            </div>
+            
             <button
               onClick={() => {
                 setSearchTerm("");
@@ -487,24 +594,28 @@ export default function EventsOfficeEvents() {
           <div className="text-center py-16 bg-white rounded-2xl shadow">
             <FaCalendarAlt className="text-6xl text-gray-300 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              No Events Found
+              {showArchived ? "No Archived Events" : "No Events Found"}
             </h3>
             <p className="text-gray-500 mb-6">
-              {searchTerm || typeFilter !== "all"
-                ? "Try adjusting your filters"
-                : "Get started by creating a new event"}
+              {showArchived 
+                ? "You haven't archived any events yet. Archive past events to keep your list organized."
+                : (searchTerm || typeFilter !== "all"
+                    ? "Try adjusting your filters"
+                    : "Get started by creating a new event")}
             </p>
-            <button
-              onClick={() => navigate("/events/create")}
-              className="btn btn-primary"
-            >
-              Create New Event
-            </button>
+            {!showArchived && (
+              <button
+                onClick={() => navigate("/events/create")}
+                className="btn btn-primary"
+              >
+                Create New Event
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredEvents.map((event) => {
-              const isPast = isEventPast(event.startAt);
+              const isPast = isEventPast(event);
               const editable = canEditEvent(event) && event.type !== "workshop"; // Don't allow editing workshops
               const deletable = canDeleteEvent(event);
               const isPendingWorkshop =
@@ -769,6 +880,30 @@ export default function EventsOfficeEvents() {
                               )}
                             </button>
                           </div>
+
+                          {/* Archive button for past events */}
+                          {canArchiveEvent(event) && (
+                            <button
+                              onClick={() =>
+                                handleArchiveEvent(event._id, event.title)
+                              }
+                              className="btn btn-sm btn-outline btn-warning w-full mt-2"
+                            >
+                              📦 Archive Event
+                            </button>
+                          )}
+                          
+                          {/* Unarchive button for archived events */}
+                          {event.isArchived && (
+                            <button
+                              onClick={() =>
+                                handleUnarchiveEvent(event._id, event.title)
+                              }
+                              className="btn btn-sm btn-outline btn-info w-full mt-2"
+                            >
+                              📤 Unarchive Event
+                            </button>
+                          )}
 
                           {/* Bazaar Applications Link */}
                           {event.type === "bazaar" && (

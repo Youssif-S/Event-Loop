@@ -86,6 +86,96 @@ export async function createNewEventNotifications(event) {
   }
 }
 
+// FEATURE: Create workshop submission/resubmission notifications for event office
+export async function createWorkshopNotifications(workshop, isResubmit = false) {
+  try {
+    if (!workshop || !workshop._id) {
+      console.warn('createWorkshopNotifications called with invalid workshop');
+      return 0;
+    }
+
+    // Fetch all event_office users
+    const eventOfficeUsers = await User.find({ role: 'event_office' }).select('_id').lean();
+    if (!eventOfficeUsers || eventOfficeUsers.length === 0) {
+      console.warn('No event_office users found to notify');
+      return 0;
+    }
+
+    const message = isResubmit 
+      ? `Workshop "${workshop.title}" has been resubmitted for review by a professor.`
+      : `New workshop submission "${workshop.title}" requires your review.`;
+    
+    const type = isResubmit ? 'workshop_resubmitted' : 'workshop_submitted';
+
+    const docs = eventOfficeUsers.map(u => ({
+      userId: u._id,
+      type: type,
+      eventId: workshop._id,
+      message,
+      read: false,
+      metadata: { 
+        workshopTitle: workshop.title,
+        startAt: workshop.startAt || null,
+        isResubmit
+      }
+    }));
+
+    const inserted = await Notification.insertMany(docs);
+    console.log(`createWorkshopNotifications: created ${inserted.length} notifications for workshop ${workshop._id} (resubmit: ${isResubmit})`);
+    return inserted.length;
+  } catch (err) {
+    console.error('createWorkshopNotifications error', err);
+    return 0;
+  }
+}
+
+// FEATURE: Create notification for professor when workshop is approved/rejected
+export async function createWorkshopStatusNotification(workshop, professorId, status, feedback = '') {
+  try {
+    if (!workshop || !workshop._id || !professorId) {
+      console.warn('createWorkshopStatusNotification called with invalid parameters');
+      return 0;
+    }
+
+    let message = '';
+    let type = '';
+    
+    if (status === 'Accepted') {
+      message = `Your workshop "${workshop.title}" has been approved!`;
+      type = 'workshop_accepted';
+    } else if (status === 'Rejected') {
+      message = `Your workshop "${workshop.title}" has been rejected.${feedback ? ' Reason: ' + feedback : ''}`;
+      type = 'workshop_rejected';
+    } else if (status === 'Pending' && feedback) {
+      // This is an edit request
+      message = `Your workshop "${workshop.title}" requires revisions. Feedback: ${feedback}`;
+      type = 'workshop_edit_requested';
+    } else {
+      message = `Your workshop "${workshop.title}" status has been updated to ${status}.`;
+      type = 'workshop_status_update';
+    }
+
+    const notification = await Notification.create({
+      userId: professorId,
+      type: type,
+      eventId: workshop._id,
+      message,
+      read: false,
+      metadata: {
+        workshopTitle: workshop.title,
+        status: status,
+        feedback: feedback || null
+      }
+    });
+
+    console.log(`createWorkshopStatusNotification: created notification for professor ${professorId} about workshop ${workshop._id}`);
+    return 1;
+  } catch (err) {
+    console.error('createWorkshopStatusNotification error', err);
+    return 0;
+  }
+}
+
 // FEATURE: send reminders to attendees (24h & 1h). Called by scheduler.
 export async function sendEventReminders() {
   try {

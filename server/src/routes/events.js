@@ -12,6 +12,8 @@ import {
   approveWorkshop,
   rejectWorkshop,
   requestWorkshopEdits,
+  archiveEvent,
+  unarchiveEvent,
   registerForEvent,
   unregisterFromEvent,
   getMyEventRegistrations,
@@ -38,6 +40,8 @@ router.patch('/:id', requireAuth, updateEvent);
 router.patch('/:id/approve-workshop', requireAuth, requireRoles('event_office', 'admin'), approveWorkshop);
 router.patch('/:id/reject-workshop', requireAuth, requireRoles('event_office', 'admin'), rejectWorkshop);
 router.patch('/:id/request-edits', requireAuth, requireRoles('event_office', 'admin'), requestWorkshopEdits);
+router.patch('/:id/archive', requireAuth, requireRoles('event_office', 'admin'), archiveEvent);
+router.patch('/:id/unarchive', requireAuth, requireRoles('event_office', 'admin'), unarchiveEvent);
 router.post('/:id/register', requireAuth, registerForEvent);
 router.post('/:id/unregister', requireAuth, unregisterFromEvent);
 router.post('/:id/rate', requireAuth, rateEvent);
