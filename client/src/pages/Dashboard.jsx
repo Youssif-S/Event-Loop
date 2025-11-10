@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  FaCalendarAlt, FaListUl, FaPlus, FaWallet, FaHeart, FaDumbbell, 
-  FaBasketballBall, FaChalkboardTeacher, FaStore, FaGift, FaUserShield, FaBuilding
+  FaCalendarAlt, FaListUl, FaWallet, FaHeart, FaDumbbell, 
+  FaBasketballBall, FaChalkboardTeacher, FaStore, FaGift
 } from 'react-icons/fa';
 import DashboardHero from '../components/DashboardHero';
 import ActionCard from '../components/ActionCard';
-import NotificationBell from '../components/NotificationBell'; // Ensure this is imported!
+import NotificationBell from '../components/NotificationBell';
 
 const API_BASE = "http://localhost:4000/api";
 
@@ -20,13 +20,29 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (!user) navigate('/login');
-    else setLoading(false);
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (user.role === 'admin') {
+      navigate('/admin/dashboard', { replace: true });
+      return;
+    }
+    if (user.role === 'event_office') {
+      navigate('/events-office', { replace: true });
+      return;
+    }
+    if (user.role === 'vendor') {
+      navigate('/vendor/dashboard', { replace: true });
+      return;
+    }
+
+    setLoading(false);
   }, [user, navigate]);
 
   const handleLogout = async () => {
     try {
-        // ... (keep existing logout logic)
         const token = localStorage.getItem('token') || sessionStorage.getItem('token');
         if (token) await fetch(`${API_BASE}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }});
     } catch (_) {} finally {
@@ -35,7 +51,7 @@ export default function Dashboard() {
     }
   };
 
-  // Refactored to return data compatible with ActionCard props
+  // Refactored to exclude admin/vendor/event_office as they now auto-redirect
   const getRoleCards = () => {
     const common = [
       { title: 'Browse Events', description: 'Discover upcoming campus events', icon: FaCalendarAlt, color: 'blue', path: '/events/browse' },
@@ -57,32 +73,20 @@ export default function Dashboard() {
         { title: 'My Workshops', description: 'Manage your workshops', icon: FaChalkboardTeacher, color: 'cyan', path: '/events/my-workshops' },
         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' }
       ],
-      // ... (TA and Staff are similar to above, just use new color prop names: 'indigo', 'red', etc.)
-      vendor: [
-        { title: 'View Bazaars', description: 'Browse bazaar opportunities', icon: FaStore, color: 'amber', path: '/vendor/dashboard' },
-        { title: 'My Applications', description: 'Manage booth applications', icon: FaListUl, color: 'indigo', path: '/vendor/applications' },
-        { title: 'My Profile', description: 'Update company details', icon: FaBuilding, color: 'gray', path: '/vendor/profile' }
+      ta: [
+         { title: 'My Registrations', description: 'View your registered events', icon: FaListUl, color: 'indigo', path: '/my-events' },
+         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' }
       ],
-      admin: [
-        { title: 'Admin Panel', description: 'Go to main Admin Dashboard', icon: FaUserShield, color: 'red', path: '/admin/dashboard' }
-      ],
-      event_office: [
-         { title: 'Event Office', description: 'Go to Event Office Dashboard', icon: FaCalendarAlt, color: 'teal', path: '/events-office' }
+      staff: [
+         { title: 'My Registrations', description: 'View your registered events', icon: FaListUl, color: 'indigo', path: '/my-events' },
+         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' }
       ]
     };
-
-    // Simple fallback for TA/Staff to avoid huge code block above
-    if (user?.role === 'ta' || user?.role === 'staff') {
-        specific[user.role] = [
-            { title: 'My Registrations', description: 'View your registered events', icon: FaListUl, color: 'indigo', path: '/my-events' },
-            { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' }
-        ];
-    }
-
-    return [...common, ...(specific[user?.role] || specific.student)];
+     return [...common, ...(specific[user?.role] || specific.student)];
   };
 
-  if (loading || !user) return <div className="min-h-screen flex justify-center items-center"><div className="loading loading-spinner"></div></div>;
+  if (loading) return <div className="min-h-screen flex justify-center items-center"><div className="loading loading-spinner"></div></div>;
+  if (!user) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -90,9 +94,7 @@ export default function Dashboard() {
         <div className="flex justify-end mb-4">
            <NotificationBell />
         </div>
-
         <DashboardHero user={user} onLogout={handleLogout} />
-
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {getRoleCards().map((card, index) => (
