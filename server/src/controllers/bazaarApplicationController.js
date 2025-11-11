@@ -2,6 +2,8 @@ import { BazaarApplication } from "../models/BazaarApplication.js";
 import { Event } from "../models/Event.js";
 import Joi from "joi";
 import { sendEmail } from '../utils/emailService.js';
+import { sendPaymentReceipt } from '../services/emailService.js';
+import crypto from 'crypto';
 
 // POST /api/bazaars/:bazaarId/applications - Apply to join a bazaar
 export async function applyToBazaar(req, res, next) {
@@ -502,38 +504,54 @@ export async function simulatePayment(req, res, next) {
     const { applicationId } = req.params;
     const vendorId = req.user.id;
 
-    const application = await BazaarApplication.findOne({
-      _id: applicationId,
-      vendorId
-    }).populate('bazaarId', 'title');
+    const application = await BazaarApplication.findById(applicationId)
+      .populate('bazaarId', 'title location')
+      .populate('vendorId', 'email companyName name');
 
     if (!application) {
-      return res.status(404).json({ message: 'Application not found or unauthorized' });
+      return res.status(404).json({ message: 'Application not found' });
     }
 
-    if (application.status !== 'approved') {
-      return res.status(400).json({ message: 'Application must be approved first' });
+    if (String(application.vendorId._id) !== String(vendorId)) {
+      return res.status(403).json({ message: 'Not authorized' });
     }
 
     if (application.paymentStatus === 'paid') {
       return res.status(400).json({ message: 'Payment already completed' });
     }
 
-    if (application.paymentDeadline && new Date() > new Date(application.paymentDeadline)) {
-      return res.status(400).json({ message: 'Payment deadline has passed' });
-    }
-
+    // Mark as paid
     application.paymentStatus = 'paid';
     application.paidAt = new Date();
     await application.save();
 
-    const populatedApplication = await BazaarApplication.findById(application._id)
-      .populate('bazaarId', 'title startAt location')
-      .populate('vendorId', 'email name');
+    // Send receipt email
+    try {
+      const vendorEmail = application.vendorId.email;
+      const vendorName = application.vendorId.companyName || application.vendorId.name;
+      const receiptNumber = `REC-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
-    res.json({ 
-      message: 'Payment simulated successfully', 
-      application: populatedApplication 
+      const paymentDetails = {
+        applicationType: 'bazaar',
+        eventName: application.bazaarId?.title || 'Bazaar Event',
+        boothSize: application.boothSize,
+        amount: application.paymentAmount,
+        paidAt: application.paidAt.toISOString(),
+        receiptNumber,
+        location: application.bazaarId?.location,
+        paymentMethod: 'Simulated Payment'
+      };
+
+      await sendPaymentReceipt(vendorEmail, vendorName, paymentDetails);
+      console.log('✅ Payment receipt sent to:', vendorEmail);
+    } catch (emailErr) {
+      console.error('Failed to send payment receipt:', emailErr);
+      // Don't fail the payment if email fails
+    }
+
+    return res.json({ 
+      message: 'Payment simulated successfully',
+      application 
     });
   } catch (err) {
     next(err);

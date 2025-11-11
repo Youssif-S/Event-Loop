@@ -1,6 +1,8 @@
 import Joi from 'joi';
 import { PlatformBoothApplication } from '../models/PlatformBoothApplication.js';
 import { sendEmail } from '../utils/emailService.js';
+import { sendPaymentReceipt } from '../services/emailService.js';
+import crypto from 'crypto';
 
 // Validation schema for applying to platform booth
 const applySchema = Joi.object({
@@ -424,37 +426,55 @@ export async function simulatePlatformPayment(req, res, next) {
     const { applicationId } = req.params;
     const vendorId = req.user.id;
 
-    const application = await PlatformBoothApplication.findOne({
-      _id: applicationId,
-      vendorId
-    });
+    const application = await PlatformBoothApplication.findById(applicationId)
+      .populate('location', 'area')
+      .populate('vendorId', 'email companyName name');
 
     if (!application) {
-      return res.status(404).json({ message: 'Application not found or unauthorized' });
+      return res.status(404).json({ message: 'Application not found' });
     }
 
-    if (application.status !== 'approved') {
-      return res.status(400).json({ message: 'Application must be approved first' });
+    if (String(application.vendorId._id) !== String(vendorId)) {
+      return res.status(403).json({ message: 'Not authorized' });
     }
 
     if (application.paymentStatus === 'paid') {
       return res.status(400).json({ message: 'Payment already completed' });
     }
 
-    if (application.paymentDeadline && new Date() > new Date(application.paymentDeadline)) {
-      return res.status(400).json({ message: 'Payment deadline has passed' });
-    }
-
+    // Mark as paid
     application.paymentStatus = 'paid';
     application.paidAt = new Date();
     await application.save();
 
-    const populatedApplication = await PlatformBoothApplication.findById(application._id)
-      .populate('vendorId', 'email companyName');
+    // Send receipt email
+    try {
+      const vendorEmail = application.vendorId.email;
+      const vendorName = application.vendorId.companyName || application.vendorId.name;
+      const receiptNumber = `REC-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
-    res.json({ 
-      message: 'Payment simulated successfully', 
-      application: populatedApplication 
+      const paymentDetails = {
+        applicationType: 'platform',
+        eventName: 'Platform Booth',
+        boothSize: application.boothSize,
+        amount: application.paymentAmount,
+        paidAt: application.paidAt.toISOString(),
+        receiptNumber,
+        location: application.location?.area,
+        duration: application.duration,
+        paymentMethod: 'Simulated Payment'
+      };
+
+      await sendPaymentReceipt(vendorEmail, vendorName, paymentDetails);
+      console.log('✅ Payment receipt sent to:', vendorEmail);
+    } catch (emailErr) {
+      console.error('Failed to send payment receipt:', emailErr);
+      // Don't fail the payment if email fails
+    }
+
+    return res.json({ 
+      message: 'Payment simulated successfully',
+      application 
     });
   } catch (err) {
     next(err);

@@ -16,6 +16,7 @@ import vendorAttendeeIdRoutes from './routes/vendorAttendeeIds.js';
 import bazaarRoutes from './routes/bazaars.js';
 import userRoutes from './routes/userRoutes.js';
 import registrationRoutes from './routes/registrationRoutes.js';
+import vendorPaymentsRouter from './routes/vendorPayments.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -45,6 +46,7 @@ app.use('/uploads', express.static('uploads'));
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/registrations', registrationRoutes);
+app.use('/api/vendor/payment', vendorPaymentsRouter);
 
 // TEMP: Seed mock gym sessions for quick testing
 app.post('/api/sessions/seed', async (req, res) => {

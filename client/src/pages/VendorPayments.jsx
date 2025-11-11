@@ -140,16 +140,24 @@ export default function VendorPayments() {
     const token = getToken();
 
     try {
-      const endpoint = application.type === 'bazaar'
-        ? `${API_BASE}/bazaar-applications/${application._id}/simulate-payment`
-        : `${API_BASE}/platform-booth/applications/${application._id}/simulate-payment`;
+      // Use unified vendor payment endpoint
+      const endpoint = `${API_BASE}/vendor/payment/simulate`;
+      const requestBody = {
+        applicationId: application._id,
+        vendorId: application.vendorId?._id || application.vendorId,
+        amount: breakdown.total,
+        applicationType: application.type
+      };
+
+      console.log('🔵 Simulating payment at:', endpoint, 'with body:', requestBody);
 
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        body: JSON.stringify(requestBody)
       });
 
       if (response.status === 401) {
@@ -165,7 +173,7 @@ export default function VendorPayments() {
         throw new Error(data.message || 'Failed to process payment');
       }
 
-      alert('✅ Payment Simulated Successfully!\n\nYour application payment has been recorded.');
+      alert('✅ Payment Simulated Successfully!\n\n📧 A payment receipt has been sent to your email.\n\nYour application payment has been recorded.');
       loadAllApplications();
     } catch (err) {
       alert('❌ Payment Error: ' + err.message);
@@ -305,7 +313,7 @@ export default function VendorPayments() {
                 </button>
               </div>
             ) : (
-              <div className="grid gap-6">
+              <div className="space-y-6">
                 {pendingPayments.map((app) => {
                   const daysRemaining = getDaysRemaining(app.paymentDeadline);
                   const isUrgent = daysRemaining <= 1 && daysRemaining >= 0;
@@ -352,47 +360,53 @@ export default function VendorPayments() {
                         </div>
                       </div>
 
-                      {/* Body - FIXED: Even 3-column grid */}
+                      {/* Body - FIXED: Each breakdown item gets its own row */}
                       <div className="p-6">
-                        <div className="grid grid-cols-3 gap-6 mb-6">
-                          {/* Column 1 */}
+                        <div className="space-y-4 mb-6">
+                          {/* Breakdown Item 1 */}
                           <div className="bg-blue-50 p-5 rounded-xl border-2 border-blue-200">
                             <p className="text-sm text-blue-600 font-semibold mb-2 flex items-center gap-2">
                               {app.type === 'platform' ? <FaCalendarAlt /> : <FaMapMarkerAlt />}
                               {breakdown.breakdown[0].label}
                             </p>
-                            <p className="text-3xl font-bold text-blue-700 mb-1">
-                              {breakdown.breakdown[0].amount} EGP
-                            </p>
-                            <p className="text-sm text-blue-600">
-                              {breakdown.breakdown[0].value}
-                            </p>
+                            <div className="flex justify-between items-end">
+                              <p className="text-sm text-blue-600">
+                                {breakdown.breakdown[0].value}
+                              </p>
+                              <p className="text-3xl font-bold text-blue-700">
+                                {breakdown.breakdown[0].amount} EGP
+                              </p>
+                            </div>
                           </div>
 
-                          {/* Column 2 */}
+                          {/* Breakdown Item 2 */}
                           <div className="bg-purple-50 p-5 rounded-xl border-2 border-purple-200">
                             <p className="text-sm text-purple-600 font-semibold mb-2">
                               📦 {breakdown.breakdown[1].label}
                             </p>
-                            <p className="text-3xl font-bold text-purple-700 mb-1">
-                              {breakdown.breakdown[1].amount} EGP
-                            </p>
-                            <p className="text-sm text-purple-600">
-                              {breakdown.breakdown[1].value}
-                            </p>
+                            <div className="flex justify-between items-end">
+                              <p className="text-sm text-purple-600">
+                                {breakdown.breakdown[1].value}
+                              </p>
+                              <p className="text-3xl font-bold text-purple-700">
+                                {breakdown.breakdown[1].amount} EGP
+                              </p>
+                            </div>
                           </div>
 
-                          {/* Column 3 */}
+                          {/* Total */}
                           <div className="bg-green-50 p-5 rounded-xl border-2 border-green-200">
                             <p className="text-sm text-green-600 font-semibold mb-2 flex items-center gap-2">
-                              <FaCreditCard /> Total
+                              <FaCreditCard /> Total Payment
                             </p>
-                            <p className="text-4xl font-extrabold text-green-700 mb-1">
-                              {breakdown.total} EGP
-                            </p>
-                            <p className="text-sm text-green-600">
-                              Final payment
-                            </p>
+                            <div className="flex justify-between items-end">
+                              <p className="text-sm text-green-600">
+                                Final amount due
+                              </p>
+                              <p className="text-4xl font-extrabold text-green-700">
+                                {breakdown.total} EGP
+                              </p>
+                            </div>
                           </div>
                         </div>
 
@@ -429,7 +443,7 @@ export default function VendorPayments() {
                           </div>
                         )}
 
-                        {/* FIXED: Button text */}
+                        {/* Button */}
                         <button
                           onClick={() => handleSimulatePayment(app)}
                           disabled={processingId === app._id || isExpired}
