@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { google } from 'googleapis';
+import { getPaymentReceiptTemplate } from './emailTemplates.js'; // added import
 
 const OAuth2 = google.auth.OAuth2;
 
@@ -18,7 +19,23 @@ async function createTransporter() {
   });
 
   try {
-    const accessToken = await oauth2Client.getAccessToken();
+    console.log('📧 Email service: checking env vars for Gmail OAuth');
+    console.log('  GMAIL_USER set:', !!process.env.GMAIL_USER);
+    console.log('  GMAIL_CLIENT_ID set:', !!process.env.GMAIL_CLIENT_ID);
+    console.log('  GMAIL_CLIENT_SECRET set:', !!process.env.GMAIL_CLIENT_SECRET);
+    console.log('  GMAIL_REFRESH_TOKEN set:', !!process.env.GMAIL_REFRESH_TOKEN);
+
+    const accessTokenResponse = await oauth2Client.getAccessToken();
+    // googleapis may return string or object; handle both
+    const accessToken = (accessTokenResponse && typeof accessTokenResponse === 'object')
+      ? (accessTokenResponse.token || accessTokenResponse.access_token)
+      : accessTokenResponse;
+
+    console.log('📧 Email service: obtained accessToken:', typeof accessToken === 'string' ? 'string (length ' + (accessToken || '').length + ')' : String(accessToken));
+
+    if (!accessToken) {
+      throw new Error('Failed to obtain OAuth2 access token for Gmail');
+    }
 
     const transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -28,13 +45,22 @@ async function createTransporter() {
         clientId: process.env.GMAIL_CLIENT_ID,
         clientSecret: process.env.GMAIL_CLIENT_SECRET,
         refreshToken: process.env.GMAIL_REFRESH_TOKEN,
-        accessToken: accessToken.token
+        accessToken
       }
     });
 
+    // verify transporter connectivity (will throw if invalid)
+    try {
+      await transporter.verify();
+      console.log('📧 Email service: transporter verified OK');
+    } catch (verifyErr) {
+      console.error('❌ Email service: transporter.verify() failed:', verifyErr && verifyErr.message);
+      // still return transporter so calling code can see failure when sending
+    }
+
     return transporter;
   } catch (error) {
-    console.error('Error creating email transporter:', error);
+    console.error('❌ Error creating email transporter:', error && error.message);
     throw error;
   }
 }
@@ -561,6 +587,65 @@ export async function sendCommentDeletionWarning(email, name, eventTitle, commen
     return { success: true, messageId: result.messageId };
   } catch (error) {
     console.error('❌ Error sending comment deletion warning email:', error);
+    throw error;
+  }
+}
+
+/**
+ * Send payment receipt to vendor
+ * @param {string} vendorEmail - Vendor email address
+ * @param {string} vendorName - Vendor name
+ * @param {Object} paymentDetails - Payment details object
+ */
+export async function sendPaymentReceipt(vendorEmail, vendorName, paymentDetails) {
+  try {
+    console.log('📧 sendPaymentReceipt called for:', vendorEmail);
+    console.log('  vendorName:', vendorName);
+    console.log('  paymentDetails keys:', Object.keys(paymentDetails || {}));
+
+    const transporter = await createTransporter();
+
+    // Ensure paymentDetails has required fields for template
+    const detailsForTemplate = {
+      vendorName: vendorName || 'Valued Vendor',
+      applicationType: paymentDetails.applicationType || 'bazaar',
+      eventName: paymentDetails.eventName || '',
+      boothSize: paymentDetails.boothSize || '',
+      amount: paymentDetails.amount || 0,
+      paidAt: paymentDetails.paidAt || (new Date()).toISOString(),
+      receiptNumber: paymentDetails.receiptNumber || paymentDetails.receiptId || `REC-${Date.now()}`,
+      location: paymentDetails.location || '',
+      paymentMethod: paymentDetails.paymentMethod || 'Simulated Payment',
+      duration: paymentDetails.duration || ''
+    };
+
+    console.log('📧 Building email HTML with details:', {
+      receiptNumber: detailsForTemplate.receiptNumber,
+      paidAt: detailsForTemplate.paidAt,
+      amount: detailsForTemplate.amount
+    });
+
+    const htmlContent = getPaymentReceiptTemplate(detailsForTemplate.vendorName, detailsForTemplate);
+
+    const mailOptions = {
+      from: `"Event Loop" <${process.env.GMAIL_USER}>`,
+      to: vendorEmail,
+      subject: `Payment Receipt - ${detailsForTemplate.applicationType === 'bazaar' ? 'Bazaar' : 'Platform'} Booth Application`,
+      html: htmlContent,
+    };
+
+    try {
+      const info = await transporter.sendMail(mailOptions);
+      console.log('✅ Payment receipt sent:', info?.messageId || info);
+      return { success: true, messageId: info?.messageId || null };
+    } catch (sendErr) {
+      console.error('❌ Error sending payment receipt:', sendErr && sendErr.message);
+      // include full error when possible
+      console.error('Full send error:', sendErr);
+      throw sendErr;
+    }
+  } catch (error) {
+    console.error('❌ Error in sendPaymentReceipt:', error && error.message);
     throw error;
   }
 }

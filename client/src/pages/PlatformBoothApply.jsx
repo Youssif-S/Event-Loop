@@ -10,6 +10,7 @@ export default function PlatformBoothApply() {
   // Form state
   const [duration, setDuration] = useState(1);
   const [boothSize, setBoothSize] = useState('2x2');
+  const [startDate, setStartDate] = useState('');
   const [attendees, setAttendees] = useState([{ name: '', email: '' }]);
   const [selectedArea, setSelectedArea] = useState('');
   const [coordinates, setCoordinates] = useState({ x: 0, y: 0 });
@@ -55,6 +56,12 @@ export default function PlatformBoothApply() {
     setSelectedArea('Custom Location');
   };
 
+  const getMinDate = () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split('T')[0];
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -85,6 +92,7 @@ export default function PlatformBoothApply() {
         body: JSON.stringify({
           attendees,
           duration,
+          startDate,
           location: {
             area: selectedArea,
             coordinates,
@@ -101,7 +109,7 @@ export default function PlatformBoothApply() {
 
       setSuccess('Platform booth application submitted successfully!');
       setTimeout(() => {
-        navigate('/platform-booth/my-applications');
+        navigate('/vendor/applications');
       }, 2000);
     } catch (err) {
       setError(err.message);
@@ -157,6 +165,24 @@ export default function PlatformBoothApply() {
                 <option value={3}>3 Weeks</option>
                 <option value={4}>4 Weeks</option>
               </select>
+            </div>
+
+            {/* Start Date - NEW */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text font-semibold">Start Date *</span>
+              </label>
+              <input
+                type="date"
+                min={getMinDate()}
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="input input-bordered w-full"
+                required
+              />
+              <label className="label">
+                <span className="label-text-alt">When do you want your booth to start? (Must be in the future)</span>
+              </label>
             </div>
 
             {/* Booth Size Selection */}
@@ -354,19 +380,19 @@ export default function PlatformBoothApply() {
               )}
             </div>
 
-            {/* Submit Button */}
-            <div className="card-actions justify-end mt-6">
+            {/* Submit Button - FIXED SPACING */}
+            <div className="card-actions justify-end mt-8 gap-6">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
-                className="btn btn-ghost"
+                onClick={() => navigate('/vendor/dashboard')}
+                className="btn btn-ghost btn-lg"
                 disabled={loading}
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn btn-primary btn-lg"
                 disabled={loading}
               >
                 {loading ? 'Submitting...' : 'Submit Application'}
