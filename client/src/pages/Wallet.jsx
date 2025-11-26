@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import WalletTopUp from '../components/WalletTopUp';
+
 import { 
   FaWallet, 
   FaArrowUp, 
@@ -16,34 +18,73 @@ const API_BASE = "http://localhost:4000/api";
 export default function Wallet() {
   const [balance, setBalance] = useState(0);
   const [transactions, setTransactions] = useState([]);
+  const [showTopUp, setShowTopUp] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    totalPages: 0,
+    totalTransactions: 0,
+    hasMore: false
+  });
+  const [filters, setFilters] = useState({
+    type: 'all',
+    startDate: '',
+    endDate: ''
+  });
+
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchWallet();
-  }, []);
+  }, [currentPage, filters]);
+
+  const getToken = () => {
+    return localStorage.getItem('token');
+  };
 
   const fetchWallet = async () => {
     setLoading(true);
     setError("");
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
+      const authToken = getToken();
+      if (!authToken) {
         navigate('/login');
         return;
       }
 
-      const response = await fetch(`${API_BASE}/users/wallet`, {
+      // Build query string with filters
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: '10'
+      });
+
+      if (filters.type !== 'all') {
+        params.append('type', filters.type);
+      }
+      if (filters.startDate) {
+        params.append('startDate', filters.startDate);
+      }
+      if (filters.endDate) {
+        params.append('endDate', filters.endDate);
+      }
+
+      const response = await fetch(`${API_BASE}/users/wallet?${params.toString()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${authToken}`
         }
       });
 
       if (response.ok) {
         const data = await response.json();
+        console.log('Wallet data received:', data); // Add this
         setBalance(data.balance);
         setTransactions(data.transactions || []);
+        setPagination(data.pagination || {
+          totalPages: 0,
+          totalTransactions: 0,
+          hasMore: false
+        });
       } else {
         setError('Failed to fetch wallet data');
       }
@@ -78,6 +119,13 @@ export default function Wallet() {
 
   const getTransactionStyles = (type) => {
     switch (type) {
+      case 'topup':
+        return {
+          bg: 'bg-purple-50',
+          border: 'border-purple-200',
+          icon: 'text-purple-600',
+          amount: 'text-purple-600'
+        };
       case 'refund':
       case 'credit':
         return {
@@ -86,6 +134,7 @@ export default function Wallet() {
           icon: 'text-green-600',
           amount: 'text-green-600'
         };
+      case 'payment':
       case 'deduction':
         return {
           bg: 'bg-red-50',
@@ -153,6 +202,28 @@ export default function Wallet() {
               Ready to use for event registrations
             </p>
           </div>
+
+          {/* Top-Up Button */}
+          <button
+            onClick={() => setShowTopUp(true)}
+            className="mt-4 w-full px-6 py-3 bg-green-100 text-green-800 font-semibold rounded-xl hover:bg-green-200 transition-all shadow-lg flex items-center justify-center gap-2 border-2 border-green-200"
+          >
+            <span className="text-xl">💳</span>
+            <span>Top Up with Card</span>
+          </button>
+          {/* Top-Up Modal */}
+          {showTopUp && (
+            <WalletTopUp
+              onSuccess={(data) => {
+                setShowTopUp(false);
+                alert(`Successfully added to wallet!\n\nNew Balance: ${data.newBalance} EGP`);
+                // Refresh wallet data
+                window.location.reload();
+              }}
+              onCancel={() => setShowTopUp(false)}
+              token={getToken()}
+            />
+          )}
         </div>
 
         {/* Stats Cards */}
@@ -206,77 +277,202 @@ export default function Wallet() {
           </div>
         </div>
 
-        {/* Transaction History */}
-        <div className="bg-white rounded-3xl shadow-xl p-8 md:p-12">
-          <div className="flex items-center gap-3 mb-8">
-            <FaReceipt className="text-3xl text-gray-700" />
-            <h2 className="text-3xl font-bold text-gray-900">Transaction History</h2>
-          </div>
+        {/* Filters Section */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">Filter Transactions</h3>
           
-          {error && (
-            <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-6 mb-6">
-              <p className="text-red-600 font-semibold">{error}</p>
+          <div className="grid md:grid-cols-3 gap-4">
+            {/* Transaction Type Filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Type
+              </label>
+              <select
+                value={filters.type}
+                onChange={(e) => {
+                  setFilters({ ...filters, type: e.target.value });
+                  setCurrentPage(1);
+                }}
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="all">All Transactions</option>
+                <option value="topup">Top-Ups</option>
+                <option value="payment">Payments</option>
+                <option value="refund">Refunds</option>
+              </select>
             </div>
+
+            {/* Start Date Filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                From Date
+              </label>
+              <input
+                type="date"
+                value={filters.startDate}
+                onChange={(e) => {
+                  setFilters({ ...filters, startDate: e.target.value });
+                  setCurrentPage(1);
+                }}
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            {/* End Date Filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                To Date
+              </label>
+              <input
+                type="date"
+                value={filters.endDate}
+                onChange={(e) => {
+                  setFilters({ ...filters, endDate: e.target.value });
+                  setCurrentPage(1);
+                }}
+                className="w-full px-4 py-2 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Clear Filters Button */}
+          {(filters.type !== 'all' || filters.startDate || filters.endDate) && (
+            <button
+              onClick={() => {
+                setFilters({ type: 'all', startDate: '', endDate: '' });
+                setCurrentPage(1);
+              }}
+              className="mt-4 px-4 py-2 text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+            >
+              Clear Filters
+            </button>
           )}
+        </div>
+
+        {/* Transaction History Section */}
+        <div className="bg-white rounded-2xl shadow-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xl font-bold text-gray-900">Transaction History</h3>
+            <span className="text-sm text-gray-500">
+              Showing {transactions.length} of {pagination.totalTransactions}
+            </span>
+          </div>
 
           {transactions.length === 0 ? (
-            <div className="text-center py-20">
-              <FaInbox className="text-8xl text-gray-300 mx-auto mb-6" />
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">No transactions yet</h3>
-              <p className="text-lg text-gray-600 mb-8 max-w-md mx-auto">
-                Your wallet transactions will appear here when you receive refunds or make payments
-              </p>
-              <button
-                onClick={() => navigate('/events/browse')}
-                className="btn bg-primary hover:bg-primary-dark text-white border-primary hover:border-primary-dark px-8 py-3 text-lg"
-              >
-                Browse Events
-              </button>
+            <div className="text-center py-12">
+              <div className="text-6xl mb-4">📭</div>
+              <p className="text-gray-500">No transactions found</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {transactions.map((transaction, index) => {
-                const styles = getTransactionStyles(transaction.type);
-                return (
-                  <div 
-                    key={index}
-                    className={`${styles.bg} border-2 ${styles.border} rounded-2xl p-6 hover:shadow-lg transition-all duration-300`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-4 flex-1">
-                        <div className={`w-14 h-14 ${styles.bg} rounded-xl flex items-center justify-center ${styles.icon} flex-shrink-0`}>
-                          {getTransactionIcon(transaction.type)}
+            <>
+              <div className="space-y-3">
+                {transactions.map((txn, index) => {
+                  const styles = getTransactionStyles(txn.type);
+                  return (
+                    <div
+                      key={index}
+                      className={`flex items-center justify-between p-4 rounded-xl border-2 ${styles.bg} ${styles.border} hover:shadow-md transition-all`}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${styles.icon}`}>
+                          {getTransactionIcon(txn.type)}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-xl font-bold text-gray-900 mb-1 capitalize">
-                            {transaction.type}
-                          </h4>
-                          <p className="text-gray-700 mb-2 break-words">
-                            {transaction.description}
+                        <div>
+                          <p className="font-semibold text-gray-900">
+                            {txn.description || txn.type}
                           </p>
-                          {transaction.eventId && (
-                            <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                              <FaCalendar className="flex-shrink-0" />
-                              <span className="break-words">
-                                Event: {transaction.eventId.title || 'N/A'}
-                              </span>
-                            </div>
-                          )}
                           <p className="text-sm text-gray-500 flex items-center gap-2">
-                            <FaCalendar className="flex-shrink-0" />
-                            {formatDate(transaction.createdAt)}
+                            <FaCalendar className="text-xs" />
+                            {formatDate(txn.createdAt)}
                           </p>
                         </div>
                       </div>
-                      <div className={`text-3xl font-bold ${styles.amount} flex-shrink-0`}>
-                        {transaction.type === 'deduction' ? '-' : '+'}
-                        {transaction.amount.toFixed(2)} EGP
+                      <div className={`text-xl font-bold ${styles.amount}`}>
+                        {txn.type === 'topup' || txn.type === 'refund' || txn.type === 'credit' ? '+' : '-'}
+                        {txn.amount.toFixed(2)} EGP
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+
+              {/* Pagination Controls */}
+              {pagination.totalPages > 1 && (
+                <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                {/* Previous Button */}
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-colors"
+                >
+                  ← Previous
+                </button>
+
+                  {/* Page Numbers + Manual Input */}
+                  <div className="flex items-center gap-3">
+                    {/* Page Number Buttons */}
+                    <div className="flex items-center gap-2">
+                      {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                        let pageNum;
+                        if (pagination.totalPages <= 5) {
+                          pageNum = i + 1;
+                        } else if (currentPage <= 3) {
+                          pageNum = i + 1;
+                        } else if (currentPage >= pagination.totalPages - 2) {
+                          pageNum = pagination.totalPages - 4 + i;
+                        } else {
+                          pageNum = currentPage - 2 + i;
+                        }
+
+                        return (
+                          <button
+                            key={pageNum}
+                            onClick={() => setCurrentPage(pageNum)}
+                            className={`w-10 h-10 rounded-lg font-semibold transition-colors ${
+                              currentPage === pageNum
+                                ? 'bg-primary text-white'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Manual Page Input */}
+                    <div className="flex items-center gap-2 ml-2">
+                      <span className="text-sm text-gray-600 hidden sm:inline">Go to:</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max={pagination.totalPages}
+                        placeholder={currentPage}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            const pageNum = parseInt(e.target.value);
+                            if (pageNum >= 1 && pageNum <= pagination.totalPages) {
+                              setCurrentPage(pageNum);
+                              e.target.value = '';
+                            }
+                          }
+                        }}
+                        className="w-16 px-2 py-1.5 text-center border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none font-semibold text-sm"
+                      />
+                      <span className="text-sm text-gray-500">/ {pagination.totalPages}</span>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
+                  {/* Next Button */}
+                  <button
+                    onClick={() => setCurrentPage(prev => Math.min(pagination.totalPages, prev + 1))}
+                    disabled={!pagination.hasMore}
+                    className="px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-colors"
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

@@ -63,7 +63,7 @@ const userSchema = new mongoose.Schema(
       transactions: [{
         type: {
           type: String,
-          enum: ['refund', 'deduction', 'credit'],
+          enum: ['topup', 'refund', 'deduction', 'credit'],
           required: true
         },
         amount: {

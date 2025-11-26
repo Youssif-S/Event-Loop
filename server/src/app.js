@@ -17,6 +17,7 @@ import bazaarRoutes from './routes/bazaars.js';
 import userRoutes from './routes/userRoutes.js';
 import registrationRoutes from './routes/registrationRoutes.js';
 import vendorPaymentsRouter from './routes/vendorPayments.js';
+import stripeRoutes from './routes/stripeRoutes.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -47,6 +48,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/registrations', registrationRoutes);
 app.use('/api/vendor/payment', vendorPaymentsRouter);
+app.use('/api/stripe', stripeRoutes);
 
 // TEMP: Seed mock gym sessions for quick testing
 app.post('/api/sessions/seed', async (req, res) => {
