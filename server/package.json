@@ -5,7 +5,7 @@
     "scripts": {
         "dev": "nodemon src/index.js",
         "start": "node src/index.js",
-        "test": "NODE_ENV=test jest --runInBand",
+        "test": "cross-env NODE_ENV=test node --test",
         "verify:role": "node ./src/scripts/verifyAndAssignRole.js"
     },
     "dependencies": {
@@ -21,9 +21,12 @@
         "multer": "^2.0.2",
         "node-cron": "^4.2.1",
         "nodemailer": "^7.0.10",
-        "stripe": "^20.0.0"
+        "qrcode": "^1.5.4",
+        "stripe": "^20.0.0",
+        "uuid": "^13.0.0"
     },
     "devDependencies": {
-        "nodemon": "^3.1.0"
+        "nodemon": "^3.1.0",
+        "cross-env": "^7.0.3"
     }
 }

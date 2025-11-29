@@ -16,6 +16,7 @@ export default function VendorPayments() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [processingId, setProcessingId] = useState(null);
+  const [resendingId, setResendingId] = useState(null);
 
   useEffect(() => {
     loadAllApplications();
@@ -173,12 +174,62 @@ export default function VendorPayments() {
         throw new Error(data.message || 'Failed to process payment');
       }
 
-      alert('✅ Payment Simulated Successfully!\n\n📧 A payment receipt has been sent to your email.\n\nYour application payment has been recorded.');
+      const status = data.receiptEmailStatus || 'pending';
+      let receiptMessage = '📧 Receipt email queued. Check your inbox shortly.';
+
+      if (status === 'sent') {
+        receiptMessage = '📧 Payment receipt emailed successfully.';
+      } else if (status === 'pending') {
+        receiptMessage = '⏳ Sending your receipt now. It should arrive within a few minutes.';
+      } else if (status === 'failed') {
+        receiptMessage = '⚠️ We could not send the receipt automatically. Use the resend option from history if needed.';
+      } else if (status === 'skipped') {
+        receiptMessage = '⚠️ We do not have an email on file, so no receipt could be sent.';
+      } else {
+        receiptMessage = `📧 Receipt email status: ${status}`;
+      }
+
+      alert(`✅ Payment Simulated Successfully!\n\n${receiptMessage}\n\nYour application payment has been recorded.`);
       loadAllApplications();
     } catch (err) {
       alert('❌ Payment Error: ' + err.message);
     } finally {
       setProcessingId(null);
+    }
+  };
+
+  const handleResendReceipt = async (application) => {
+    const token = getToken();
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    setResendingId(application._id);
+
+    try {
+      const endpoint = `${API_BASE}/vendor/payment/${application._id}/resend`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ applicationType: application.type })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to resend receipt');
+      }
+
+      alert(`📧 Receipt resend queued. Current status: ${data.status?.toUpperCase() || 'PENDING'}`);
+      loadAllApplications();
+    } catch (err) {
+      alert('❌ Failed to resend receipt: ' + err.message);
+    } finally {
+      setResendingId(null);
     }
   };
 
@@ -494,6 +545,7 @@ export default function VendorPayments() {
                       <th>Deadline</th>
                       <th>Paid On</th>
                       <th className="text-center">Status</th>
+                      <th className="text-center">Receipt Email</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -525,6 +577,56 @@ export default function VendorPayments() {
                               <span className="badge badge-error gap-2">
                                 <FaBan /> EXPIRED
                               </span>
+                            )}
+                          </td>
+                          <td className="text-center">
+                            {app.receipt ? (
+                              <div className="flex flex-col items-center gap-2">
+                                <span
+                                  className={`badge gap-2 ${
+                                    app.receipt.status === 'sent' ? 'badge-success' :
+                                    app.receipt.status === 'failed' ? 'badge-error' :
+                                    'badge-warning'
+                                  }`}
+                                >
+                                  {app.receipt.status === 'sent' && 'Sent'}
+                                  {app.receipt.status === 'failed' && 'Failed'}
+                                  {app.receipt.status === 'pending' && 'Pending'}
+                                  {!['sent', 'failed', 'pending'].includes(app.receipt.status) && app.receipt.status}
+                                </span>
+                                {app.receipt.status === 'sent' && app.receipt.sentAt && (
+                                  <span className="text-xs text-gray-500">
+                                    {formatDate(app.receipt.sentAt)}
+                                  </span>
+                                )}
+                                {app.receipt.status === 'failed' && (
+                                  <>
+                                    {app.receipt.error && (
+                                      <span className="text-xs text-red-500 text-center max-w-xs">
+                                        {app.receipt.error}
+                                      </span>
+                                    )}
+                                    <button
+                                      className="btn btn-xs btn-outline"
+                                      onClick={() => handleResendReceipt(app)}
+                                      disabled={resendingId === app._id}
+                                    >
+                                      {resendingId === app._id ? 'Resending...' : 'Resend Receipt'}
+                                    </button>
+                                  </>
+                                )}
+                                {app.receipt.status === 'pending' && (
+                                  <button
+                                    className="btn btn-xs btn-outline"
+                                    onClick={() => handleResendReceipt(app)}
+                                    disabled={resendingId === app._id}
+                                  >
+                                    {resendingId === app._id ? 'Refreshing...' : 'Retry Send'}
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="badge badge-ghost">Not available</span>
                             )}
                           </td>
                         </tr>

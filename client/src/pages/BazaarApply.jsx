@@ -14,9 +14,17 @@ export default function BazaarApply() {
   
   const [bazaar, setBazaar] = useState(null);
   const [boothSize, setBoothSize] = useState('2x2');
-  const [attendees, setAttendees] = useState([
-    { name: '', email: '' }
-  ]);
+
+  const createEmptyAttendee = () => ({
+    name: '',
+    email: '',
+    phoneNumber: '',
+    idType: 'nationalId',
+    idNumber: '',
+    notes: ''
+  });
+
+  const [attendees, setAttendees] = useState([createEmptyAttendee()]);
 
   useEffect(() => {
     fetchBazaar();
@@ -66,7 +74,7 @@ export default function BazaarApply() {
 
   const handleAddAttendee = () => {
     if (attendees.length < 5) {
-      setAttendees([...attendees, { name: '', email: '' }]);
+      setAttendees([...attendees, createEmptyAttendee()]);
     }
   };
 
@@ -94,10 +102,50 @@ export default function BazaarApply() {
         return;
       }
 
-      // Filter out empty attendees
-      const validAttendees = attendees.filter(a => a.name.trim() && a.email.trim());
+      const preparedAttendees = [];
+      for (const attendee of attendees) {
+        const name = attendee.name.trim();
+        const email = attendee.email.trim().toLowerCase();
+        const phoneNumber = attendee.phoneNumber.trim();
+        const idType = attendee.idType;
+        const idNumber = attendee.idNumber.trim();
+        const notes = attendee.notes ? attendee.notes.trim() : '';
 
-      if (validAttendees.length === 0) {
+        if (!name || !email || !phoneNumber || !idType || !idNumber) {
+          setError('Please complete all attendee fields before submitting.');
+          setSubmitting(false);
+          return;
+        }
+
+        if (!/^\d{11}$/.test(phoneNumber)) {
+          setError('Phone numbers must contain exactly 11 digits.');
+          setSubmitting(false);
+          return;
+        }
+
+        if (idType === 'nationalId') {
+          if (!/^\d{14}$/.test(idNumber)) {
+            setError('National ID numbers must contain exactly 14 digits.');
+            setSubmitting(false);
+            return;
+          }
+        } else if (idNumber.length < 6) {
+          setError('Passport numbers must contain at least 6 characters.');
+          setSubmitting(false);
+          return;
+        }
+
+        preparedAttendees.push({
+          name,
+          email,
+          phoneNumber,
+          idType,
+          idNumber,
+          notes
+        });
+      }
+
+      if (preparedAttendees.length === 0) {
         setError('Please add at least one attendee');
         setSubmitting(false);
         return;
@@ -110,7 +158,7 @@ export default function BazaarApply() {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          attendees: validAttendees,
+          attendees: preparedAttendees,
           boothSize
         })
       });
@@ -323,13 +371,70 @@ export default function BazaarApply() {
                           placeholder="email@example.com"
                         />
                       </div>
+
+                      <div className="form-control">
+                        <label className="label">
+                          <span className="label-text">Phone Number *</span>
+                        </label>
+                        <input
+                          type="tel"
+                          className="input input-bordered"
+                          value={attendee.phoneNumber}
+                          onChange={(e) => handleAttendeeChange(index, 'phoneNumber', e.target.value)}
+                          required
+                          placeholder="11-digit mobile number"
+                          pattern="\d{11}"
+                        />
+                      </div>
+
+                      <div className="form-control">
+                        <label className="label">
+                          <span className="label-text">ID Type *</span>
+                        </label>
+                        <select
+                          className="select select-bordered"
+                          value={attendee.idType}
+                          onChange={(e) => handleAttendeeChange(index, 'idType', e.target.value)}
+                          required
+                        >
+                          <option value="nationalId">National ID</option>
+                          <option value="passport">Passport</option>
+                        </select>
+                      </div>
+
+                      <div className="form-control md:col-span-2">
+                        <label className="label">
+                          <span className="label-text">ID Number *</span>
+                        </label>
+                        <input
+                          type="text"
+                          className="input input-bordered"
+                          value={attendee.idNumber}
+                          onChange={(e) => handleAttendeeChange(index, 'idNumber', e.target.value)}
+                          required
+                          placeholder={attendee.idType === 'nationalId' ? '14-digit national ID' : 'Passport number'}
+                        />
+                      </div>
+
+                      <div className="form-control md:col-span-2">
+                        <label className="label">
+                          <span className="label-text">Notes (optional)</span>
+                        </label>
+                        <textarea
+                          className="textarea textarea-bordered"
+                          value={attendee.notes}
+                          onChange={(e) => handleAttendeeChange(index, 'notes', e.target.value)}
+                          rows={2}
+                          placeholder="Any additional info for this attendee"
+                        />
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
 
               <div className="text-sm text-base-content opacity-70 mt-4">
-                <strong>Note:</strong> You must provide at least 1 attendee and can add up to 5 attendees total.
+                <strong>Note:</strong> List 1-5 attendees. Phone numbers must contain 11 digits. National IDs require 14 digits; passport numbers must have at least 6 characters.
               </div>
             </div>
           </div>

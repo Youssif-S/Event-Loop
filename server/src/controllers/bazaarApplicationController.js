@@ -2,7 +2,8 @@ import { BazaarApplication } from "../models/BazaarApplication.js";
 import { Event } from "../models/Event.js";
 import Joi from "joi";
 import { sendEmail } from '../utils/emailService.js';
-import { sendPaymentReceipt } from '../services/emailService.js';
+import { queueVendorReceipt } from '../services/paymentReceiptService.js';
+import { PaymentReceipt } from '../models/PaymentReceipt.js';
 import crypto from 'crypto';
 
 // POST /api/bazaars/:bazaarId/applications - Apply to join a bazaar
@@ -12,14 +13,33 @@ export async function applyToBazaar(req, res, next) {
     const vendorId = req.user.id;
 
     // Validation schema
+    const attendeeSchema = Joi.object({
+      name: Joi.string().trim().min(2).required(),
+      email: Joi.string().email().trim().lowercase().required(),
+      phoneNumber: Joi.string()
+        .pattern(/^\d{11}$/)
+        .required()
+        .messages({
+          'string.pattern.base': 'Phone number must be 11 digits'
+        }),
+      idType: Joi.string().valid('nationalId', 'passport').required(),
+      idNumber: Joi.alternatives()
+        .conditional('idType', {
+          is: 'nationalId',
+          then: Joi.string()
+            .pattern(/^\d{14}$/)
+            .required()
+            .messages({
+              'string.pattern.base': 'National ID must be 14 digits'
+            }),
+          otherwise: Joi.string().trim().min(6).max(30).required()
+        }),
+      notes: Joi.string().allow('', null).max(200).default('')
+    });
+
     const schema = Joi.object({
       attendees: Joi.array()
-        .items(
-          Joi.object({
-            name: Joi.string().required(),
-            email: Joi.string().email().required(),
-          })
-        )
+        .items(attendeeSchema)
         .min(1)
         .max(5)
         .required(),
@@ -69,10 +89,15 @@ export async function applyToBazaar(req, res, next) {
     }
 
     // Create application
+    const normalizedAttendees = value.attendees.map((attendee) => ({
+      ...attendee,
+      notes: (attendee.notes || '').trim(),
+    }));
+
     const application = await BazaarApplication.create({
       bazaarId,
       vendorId,
-      attendees: value.attendees,
+      attendees: normalizedAttendees,
       boothSize: value.boothSize,
     });
 
@@ -104,10 +129,25 @@ export async function getMyApplications(req, res, next) {
       .sort({ appliedAt: -1 })
       .lean();
 
+    const applicationIds = applications.map((app) => app._id);
+    const receipts = await PaymentReceipt.find({
+      applicationId: { $in: applicationIds },
+      applicationType: 'bazaar'
+    }).lean();
+
+    const receiptMap = new Map(
+      receipts.map((receipt) => [receipt.applicationId.toString(), receipt])
+    );
+
+    const applicationsWithReceipts = applications.map((app) => ({
+      ...app,
+      receipt: receiptMap.get(app._id.toString()) || null,
+    }));
+
     // Separate by status
-    const pending = applications.filter((app) => app.status === "pending");
-    const approved = applications.filter((app) => app.status === "approved");
-    const rejected = applications.filter((app) => app.status === "rejected");
+    const pending = applicationsWithReceipts.filter((app) => app.status === "pending");
+    const approved = applicationsWithReceipts.filter((app) => app.status === "approved");
+    const rejected = applicationsWithReceipts.filter((app) => app.status === "rejected");
 
     res.json({
       pending,
@@ -265,15 +305,15 @@ export async function updateApplicationStatus(req, res, next) {
               <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0;">
                 <h3 style="margin-top: 0; color: #d97706;">⚠️ Payment Required</h3>
                 <p><strong>Payment Deadline:</strong> ${deadlineStr}</p>
-                <p>Please complete your payment before the deadline. Once payment is confirmed by Events Office, you will be able to upload attendee IDs.</p>
+                <p>Please complete your payment before the deadline. Once payment is confirmed by Events Office, they will generate and email QR codes to you and every attendee you listed.</p>
               </div>
 
               <h4 style="color: #374151;">Payment Instructions:</h4>
               <ol style="color: #6b7280;">
                 <li>Contact Events Office for payment details</li>
                 <li>Complete payment before ${deadlineStr}</li>
-                <li>Wait for Events Office to confirm payment receipt</li>
-                <li>Upload attendee IDs from your Vendor Dashboard</li>
+                <li>Double-check the attendee details you submitted</li>
+                <li>Watch for QR code emails sent by Events Office after payment confirmation</li>
               </ol>
 
               <p style="margin-top: 30px; color: #6b7280;">
@@ -525,7 +565,7 @@ export async function simulatePayment(req, res, next) {
     application.paidAt = new Date();
     await application.save();
 
-    // Send receipt email
+    // Send receipt email (queued)
     try {
       const vendorEmail = application.vendorId.email;
       const vendorName = application.vendorId.companyName || application.vendorId.name;
@@ -542,10 +582,29 @@ export async function simulatePayment(req, res, next) {
         paymentMethod: 'Simulated Payment'
       };
 
-      await sendPaymentReceipt(vendorEmail, vendorName, paymentDetails);
-      console.log('✅ Payment receipt sent to:', vendorEmail);
+      await queueVendorReceipt({
+        receiptNumber,
+        applicationId: application._id,
+        applicationType: 'bazaar',
+        vendorId: application.vendorId?._id || application.vendorId,
+        vendorEmail,
+        vendorName,
+        amount: application.paymentAmount,
+        currency: 'EGP',
+        paymentMethod: 'Simulated Payment',
+        paidAt: application.paidAt,
+        paymentDetails,
+        metadata: {
+          applicationSnapshot: {
+            boothSize: application.boothSize,
+            eventName: paymentDetails.eventName,
+            location: paymentDetails.location
+          }
+        }
+      });
+      console.log('✅ Payment receipt queued for:', vendorEmail);
     } catch (emailErr) {
-      console.error('Failed to send payment receipt:', emailErr);
+      console.error('Failed to queue payment receipt:', emailErr);
       // Don't fail the payment if email fails
     }
 

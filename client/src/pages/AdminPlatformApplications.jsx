@@ -16,6 +16,8 @@ export default function AdminPlatformApplications() {
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [processingId, setProcessingId] = useState(null);
+  const [qrLoading, setQrLoading] = useState({});
+  const [qrStatus, setQrStatus] = useState({});
 
   const getUserRole = () => {
     const token = getToken();
@@ -153,6 +155,44 @@ export default function AdminPlatformApplications() {
       alert(err.message || 'Confirm payment failed');
     } finally {
       setProcessingId(null);
+    }
+  };
+
+  const handleGenerateQrCodes = async (applicationId) => {
+    if (!window.confirm('Generate and email QR codes to the vendor and listed attendees?')) {
+      return;
+    }
+
+    setQrLoading((prev) => ({ ...prev, [applicationId]: true }));
+
+    try {
+      const token = getToken();
+      const response = await fetch(`${API_BASE}/vendor-attendee-ids/platform/${applicationId}/generate-qr`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to generate QR codes');
+      }
+
+      setQrStatus((prev) => ({
+        ...prev,
+        [applicationId]: {
+          message: data.message,
+          timestamp: new Date().toISOString()
+        }
+      }));
+
+      alert(data.message || 'QR codes generated and emailed successfully.');
+      loadApplications();
+    } catch (err) {
+      alert(err.message || 'Error generating QR codes');
+    } finally {
+      setQrLoading((prev) => ({ ...prev, [applicationId]: false }));
     }
   };
 
@@ -332,11 +372,17 @@ export default function AdminPlatformApplications() {
                   {/* Attendees */}
                   <div className="mb-6">
                     <p className="text-sm font-semibold text-gray-700 mb-3">Attendees ({app.attendees?.length || 0})</p>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
                       {app.attendees?.map((attendee, idx) => (
-                        <div key={idx} className="bg-gray-50 p-3 rounded-lg">
+                        <div key={idx} className="bg-gray-50 p-3 rounded-lg border border-gray-200">
                           <p className="font-semibold text-sm text-gray-800">{attendee.name}</p>
                           <p className="text-xs text-gray-600">{attendee.email}</p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            Phone: {attendee.phoneNumber || 'N/A'} • ID: {attendee.idType === 'passport' ? 'Passport' : 'National ID'} {attendee.idNumber || 'N/A'}
+                          </p>
+                          {attendee.notes && (
+                            <p className="text-xs text-gray-500 mt-1">Notes: {attendee.notes}</p>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -355,6 +401,26 @@ export default function AdminPlatformApplications() {
                           <p className="text-2xl font-bold text-purple-700">{app.paymentAmount} EGP</p>
                         </div>
                       </div>
+                    </div>
+                  )}
+
+                  {['event_office', 'admin'].includes(userRole) && app.status === 'approved' && app.paymentStatus === 'paid' && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                      <p className="text-sm text-blue-700 mb-3">
+                        Payment confirmed on {app.paidAt ? formatDate(app.paidAt) : 'N/A'}. Use the button below to email QR codes to the vendor and attendees.
+                      </p>
+                      <button
+                        onClick={() => handleGenerateQrCodes(app._id)}
+                        className="btn btn-secondary"
+                        disabled={!!qrLoading[app._id]}
+                      >
+                        {qrLoading[app._id] ? 'Generating…' : 'Generate & Email QR Codes'}
+                      </button>
+                      {qrStatus[app._id] && (
+                        <p className="text-xs text-blue-600 mt-2">
+                          {qrStatus[app._id].message} — {new Date(qrStatus[app._id].timestamp).toLocaleString()}
+                        </p>
+                      )}
                     </div>
                   )}
 

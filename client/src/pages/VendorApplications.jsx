@@ -289,18 +289,13 @@ export default function VendorApplications() {
           </div>
         )}
 
-        {/* Upload Attendee IDs Button - Only show when paid */}
         {app.status === 'approved' && app.paymentStatus === 'paid' && (
           <div className="mt-4">
-            <button
-              onClick={() => navigate(`/vendor/upload-ids/bazaar/${app._id}`)}
-              className="btn btn-primary w-full gap-2"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              Upload Attendee IDs
-            </button>
+            <div className="alert alert-info">
+              <span className="text-sm">
+                The events office will generate and email visitor QR codes to you and your listed attendees.
+              </span>
+            </div>
           </div>
         )}
 
@@ -403,7 +398,7 @@ export default function VendorApplications() {
                         </p>
                         {app.paymentDeadline && (
                           <p className="text-sm text-red-100">
-                            Deadline: {new Date(app.paymentDeadline).toLocaleDateString()} 
+                            Deadline: {new Date(app.paymentDeadline).toLocaleDateString()}
                             <span className="font-bold ml-2">
                               ({Math.ceil((new Date(app.paymentDeadline) - new Date()) / (1000 * 60 * 60 * 24))} days left)
                             </span>
@@ -427,15 +422,13 @@ export default function VendorApplications() {
             </div>
           )}
 
-          {/* Upload Attendee IDs Button - Only show when paid */}
-          {app.status === 'approved' && app?.paymentStatus === 'paid' && (
+          {app.status === 'approved' && app.paymentStatus === 'paid' && (
             <div className="mt-4">
-              <button
-                onClick={() => navigate(`/vendor/upload-ids/platform/${app._id}`)}
-                className="btn btn-primary w-full gap-2"
-              >
-                Upload Attendee IDs
-              </button>
+              <div className="alert alert-info">
+                <span className="text-sm">
+                  The events office will generate and email visitor QR codes to you and your listed attendees.
+                </span>
+              </div>
             </div>
           )}
 
@@ -451,7 +444,7 @@ export default function VendorApplications() {
           {app.status === 'pending' && (
             <div className="mt-4">
               <button
-                onClick={() => cancelApplication(app._id, 'platform')}
+                onClick={() => cancelApplication('platform', app._id)}
                 className="btn btn-error btn-outline btn-sm"
               >
                 Cancel Application

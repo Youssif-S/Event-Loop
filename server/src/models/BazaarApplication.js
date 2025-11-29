@@ -1,8 +1,34 @@
 import mongoose from 'mongoose';
 
 const AttendeeSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true }
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, trim: true, lowercase: true },
+  phoneNumber: {
+    type: String,
+    required: true,
+    trim: true,
+    validate: {
+      validator: (value) => /^\d{11}$/.test(value),
+      message: 'Phone number must be 11 digits'
+    }
+  },
+  idType: { type: String, required: true, enum: ['nationalId', 'passport'] },
+  idNumber: {
+    type: String,
+    required: true,
+    trim: true,
+    minlength: 8
+  },
+  notes: { type: String, default: '', trim: true },
+  qrToken: { type: String },
+  qrCodePath: { type: String },
+  qrStatus: {
+    type: String,
+    enum: ['pending', 'generated', 'emailed'],
+    default: 'pending'
+  },
+  qrGeneratedAt: { type: Date },
+  qrEmailedAt: { type: Date }
 }, { _id: false });
 
 const BazaarApplicationSchema = new mongoose.Schema({

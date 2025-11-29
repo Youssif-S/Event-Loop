@@ -1,7 +1,11 @@
 import crypto from 'crypto';
 import { BazaarApplication } from '../models/BazaarApplication.js';
 import { PlatformBoothApplication } from '../models/PlatformBoothApplication.js';
-import { sendPaymentReceipt } from '../services/emailService.js';
+import {
+  queueVendorReceipt,
+  getReceiptForApplication,
+  resendVendorReceiptById
+} from '../services/paymentReceiptService.js';
 
 export async function simulateVendorPayment(req, res, next) {
   try {
@@ -75,71 +79,108 @@ export async function simulateVendorPayment(req, res, next) {
     const receiptNumber = `REC-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     console.log('🎫 Generated receipt number:', receiptNumber);
 
-    // Send receipt email
-    console.log('📧 Starting email send process...');
-    
-    try {
-      const vendorEmail = application.vendorId?.email;
-      const vendorName = application.vendorId?.companyName || application.vendorId?.name || application.vendorId?.firstName || 'Valued Vendor';
-      const eventName = applicationType === 'bazaar'
-        ? (application.bazaarId?.title || 'Bazaar Event')
-        : 'Platform Booth';
+    // Schedule receipt email
+    const vendorEmail = application.vendorId?.email;
+    const vendorName = application.vendorId?.companyName || application.vendorId?.name || application.vendorId?.firstName || 'Valued Vendor';
+    let receiptStatus = 'skipped';
+    let receiptRecordId = null;
 
-      console.log('📧 Email recipient details:', {
-        vendorEmail,
-        vendorName,
-        eventName
-      });
+    if (vendorEmail) {
+      try {
+        const paymentDetails = {
+          applicationType: applicationType === 'bazaar' ? 'bazaar' : 'platform',
+          eventName: applicationType === 'bazaar'
+            ? (application.bazaarId?.title || 'Bazaar Event')
+            : 'Platform Booth',
+          boothSize: application.boothSize,
+          amount: application.paymentAmount,
+          paidAt: paidAt.toISOString(),
+          receiptNumber,
+          location: applicationType === 'bazaar' ? application.bazaarId?.location : application.location?.area,
+          paymentMethod: 'Simulated Payment',
+          duration: application.duration
+        };
 
-      if (!vendorEmail) {
-        console.log('⚠️ No vendor email found! Vendor data:', application.vendorId);
-        return res.json({
-          success: true,
-          message: 'Payment successful (no email - vendor email missing)',
-          receiptId: receiptNumber
+        const queueResult = await queueVendorReceipt({
+          receiptNumber,
+          applicationId: application._id,
+          applicationType: applicationType === 'bazaar' ? 'bazaar' : 'platform',
+          vendorId: application.vendorId?._id || application.vendorId,
+          vendorEmail,
+          vendorName,
+          amount: application.paymentAmount,
+          currency: 'EGP',
+          paymentMethod: 'Simulated Payment',
+          paidAt,
+          paymentDetails,
+          metadata: {
+            applicationSnapshot: {
+              boothSize: application.boothSize,
+              duration: application.duration,
+              eventName: paymentDetails.eventName,
+              location: paymentDetails.location
+            }
+          }
         });
+
+        receiptStatus = queueResult?.receipt?.status || 'pending';
+        receiptRecordId = queueResult?.receipt?._id;
+      } catch (emailQueueError) {
+        console.error('❌ Failed to queue payment receipt email:', emailQueueError);
+        receiptStatus = 'failed';
       }
-
-      const paymentDetails = {
-        applicationType: applicationType === 'bazaar' ? 'bazaar' : 'platform',
-        eventName,
-        boothSize: application.boothSize,
-        amount: application.paymentAmount,
-        paidAt: paidAt.toISOString(),
-        receiptNumber,
-        location: applicationType === 'bazaar' ? application.bazaarId?.location : application.location?.area,
-        paymentMethod: 'Simulated Payment',
-        duration: application.duration
-      };
-
-      console.log('📧 Payment details for email:', paymentDetails);
-      console.log('📧 Calling sendPaymentReceipt with:', {
-        to: vendorEmail,
-        name: vendorName,
-        hasDetails: !!paymentDetails
+    } else {
+      console.warn('⚠️ Payment recorded without vendor email. Receipt cannot be sent.', {
+        applicationId: application._id,
+        vendorId: application.vendorId?._id || application.vendorId
       });
-
-      // Call email service
-      const emailResult = await sendPaymentReceipt(vendorEmail, vendorName, paymentDetails);
-      
-      console.log('✅ Email sent successfully!', emailResult);
-
-    } catch (emailErr) {
-      console.error('❌ Failed to send payment receipt - FULL ERROR:');
-      console.error('Error name:', emailErr.name);
-      console.error('Error message:', emailErr.message);
-      console.error('Error stack:', emailErr.stack);
-      console.error('Error full object:', JSON.stringify(emailErr, Object.getOwnPropertyNames(emailErr), 2));
-      // Continue anyway - payment was successful
     }
 
     return res.json({
       success: true,
       message: 'Payment successful',
-      receiptId: receiptNumber
+      receiptId: receiptNumber,
+      receiptEmailStatus: receiptStatus,
+      receiptRecordId: receiptRecordId
     });
   } catch (err) {
     console.error('❌ Simulate payment error:', err);
     next(err);
+  }
+}
+
+export async function resendVendorReceipt(req, res, next) {
+  try {
+    const { applicationId } = req.params;
+    const { applicationType } = req.body || {};
+
+    if (!applicationType) {
+      return res.status(400).json({ success: false, message: 'applicationType is required' });
+    }
+
+    const receipt = await getReceiptForApplication(applicationId, applicationType);
+    if (!receipt) {
+      return res.status(404).json({ success: false, message: 'Receipt not found for application' });
+    }
+
+    const userId = req.user?.id;
+    const userRole = req.user?.role;
+    const isOwner = userId && String(receipt.vendorId) === String(userId);
+    const canOverride = userRole === 'admin' || userRole === 'event_office';
+
+    if (!isOwner && !canOverride) {
+      return res.status(403).json({ success: false, message: 'Not authorized to resend this receipt' });
+    }
+
+    const updated = await resendVendorReceiptById(receipt._id);
+
+    return res.json({
+      success: true,
+      receiptId: updated._id,
+      status: updated.status
+    });
+  } catch (error) {
+    console.error('❌ resendVendorReceipt error:', error);
+    next(error);
   }
 }

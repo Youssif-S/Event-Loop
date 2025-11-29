@@ -1,6 +1,10 @@
 import nodemailer from 'nodemailer';
 import { google } from 'googleapis';
-import { getPaymentReceiptTemplate } from './emailTemplates.js'; // added import
+import { 
+  getPaymentReceiptTemplate,
+  getVendorVisitorQrTemplate,
+  getIndividualVisitorQrTemplate
+} from './emailTemplates.js'; // added import
 
 const OAuth2 = google.auth.OAuth2;
 
@@ -63,6 +67,12 @@ async function createTransporter() {
     console.error('❌ Error creating email transporter:', error && error.message);
     throw error;
   }
+}
+
+function sanitizeFilename(value, fallback = 'visitor') {
+  const base = (typeof value === 'string' && value.trim().length > 0) ? value.trim() : fallback;
+  const cleaned = base.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return cleaned || fallback;
 }
 
 /**
@@ -648,5 +658,134 @@ export async function sendPaymentReceipt(vendorEmail, vendorName, paymentDetails
     console.error('❌ Error in sendPaymentReceipt:', error && error.message);
     throw error;
   }
+}
+
+/**
+ * Send generated visitor QR codes to vendor via email.
+ * @param {Object} params
+ * @param {string} params.vendorEmail - Vendor's email address.
+ * @param {string} params.vendorName - Vendor name for greeting.
+ * @param {Object} params.eventInfo - Event metadata (title, date, location).
+ * @param {Array<Object>} params.attendees - List of attendees with qrFilePath, name, idNumber.
+ */
+export async function sendVendorVisitorQrEmail({ vendorEmail, vendorName, eventInfo, attendees, transporter: injectedTransporter }) {
+  try {
+    if (!Array.isArray(attendees) || attendees.length === 0) {
+      throw new Error('No attendees provided to send QR codes');
+    }
+
+    const transporter = injectedTransporter || await createTransporter();
+
+    const attendeesWithCid = attendees.map((attendee, index) => {
+      const cid = `qr_${Date.now()}_${index}`;
+      return { ...attendee, cid };
+    });
+
+    const attachments = attendeesWithCid.map(({ qrFilePath, cid, name }) => {
+      const safeName = sanitizeFilename(name);
+      return {
+        filename: `${safeName}_qr.png`,
+        path: qrFilePath,
+        cid
+      };
+    });
+
+    const htmlContent = getVendorVisitorQrTemplate(
+      vendorName || 'Valued Vendor',
+      eventInfo || {},
+      attendeesWithCid
+    );
+
+    const mailOptions = {
+      from: `"Event Loop" <${process.env.GMAIL_USER}>`,
+      to: vendorEmail,
+      subject: `${eventInfo?.title ? eventInfo.title + ' - ' : ''}Visitor QR Codes`,
+      html: htmlContent,
+      attachments
+    };
+
+    const result = await transporter.sendMail(mailOptions);
+    console.log('✅ Vendor visitor QR email sent:', result.messageId);
+    return { success: true, messageId: result.messageId };
+  } catch (error) {
+    console.error('❌ Error sending vendor visitor QR email:', error);
+    throw error;
+  }
+}
+
+export async function sendVendorAndAttendeeQrEmails({ vendorEmail, vendorName, eventInfo, attendees }) {
+  if (!vendorEmail) {
+    throw new Error('Vendor email is required to send QR codes');
+  }
+  if (!Array.isArray(attendees) || attendees.length === 0) {
+    throw new Error('No attendees provided to send QR codes');
+  }
+
+  const transporter = await createTransporter();
+
+  const vendorResult = await sendVendorVisitorQrEmail({
+    vendorEmail,
+    vendorName,
+    eventInfo,
+    attendees,
+    transporter
+  });
+
+  const attendeeResults = [];
+
+  for (const attendee of attendees) {
+    const name = attendee?.name || 'Visitor';
+    const email = typeof attendee?.email === 'string' ? attendee.email.trim() : '';
+    if (!email) {
+      attendeeResults.push({
+        name,
+        email: null,
+        success: false,
+        skipped: true,
+        reason: 'missing-email'
+      });
+      continue;
+    }
+
+    try {
+      const cid = `visitor_qr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const htmlContent = getIndividualVisitorQrTemplate(name, vendorName, eventInfo, cid);
+      const mailOptions = {
+        from: `"Event Loop" <${process.env.GMAIL_USER}>`,
+        to: email,
+        subject: `${eventInfo?.title ? eventInfo.title + ' - ' : ''}Your Visitor QR Code`,
+        html: htmlContent,
+        attachments: [
+          {
+            filename: `${sanitizeFilename(name)}_qr.png`,
+            path: attendee.qrFilePath,
+            cid
+          }
+        ]
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      attendeeResults.push({
+        name,
+        email,
+        success: true,
+        messageId: info?.messageId || null
+      });
+    } catch (error) {
+      console.error('❌ Error sending attendee QR email:', email, error);
+      attendeeResults.push({
+        name,
+        email,
+        success: false,
+        skipped: false,
+        error: error?.message || 'Failed to send attendee email'
+      });
+    }
+  }
+
+  return {
+    vendor: vendorResult,
+    attendeeResults
+  };
 }
 

@@ -26,8 +26,28 @@ const __dirname = path.dirname(__filename);
 app.use(morgan('dev'));
 app.use(express.json());
 // Enable CORS for the test client running on port 5000
+// Enable CORS. During development allow any localhost origin (different dev ports)
+const clientOrigin = process.env.CLIENT_ORIGIN;
+const isLocalhostOrigin = (origin) => {
+  if (!origin) return true; // allow non-browser tools like curl/postman
+  try {
+    const u = new URL(origin);
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return true;
+  } catch (err) {
+    // if origin is malformed, deny by default
+  }
+  return false;
+};
+
 app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5000',
+  origin: (origin, callback) => {
+    // allow explicit CLIENT_ORIGIN
+    if (clientOrigin && origin === clientOrigin) return callback(null, true);
+    // in development accept any localhost origin (handles Vite using alternate ports)
+    if (process.env.NODE_ENV !== 'production' && isLocalhostOrigin(origin)) return callback(null, true);
+    // deny by default
+    return callback(new Error('CORS not allowed'), false);
+  },
   credentials: true,
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
