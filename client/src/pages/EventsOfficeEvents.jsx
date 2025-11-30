@@ -17,6 +17,8 @@ import {
 import { getJson, API } from "../utils/api";
 import NotificationBell from '../components/NotificationBell';
 
+const API_BASE = 'http://localhost:4000/api';
+
 export default function EventsOfficeEvents() {
   const navigate = useNavigate();
   const [events, setEvents] = useState([]);
@@ -32,6 +34,11 @@ export default function EventsOfficeEvents() {
   const [modalAction, setModalAction] = useState(null); // 'reject' or 'request-edits'
   const [modalComments, setModalComments] = useState("");
   const [exportingEventId, setExportingEventId] = useState(null);
+  
+  // Role restriction editing
+  const [editAccessEvent, setEditAccessEvent] = useState(null);
+  const [editingRoles, setEditingRoles] = useState([]);
+  const [isSavingRoles, setIsSavingRoles] = useState(false);
 
   useEffect(() => {
     loadEvents();
@@ -438,6 +445,70 @@ export default function EventsOfficeEvents() {
     setModalComments("");
   };
 
+  // Role restriction editing functions
+  const openEditAccessModal = (event) => {
+    setEditAccessEvent(event);
+    setEditingRoles(event.allowedRoles || []);
+  };
+
+  const closeEditAccessModal = () => {
+    setEditAccessEvent(null);
+    setEditingRoles([]);
+    setIsSavingRoles(false);
+  };
+
+  const handleSaveRoleRestrictions = async () => {
+    if (!editAccessEvent) return;
+    
+    setIsSavingRoles(true);
+    setError(''); // Clear any previous errors
+    
+    try {
+      const token = localStorage.getItem('token');
+      
+      console.log('Saving role restrictions for event:', editAccessEvent._id);
+      console.log('New roles:', editingRoles);
+      
+      const response = await fetch(`${API_BASE}/events/${editAccessEvent._id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ 
+          allowedRoles: editingRoles.length > 0 ? editingRoles : []
+        })
+      });
+
+      console.log('Response status:', response.status);
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Success! Updated event:', data);
+        
+        setSuccessMessage(
+          editingRoles.length > 0 
+            ? `Access updated: Event restricted to ${editingRoles.map(r => r.toUpperCase()).join(', ')}` 
+            : 'Access updated: Event open to all users'
+        );
+        closeEditAccessModal();
+        await loadEvents();
+        setTimeout(() => setSuccessMessage(''), 5000);
+      } else {
+        const data = await response.json().catch(() => ({ message: 'Unknown error' }));
+        console.error('Error response:', data);
+        setError(data.message || 'Failed to update access restrictions');
+        setTimeout(() => setError(''), 5000);
+      }
+    } catch (err) {
+      console.error('Exception while saving:', err);
+      setError('Error updating access: ' + err.message);
+      setTimeout(() => setError(''), 5000);
+    } finally {
+      setIsSavingRoles(false);
+    }
+  };
+
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     return date.toLocaleDateString("en-US", {
@@ -732,6 +803,14 @@ export default function EventsOfficeEvents() {
                         {event.type}
                       </span>
                       <div className="flex gap-2">
+                        {event.allowedRoles && event.allowedRoles.length > 0 && (
+                          <span className="px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-700 flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            {event.allowedRoles.join(', ')}
+                          </span>
+                        )}
                         {isRejectedWorkshop && (
                           <span className="px-3 py-1 rounded-full text-sm font-medium bg-red-600 text-white">
                             ❌ Rejected
@@ -814,6 +893,56 @@ export default function EventsOfficeEvents() {
                             : "Professor"}
                         </div>
                       )}
+
+                      {/* Role Restrictions Display */}
+                      {event.allowedRoles && event.allowedRoles.length > 0 && (
+                        <div className="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                                <span className="text-xs font-semibold text-purple-900 uppercase">Restricted Access</span>
+                              </div>
+                              <p className="text-xs text-purple-700">
+                                Only visible to: <span className="font-semibold">{event.allowedRoles.map(r => r.toUpperCase()).join(', ')}</span>
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => openEditAccessModal(event)}
+                              className="btn btn-xs btn-outline btn-primary"
+                              title="Edit access restrictions"
+                            >
+                              <FaEdit className="mr-1" /> Edit
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {!event.allowedRoles || event.allowedRoles.length === 0 ? (
+                        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                                </svg>
+                                <span className="text-xs font-semibold text-blue-900 uppercase">Open Access</span>
+                              </div>
+                              <p className="text-xs text-blue-700">
+                                Visible to all users
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => openEditAccessModal(event)}
+                              className="btn btn-xs btn-outline btn-primary"
+                              title="Add access restrictions"
+                            >
+                              <FaEdit className="mr-1" /> Restrict
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
 
                     {/* Actions - Different for Pending Workshops */}
@@ -1092,6 +1221,125 @@ export default function EventsOfficeEvents() {
                 <button
                   onClick={closeWorkshopModal}
                   className="flex-1 px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 font-semibold transition"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Edit Access Modal */}
+        {editAccessEvent && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+              <h3 className="text-2xl font-bold mb-4 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                Edit Access Restrictions
+              </h3>
+
+              <div className="bg-gray-50 rounded-lg p-4 mb-4">
+                <p className="text-sm text-gray-600 mb-1">Event:</p>
+                <p className="font-semibold text-gray-900">
+                  {editAccessEvent.title}
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Type: <span className="font-medium">{editAccessEvent.type}</span>
+                </p>
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-3">
+                  Who can see and register for this event?
+                </label>
+                <div className="text-xs text-gray-600 mb-4 p-3 bg-blue-50 border border-blue-200 rounded">
+                  💡 <strong>Tip:</strong> Leave all unchecked for open access to everyone. 
+                  Admin and Event Office always have access regardless of restrictions.
+                </div>
+                
+                <div className="space-y-3">
+                  {['student', 'professor', 'ta', 'staff', 'vendor'].map((role) => (
+                    <label key={role} className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                      <input
+                        type="checkbox"
+                        className="checkbox checkbox-primary"
+                        checked={editingRoles.includes(role)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setEditingRoles([...editingRoles, role]);
+                          } else {
+                            setEditingRoles(editingRoles.filter(r => r !== role));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <span className="font-medium text-gray-900 uppercase text-sm">{role}</span>
+                        <p className="text-xs text-gray-500">
+                          {role === 'student' && 'University students'}
+                          {role === 'professor' && 'Faculty members'}
+                          {role === 'ta' && 'Teaching assistants'}
+                          {role === 'staff' && 'University staff'}
+                          {role === 'vendor' && 'External vendors'}
+                        </p>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+
+                {editingRoles.length > 0 && (
+                  <div className="mt-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-purple-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <div>
+                        <p className="text-sm font-semibold text-purple-900">Restricted Access</p>
+                        <p className="text-xs text-purple-700 mt-1">
+                          Only users with roles: <span className="font-bold">{editingRoles.map(r => r.toUpperCase()).join(', ')}</span> will be able to see and register for this event.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {editingRoles.length === 0 && (
+                  <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                      </svg>
+                      <div>
+                        <p className="text-sm font-semibold text-blue-900">Open Access</p>
+                        <p className="text-xs text-blue-700 mt-1">
+                          All users will be able to see and register for this event.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleSaveRoleRestrictions}
+                  disabled={isSavingRoles}
+                  className="flex-1 px-4 py-3 bg-primary hover:bg-primary-focus text-white font-semibold rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSavingRoles ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <span className="loading loading-spinner loading-sm"></span>
+                      Saving...
+                    </span>
+                  ) : (
+                    "Save Changes"
+                  )}
+                </button>
+                <button
+                  onClick={closeEditAccessModal}
+                  disabled={isSavingRoles}
+                  className="flex-1 px-4 py-3 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 font-semibold transition disabled:opacity-50"
                 >
                   Cancel
                 </button>

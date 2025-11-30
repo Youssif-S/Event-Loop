@@ -56,9 +56,23 @@ export async function registerForEvent(req, res) {
       return res.status(404).json({ message: 'Event not found' });
     }
 
-    if (!['workshop', 'trip'].includes(event.type)) {
+    // Check if event type supports registration
+    // Bazaar events use a different registration system (BazaarApplication)
+    if (event.type === 'bazaar') {
       await session.abortTransaction();
-      return res.status(400).json({ message: 'Invalid event type for registration' });
+      return res.status(400).json({ message: 'Bazaar events use a different registration system. Please apply through the bazaar application form.' });
+    }
+
+    // Check role-based restrictions
+    if (event.allowedRoles && event.allowedRoles.length > 0) {
+      // If allowedRoles is defined and not empty, check if user's role is allowed
+      if (!event.allowedRoles.includes(role)) {
+        await session.abortTransaction();
+        return res.status(403).json({ 
+          message: `This event is restricted to: ${event.allowedRoles.join(', ')}`,
+          allowedRoles: event.allowedRoles 
+        });
+      }
     }
 
     if (!event.registrationEnabled) {

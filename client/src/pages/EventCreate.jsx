@@ -19,6 +19,7 @@ export default function EventCreate() {
   const [endAt, setEndAt] = useState('');
   const [capacity, setCapacity] = useState('');
   const [registrationDeadline, setRegistrationDeadline] = useState('');
+  const [allowedRoles, setAllowedRoles] = useState([]); // Role-based restrictions
   
   // Trip-specific field
   const [price, setPrice] = useState('');
@@ -161,7 +162,8 @@ export default function EventCreate() {
         startAt,
         endAt,
         type: eventType,
-        registrationDeadline: registrationDeadline || undefined
+        registrationDeadline: registrationDeadline || undefined,
+        allowedRoles: allowedRoles.length > 0 ? allowedRoles : undefined // Include role restrictions
       };
 
       if (eventType === 'trip') {
@@ -473,6 +475,47 @@ export default function EventCreate() {
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                   />
+                </div>
+
+                {/* Role-based Restrictions */}
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text font-semibold">Restrict to Specific Roles (Optional)</span>
+                  </label>
+                  <div className="space-y-2">
+                    <div className="text-sm text-base-content opacity-70 mb-2">
+                      Select which user roles can register for this event. Leave empty to allow all users.
+                      <br />
+                      <span className="text-xs italic">Note: Admin and Event Office always have access to all events.</span>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      {['student', 'professor', 'ta', 'staff', 'vendor'].map((role) => (
+                        <label key={role} className="cursor-pointer flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="checkbox checkbox-primary checkbox-sm"
+                            checked={allowedRoles.includes(role)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setAllowedRoles([...allowedRoles, role]);
+                              } else {
+                                setAllowedRoles(allowedRoles.filter(r => r !== role));
+                              }
+                            }}
+                          />
+                          <span className="label-text capitalize">{role.replace('_', ' ').toUpperCase()}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {allowedRoles.length > 0 && (
+                      <div className="alert alert-info mt-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-5 h-5">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span className="text-sm">Only users with roles: {allowedRoles.map(r => r.replace('_', ' ').toUpperCase()).join(', ')} can register</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
