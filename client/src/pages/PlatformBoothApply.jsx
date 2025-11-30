@@ -11,7 +11,16 @@ export default function PlatformBoothApply() {
   const [duration, setDuration] = useState(1);
   const [boothSize, setBoothSize] = useState('2x2');
   const [startDate, setStartDate] = useState('');
-  const [attendees, setAttendees] = useState([{ name: '', email: '' }]);
+  const createEmptyAttendee = () => ({
+    name: '',
+    email: '',
+    phoneNumber: '',
+    idType: 'nationalId',
+    idNumber: '',
+    notes: ''
+  });
+
+  const [attendees, setAttendees] = useState([createEmptyAttendee()]);
   const [selectedArea, setSelectedArea] = useState('');
   const [coordinates, setCoordinates] = useState({ x: 0, y: 0 });
 
@@ -27,7 +36,7 @@ export default function PlatformBoothApply() {
 
   const handleAddAttendee = () => {
     if (attendees.length < 5) {
-      setAttendees([...attendees, { name: '', email: '' }]);
+      setAttendees([...attendees, createEmptyAttendee()]);
     }
   };
 
@@ -73,9 +82,47 @@ export default function PlatformBoothApply() {
       return;
     }
 
-    const emptyAttendee = attendees.find((a) => !a.name.trim() || !a.email.trim());
-    if (emptyAttendee) {
-      setError('Please fill in all attendee names and emails');
+    const preparedAttendees = [];
+    for (const attendee of attendees) {
+      const name = attendee.name.trim();
+      const email = attendee.email.trim().toLowerCase();
+      const phoneNumber = attendee.phoneNumber.trim();
+      const idType = attendee.idType;
+      const idNumber = attendee.idNumber.trim();
+      const notes = attendee.notes ? attendee.notes.trim() : '';
+
+      if (!name || !email || !phoneNumber || !idType || !idNumber) {
+        setError('Please complete all attendee fields before submitting.');
+        return;
+      }
+
+      if (!/^\d{11}$/.test(phoneNumber)) {
+        setError('Phone numbers must contain exactly 11 digits.');
+        return;
+      }
+
+      if (idType === 'nationalId') {
+        if (!/^\d{14}$/.test(idNumber)) {
+          setError('National ID numbers must contain exactly 14 digits.');
+          return;
+        }
+      } else if (idNumber.length < 6) {
+        setError('Passport numbers must contain at least 6 characters.');
+        return;
+      }
+
+      preparedAttendees.push({
+        name,
+        email,
+        phoneNumber,
+        idType,
+        idNumber,
+        notes
+      });
+    }
+
+    if (preparedAttendees.length === 0) {
+      setError('Please add at least one attendee');
       return;
     }
 
@@ -90,7 +137,7 @@ export default function PlatformBoothApply() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          attendees,
+          attendees: preparedAttendees,
           duration,
           startDate,
           location: {
@@ -335,36 +382,106 @@ export default function PlatformBoothApply() {
 
               <div className="space-y-3">
                 {attendees.map((attendee, index) => (
-                  <div key={index} className="flex gap-2 items-start">
-                    <input
-                      type="text"
-                      placeholder="Full Name"
-                      className="input input-bordered flex-1"
-                      value={attendee.name}
-                      onChange={(e) =>
-                        handleAttendeeChange(index, 'name', e.target.value)
-                      }
-                      required
-                    />
-                    <input
-                      type="email"
-                      placeholder="Email"
-                      className="input input-bordered flex-1"
-                      value={attendee.email}
-                      onChange={(e) =>
-                        handleAttendeeChange(index, 'email', e.target.value)
-                      }
-                      required
-                    />
-                    {attendees.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveAttendee(index)}
-                        className="btn btn-error btn-sm"
-                      >
-                        ✕
-                      </button>
-                    )}
+                  <div key={index} className="border border-gray-300 rounded-lg p-4 bg-base-200">
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="font-semibold">Attendee {index + 1}</h4>
+                      {attendees.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveAttendee(index)}
+                          className="btn btn-error btn-xs"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="form-control">
+                        <label className="label">
+                          <span className="label-text">Name *</span>
+                        </label>
+                        <input
+                          type="text"
+                          className="input input-bordered"
+                          value={attendee.name}
+                          onChange={(e) => handleAttendeeChange(index, 'name', e.target.value)}
+                          required
+                          placeholder="Full name"
+                        />
+                      </div>
+
+                      <div className="form-control">
+                        <label className="label">
+                          <span className="label-text">Email *</span>
+                        </label>
+                        <input
+                          type="email"
+                          className="input input-bordered"
+                          value={attendee.email}
+                          onChange={(e) => handleAttendeeChange(index, 'email', e.target.value)}
+                          required
+                          placeholder="email@example.com"
+                        />
+                      </div>
+
+                      <div className="form-control">
+                        <label className="label">
+                          <span className="label-text">Phone Number *</span>
+                        </label>
+                        <input
+                          type="tel"
+                          className="input input-bordered"
+                          value={attendee.phoneNumber}
+                          onChange={(e) => handleAttendeeChange(index, 'phoneNumber', e.target.value)}
+                          required
+                          placeholder="11-digit mobile number"
+                          pattern="\d{11}"
+                        />
+                      </div>
+
+                      <div className="form-control">
+                        <label className="label">
+                          <span className="label-text">ID Type *</span>
+                        </label>
+                        <select
+                          className="select select-bordered"
+                          value={attendee.idType}
+                          onChange={(e) => handleAttendeeChange(index, 'idType', e.target.value)}
+                          required
+                        >
+                          <option value="nationalId">National ID</option>
+                          <option value="passport">Passport</option>
+                        </select>
+                      </div>
+
+                      <div className="form-control md:col-span-2">
+                        <label className="label">
+                          <span className="label-text">ID Number *</span>
+                        </label>
+                        <input
+                          type="text"
+                          className="input input-bordered"
+                          value={attendee.idNumber}
+                          onChange={(e) => handleAttendeeChange(index, 'idNumber', e.target.value)}
+                          required
+                          placeholder={attendee.idType === 'nationalId' ? '14-digit national ID' : 'Passport number'}
+                        />
+                      </div>
+
+                      <div className="form-control md:col-span-2">
+                        <label className="label">
+                          <span className="label-text">Notes (optional)</span>
+                        </label>
+                        <textarea
+                          className="textarea textarea-bordered"
+                          rows={2}
+                          value={attendee.notes}
+                          onChange={(e) => handleAttendeeChange(index, 'notes', e.target.value)}
+                          placeholder="Any additional information for this attendee"
+                        />
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -378,6 +495,10 @@ export default function PlatformBoothApply() {
                   + Add Attendee
                 </button>
               )}
+
+              <p className="text-xs text-gray-500 mt-3">
+                Provide 1-5 attendees. Phone numbers must contain 11 digits. National IDs require 14 digits; passport numbers need at least 6 characters.
+              </p>
             </div>
 
             {/* Submit Button - FIXED SPACING */}

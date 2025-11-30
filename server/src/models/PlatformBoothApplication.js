@@ -1,17 +1,52 @@
 import mongoose from 'mongoose';
 
+const AttendeeSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, trim: true, lowercase: true },
+  phoneNumber: {
+    type: String,
+    required: true,
+    trim: true,
+    validate: {
+      validator: (value) => /^\d{11}$/.test(value),
+      message: 'Phone number must be 11 digits'
+    }
+  },
+  idType: { type: String, required: true, enum: ['nationalId', 'passport'] },
+  idNumber: {
+    type: String,
+    required: true,
+    trim: true,
+    minlength: 8
+  },
+  notes: { type: String, default: '', trim: true },
+  qrToken: { type: String },
+  qrCodePath: { type: String },
+  qrStatus: {
+    type: String,
+    enum: ['pending', 'generated', 'emailed'],
+    default: 'pending'
+  },
+  qrGeneratedAt: { type: Date },
+  qrEmailedAt: { type: Date }
+}, { _id: false });
+
 const platformBoothApplicationSchema = new mongoose.Schema({
   vendorId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true,
   },
-  attendees: [
-    {
-      name: { type: String, required: true, trim: true },
-      email: { type: String, required: true, trim: true, lowercase: true },
+  attendees: {
+    type: [AttendeeSchema],
+    validate: {
+      validator: function (value) {
+        return Array.isArray(value) && value.length >= 1 && value.length <= 5;
+      },
+      message: 'Attendees must contain between 1 and 5 people'
     },
-  ],
+    required: true
+  },
   duration: {
     type: Number, // in weeks
     required: true,
@@ -76,11 +111,6 @@ const platformBoothApplicationSchema = new mongoose.Schema({
     default: false
   }
 });
-
-// Validation: attendees must have at least 1 and at most 5
-platformBoothApplicationSchema.path('attendees').validate(function (value) {
-  return value && value.length >= 1 && value.length <= 5;
-}, 'Attendees must contain between 1 and 5 people');
 
 // Index for efficient queries
 platformBoothApplicationSchema.index({ vendorId: 1, status: 1 });

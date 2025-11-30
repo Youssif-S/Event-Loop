@@ -12,6 +12,8 @@ export default function EventsOfficeBazaarApplications() {
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [selectedApp, setSelectedApp] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [qrLoading, setQrLoading] = useState({});
+  const [qrStatus, setQrStatus] = useState({});
 
   useEffect(() => {
     fetchBazaarDetails();
@@ -149,6 +151,46 @@ export default function EventsOfficeBazaarApplications() {
     }
   };
 
+  const handleGenerateQrCodes = async (applicationId) => {
+    if (!window.confirm('Generate and email QR codes to the vendor?')) {
+      return;
+    }
+
+    setQrLoading(prev => ({ ...prev, [applicationId]: true }));
+
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const res = await fetch(`${API_BASE}/vendor-attendee-ids/bazaar/${applicationId}/generate-qr`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to generate QR codes');
+      }
+
+      setQrStatus(prev => ({
+        ...prev,
+        [applicationId]: {
+          message: data.message,
+          generated: data.generated,
+          emailed: data.emailed,
+          timestamp: new Date().toISOString()
+        }
+      }));
+
+      alert(data.message || 'QR codes generated and emailed successfully');
+    } catch (error) {
+      console.error('Generate QR error:', error);
+      alert(error.message || 'Error generating QR codes');
+    } finally {
+      setQrLoading(prev => ({ ...prev, [applicationId]: false }));
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -241,9 +283,15 @@ export default function EventsOfficeBazaarApplications() {
                     <div className="collapse-content">
                       <div className="space-y-2">
                         {app.attendees?.map((attendee, idx) => (
-                          <div key={idx} className="p-2 bg-white rounded border">
+                          <div key={idx} className="p-3 bg-white rounded border">
                             <p className="font-semibold">{attendee.name}</p>
                             <p className="text-sm text-gray-600">{attendee.email}</p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              Phone: {attendee.phoneNumber || 'N/A'} • ID: {attendee.idType === 'passport' ? 'Passport' : 'National ID'} {attendee.idNumber || 'N/A'}
+                            </p>
+                            {attendee.notes && (
+                              <p className="text-xs text-gray-500 mt-1">Notes: {attendee.notes}</p>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -280,13 +328,31 @@ export default function EventsOfficeBazaarApplications() {
                   )}
 
                   {app.status === 'approved' && app.paymentStatus === 'paid' && (
-                    <div className="alert alert-success py-2 px-4">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span className="text-sm">
-                        Payment confirmed on {new Date(app.paidAt).toLocaleDateString()}
-                      </span>
+                    <div className="flex flex-col gap-2 w-full">
+                      <div className="alert alert-success py-2 px-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span className="text-sm">
+                          Payment confirmed on {new Date(app.paidAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => handleGenerateQrCodes(app._id)}
+                          className="btn btn-secondary btn-sm"
+                          disabled={!!qrLoading[app._id]}
+                        >
+                          {qrLoading[app._id] ? 'Generating…' : 'Generate QR Codes'}
+                        </button>
+                      </div>
+                      {qrStatus[app._id] && (
+                        <div className="text-sm text-blue-600">
+                          {qrStatus[app._id].message}
+                          <br />
+                          Last run: {new Date(qrStatus[app._id].timestamp).toLocaleString()}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

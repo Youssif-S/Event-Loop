@@ -52,7 +52,6 @@ import EventsAttendeeReport from '../pages/EventsAttendeeReport';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
 import NotificationsPage from '../pages/NotificationsPage';
-import VendorUploadAttendeeIds from '../pages/VendorUploadAttendeeIds';
 import ErrorBoundary from '../components/ErrorBoundary';
 import VendorPayments from '../pages/VendorPayments';
 import Wallet from '../pages/Wallet';
@@ -151,7 +150,6 @@ export default function AppRouter() {
       />
 
       <Route path="/notifications" element={<NotificationsPage />} />
-      <Route path="/vendor/upload-ids/:applicationType/:applicationId" element={<VendorUploadAttendeeIds />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

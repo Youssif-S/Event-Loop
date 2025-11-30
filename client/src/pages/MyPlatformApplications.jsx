@@ -187,15 +187,13 @@ export default function MyPlatformApplications() {
             </div>
           )}
 
-          {/* Upload Attendee IDs Button (NEW - only show when paid) */}
           {application?.status === 'approved' && paymentStatus === 'paid' && (
             <div className="mt-4">
-              <button
-                onClick={() => navigate(`/vendor/upload-ids/platform/${application._id}`)}
-                className="btn btn-primary w-full gap-2"
-              >
-                Upload Attendee IDs
-              </button>
+              <div className="alert alert-info">
+                <span className="text-sm">
+                  The events office will generate and email visitor QR codes to you and your listed attendees.
+                </span>
+              </div>
             </div>
           )}
 
