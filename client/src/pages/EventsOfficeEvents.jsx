@@ -12,6 +12,7 @@ import {
   FaFilter,
   FaClipboardList,
   FaLock,
+  FaFileExcel,
 } from "react-icons/fa";
 import { getJson, API } from "../utils/api";
 import NotificationBell from '../components/NotificationBell';
@@ -30,6 +31,7 @@ export default function EventsOfficeEvents() {
   const [selectedWorkshop, setSelectedWorkshop] = useState(null);
   const [modalAction, setModalAction] = useState(null); // 'reject' or 'request-edits'
   const [modalComments, setModalComments] = useState("");
+  const [exportingEventId, setExportingEventId] = useState(null);
 
   useEffect(() => {
     loadEvents();
@@ -226,6 +228,83 @@ export default function EventsOfficeEvents() {
       }
     } catch (err) {
       setError("Error unarchiving event: " + err.message);
+    }
+  };
+
+  const handleExportAttendees = async (event) => {
+    // Check if conference
+    if (event.type === 'conference') {
+      alert('Export is not available for conferences.');
+      return;
+    }
+    
+    // Check if there are attendees
+    if (!event.attendees || event.attendees.length === 0) {
+      alert('No registered attendees found for this event.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Export ${event.attendees.length} registered attendee${event.attendees.length > 1 ? 's' : ''} to Excel?\n\n` +
+      `Event: ${event.title}`
+    );
+    
+    if (!confirmed) return;
+
+    setExportingEventId(event._id);
+    setError("");
+    
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://localhost:4000/api/events/${event._id}/export-attendees`,
+        {
+          method: 'GET',
+          headers: { 
+            'Authorization': `Bearer ${token}`
+          }
+        }
+      );
+      
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({ message: 'Failed to export attendees' }));
+        setError(data.message || 'Failed to export attendees');
+        return;
+      }
+
+      // Get the blob from response
+      const blob = await response.blob();
+      
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Generate filename
+      const sanitizedTitle = event.title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
+      const date = new Date().toISOString().split('T')[0];
+      const filename = `${sanitizedTitle}_Attendees_${date}.xlsx`;
+      
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      
+      // Clean up the URL object
+      window.URL.revokeObjectURL(url);
+      
+      setSuccessMessage(`✅ Exported ${event.attendees.length} attendees for "${event.title}"`);
+      setTimeout(() => setSuccessMessage(""), 5000);
+    } catch (err) {
+      console.error('Export error:', err);
+      setError('An error occurred while exporting attendees. Please try again.');
+    } finally {
+      setExportingEventId(null);
     }
   };
 

@@ -1,8 +1,54 @@
 import { Event } from "../models/Event.js";
 import { User } from "../models/User.js";
+import { EventRegistration } from "../models/EventRegistration.js";
+import { BazaarApplication } from "../models/BazaarApplication.js";
+import { PlatformBoothApplication } from "../models/PlatformBoothApplication.js";
+import { GymSession } from "../models/GymSession.js";
 import Joi from "joi";
 import { createNewEventNotifications } from '../controllers/notificationController.js';
 import { sendCommentDeletionWarning } from '../services/emailService.js';
+
+// Helper function to get total unique attendees from all sources
+async function getTotalUniqueAttendees(eventId, legacyAttendees = []) {
+  const allEmails = new Set();
+  
+  // 1. EventRegistration (new system)
+  const registrations = await EventRegistration.find({
+    eventId: eventId,
+    status: 'confirmed'
+  }, 'email').lean();
+  registrations.forEach(r => allEmails.add(r.email.toLowerCase()));
+  
+  // 2. BazaarApplication attendees (for bazaar/booth events)
+  const bazaarApps = await BazaarApplication.find({
+    bazaarId: eventId,
+    status: 'approved'
+  }, 'attendees').lean();
+  bazaarApps.forEach(app => {
+    if (app.attendees) {
+      app.attendees.forEach(att => allEmails.add(att.email.toLowerCase()));
+    }
+  });
+  
+  // 3. GymSession bookings
+  const gymSession = await GymSession.findById(eventId).populate('bookings', 'email').lean();
+  if (gymSession && gymSession.bookings) {
+    gymSession.bookings.forEach(user => {
+      if (user && user.email) allEmails.add(user.email.toLowerCase());
+    });
+  }
+  
+  // 4. Legacy attendees from event.attendees array
+  if (legacyAttendees.length > 0) {
+    const legacyUsers = await User.find(
+      { _id: { $in: legacyAttendees } },
+      'email'
+    ).lean();
+    legacyUsers.forEach(u => allEmails.add(u.email.toLowerCase()));
+  }
+  
+  return allEmails.size;
+}
 
 // GET /api/events?upcoming=true
 export async function listEvents(req, res, next) {
@@ -96,6 +142,19 @@ export async function listEvents(req, res, next) {
           { type: 'workshop', pendingApproval: 'Accepted' } // Only show accepted workshops
         ]
       });
+      
+      // Filter events based on allowedRoles (if specified)
+      // If event has allowedRoles and user's role is not in the list, exclude it
+      // Admin, event_office, and professor can see all events regardless of restrictions
+      if (userRole) {
+        andClauses.push({
+          $or: [
+            { allowedRoles: { $exists: false } }, // No restrictions
+            { allowedRoles: { $size: 0 } }, // Empty array means open to all
+            { allowedRoles: userRole } // User's role is in allowed list
+          ]
+        });
+      }
     }
 
     if (andClauses.length > 0) {
@@ -114,7 +173,16 @@ export async function listEvents(req, res, next) {
       .populate("createdBy", "firstName lastName email")
       .sort(sortQuery)
       .lean();
-    res.json(events);
+    
+    // For each event, get total unique attendees from all sources
+    const eventsWithCorrectCounts = await Promise.all(events.map(async (event) => {
+      const totalUniqueAttendees = await getTotalUniqueAttendees(event._id, event.attendees);
+      // Update the attendees array with correct length for frontend
+      event.attendees = new Array(totalUniqueAttendees).fill(null);
+      return event;
+    }));
+    
+    res.json(eventsWithCorrectCounts);
   } catch (err) {
     next(err);
   }
@@ -128,6 +196,20 @@ export async function getEvent(req, res, next) {
     
     const event = await Event.findById(id).populate('createdBy', 'firstName lastName email').lean();
     if (!event) return res.status(404).json({ message: 'Event not found' });
+    
+    // Get total unique attendees from all sources
+    const totalUniqueAttendees = await getTotalUniqueAttendees(id, event.attendees);
+    
+    // Debug: Check all sources
+    console.log('📊 Event Data Check:', {
+      eventId: id,
+      eventTitle: event.title,
+      legacyAttendeesCount: event.attendees?.length || 0,
+      totalUniqueAttendees
+    });
+    
+    // Update the attendees array with correct length for frontend compatibility
+    event.attendees = new Array(totalUniqueAttendees).fill(null);
     
     // If workshop is not accepted, only allow creator, admin, or event_office to view
     if (event.type === 'workshop' && event.pendingApproval !== 'Accepted') {
@@ -143,6 +225,20 @@ export async function getEvent(req, res, next) {
       }
     }
     
+    // Check role-based access restrictions
+    const userRole = req.user?.role;
+    const isPrivilegedRole = userRole === 'admin' || userRole === 'event_office' || userRole === 'professor';
+    
+    if (!isPrivilegedRole && event.allowedRoles && event.allowedRoles.length > 0) {
+      // Event has role restrictions - check if user's role is allowed
+      if (!userRole || !event.allowedRoles.includes(userRole)) {
+        return res.status(403).json({ 
+          message: 'This event is restricted to specific user roles.',
+          allowedRoles: event.allowedRoles
+        });
+      }
+    }
+    
     // Check if current user is the creator of this event/workshop
     const creatorId = event.createdBy?._id || event.createdBy;
     const isCreator = creatorId && creatorId.toString() === userId;
@@ -153,24 +249,110 @@ export async function getEvent(req, res, next) {
       creatorId: creatorId?.toString(),
       currentUserId: userId,
       isCreator,
-      hasAttendees: event.attendees?.length > 0,
-      attendeeCount: event.attendees?.length || 0
+      totalUniqueAttendees
     });
     
-    // If user is the creator, populate attendee details
-    if (isCreator && event.attendees && event.attendees.length > 0) {
-      console.log('✅ Fetching attendee details for creator...');
-      const attendeeDetails = await User.find(
-        { _id: { $in: event.attendees } },
-        'firstName lastName email username'
-      ).lean();
+    // If user is the creator, fetch attendee details from all sources
+    if (isCreator && totalUniqueAttendees > 0) {
+      console.log('✅ Fetching attendee details for creator from all sources...');
       
-      console.log('👥 Attendee details fetched:', attendeeDetails.length);
-      event.attendeeDetails = attendeeDetails;
+      const attendeeDetailsMap = new Map(); // Use email as key to avoid duplicates
+      
+      // 1. Get from EventRegistration (new system)
+      const registrations = await EventRegistration.find(
+        { eventId: id, status: 'confirmed' },
+        'name email universityId role registeredAt'
+      ).sort({ registeredAt: 1 }).lean();
+      
+      registrations.forEach(reg => {
+        const email = reg.email.toLowerCase();
+        attendeeDetailsMap.set(email, {
+          firstName: reg.name?.split(' ')[0] || '',
+          lastName: reg.name?.split(' ').slice(1).join(' ') || '',
+          email: reg.email,
+          username: reg.email.split('@')[0],
+          universityId: reg.universityId,
+          role: reg.role,
+          registeredAt: reg.registeredAt
+        });
+      });
+      
+      // 2. Get from BazaarApplication attendees
+      const bazaarApps = await BazaarApplication.find({
+        bazaarId: id,
+        status: 'approved'
+      }, 'attendees appliedAt').lean();
+      
+      bazaarApps.forEach(app => {
+        if (app.attendees) {
+          app.attendees.forEach(attendee => {
+            const email = attendee.email.toLowerCase();
+            if (!attendeeDetailsMap.has(email)) {
+              attendeeDetailsMap.set(email, {
+                firstName: attendee.name?.split(' ')[0] || '',
+                lastName: attendee.name?.split(' ').slice(1).join(' ') || '',
+                email: attendee.email,
+                username: attendee.email.split('@')[0],
+                universityId: attendee.idNumber,
+                role: 'vendor',
+                registeredAt: app.appliedAt
+              });
+            }
+          });
+        }
+      });
+      
+      // 3. Get from GymSession bookings
+      const gymSession = await GymSession.findById(id).populate('bookings', 'firstName lastName email uniId role').lean();
+      if (gymSession && gymSession.bookings) {
+        gymSession.bookings.forEach(user => {
+          if (user && user.email) {
+            const email = user.email.toLowerCase();
+            if (!attendeeDetailsMap.has(email)) {
+              attendeeDetailsMap.set(email, {
+                firstName: user.firstName || '',
+                lastName: user.lastName || '',
+                email: user.email,
+                username: user.email.split('@')[0],
+                universityId: user.uniId,
+                role: user.role,
+                registeredAt: null
+              });
+            }
+          }
+        });
+      }
+      
+      // 4. Get from legacy attendees array (old system)
+      const legacyAttendeesCount = event.attendees?.length || 0;
+      if (legacyAttendeesCount > 0) {
+        const legacyAttendees = await User.find(
+          { _id: { $in: event.attendees } },
+          'firstName lastName email uniId role'
+        ).lean();
+        
+        legacyAttendees.forEach(user => {
+          const email = user.email.toLowerCase();
+          if (!attendeeDetailsMap.has(email)) {
+            attendeeDetailsMap.set(email, {
+              firstName: user.firstName || '',
+              lastName: user.lastName || '',
+              email: user.email,
+              username: user.email.split('@')[0],
+              universityId: user.uniId,
+              role: user.role,
+              registeredAt: null
+            });
+          }
+        });
+      }
+      
+      event.attendeeDetails = Array.from(attendeeDetailsMap.values());
+      console.log('👥 Total unique attendee details fetched:', event.attendeeDetails.length);
     } else {
       console.log('❌ Not showing attendee details:', {
         isCreator,
-        hasAttendees: event.attendees?.length > 0
+        totalUniqueAttendees
       });
     }
         
@@ -212,6 +394,10 @@ export async function createEvent(req, res, next) {
       // Registration fields
       capacity: Joi.number().min(0).optional(),
       registrationEnabled: Joi.boolean().optional(),
+      // Role restrictions
+      allowedRoles: Joi.array()
+        .items(Joi.string().valid('student', 'staff', 'ta', 'professor', 'vendor'))
+        .optional(),
       // Trip-specific field
       price: Joi.number().min(0).optional(),
     });
@@ -248,6 +434,8 @@ export async function createEvent(req, res, next) {
         value.registrationEnabled !== undefined
           ? value.registrationEnabled
           : true,
+      // Role restrictions
+      allowedRoles: value.allowedRoles || [],
       // Trip field
       price: value.price,
       createdBy: req.user?.id
@@ -303,6 +491,10 @@ export async function updateEvent(req, res, next) {
       // Registration fields
       capacity: Joi.number().min(0).optional(),
       registrationEnabled: Joi.boolean().optional(),
+      // Role restrictions
+      allowedRoles: Joi.array()
+        .items(Joi.string().valid('student', 'staff', 'ta', 'professor', 'vendor'))
+        .optional(),
       // Trip-specific field
       price: Joi.number().min(0).optional(),
       // Workshop approval fields (for event_office/admin)
@@ -877,6 +1069,16 @@ export async function registerForEvent(req, res, next) {
     if (event.createdBy && event.createdBy.toString() === userId) {
       return res.status(400).json({ message: 'Cannot register for events you created' });
     }
+    
+    // Check role-based access restrictions
+    if (event.allowedRoles && event.allowedRoles.length > 0) {
+      if (!event.allowedRoles.includes(userRole)) {
+        return res.status(403).json({ 
+          message: `This event is restricted to: ${event.allowedRoles.join(', ')}`,
+          allowedRoles: event.allowedRoles
+        });
+      }
+    }
 
     // Check if event has already passed
     if (new Date(event.startAt) < new Date()) {
@@ -1261,6 +1463,234 @@ export async function requestCertificate(req, res, next) {
     });
   } catch (err) {
     console.error('❌ Error requesting certificate:', err);
+    next(err);
+  }
+}
+
+/**
+ * Export registered attendees for an event to Excel (.xlsx)
+ * Only available for Events Office
+ * Excludes conferences
+ */
+export async function exportEventAttendees(req, res, next) {
+  try {
+    const { id } = req.params;
+    
+    // Import xlsx dynamically
+    const XLSX = await import('xlsx');
+
+    // Find the event and populate the attendees array
+    const event = await Event.findById(id).populate('attendees', 'firstName lastName email uniId role');
+    
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Check if event is a conference - conferences are excluded
+    if (event.type === 'conference') {
+      return res.status(400).json({ 
+        message: 'Export is not available for conferences',
+        eventType: event.type
+      });
+    }
+
+    // Get registrations from EventRegistration collection (new system)
+    const eventRegistrations = await EventRegistration.find({ 
+      eventId: id,
+      status: 'confirmed'
+    }).sort({ registeredAt: 1 });
+
+    // Get attendees from event.attendees array (old system)
+    const legacyAttendees = event.attendees || [];
+
+    // Check for BazaarApplication attendees (if event type is bazaar/booth)
+    const bazaarApplications = await BazaarApplication.find({
+      bazaarId: id,
+      status: 'approved'
+    }).lean();
+    
+    // Check for PlatformBoothApplication attendees
+    // Note: PlatformBooths don't have direct event association, so skip for now
+    
+    // Check for GymSession bookings (if this is somehow a gym session)
+    const gymSession = await GymSession.findById(id).populate('bookings', 'firstName lastName email uniId role').lean();
+
+    // Debug logging
+    console.log('🔍 Export Debug Info:');
+    console.log('Event ID:', id);
+    console.log('Event Title:', event.title);
+    console.log('Event Type:', event.type);
+    console.log('Legacy attendees (event.attendees):', legacyAttendees.length);
+    console.log('EventRegistration records:', eventRegistrations.length);
+    console.log('BazaarApplication records:', bazaarApplications.length);
+    console.log('GymSession bookings:', gymSession?.bookings?.length || 0);
+
+    // Merge both sources - create a combined attendee list
+    const attendeeData = [];
+    const processedEmails = new Set(); // To avoid duplicates
+
+    // First, add all EventRegistration records (new system - highest priority)
+    eventRegistrations.forEach((registration, index) => {
+      const email = registration.email.toLowerCase();
+      if (!processedEmails.has(email)) {
+        attendeeData.push({
+          'No.': attendeeData.length + 1,
+          'Full Name': registration.name || 'Not Provided',
+          'Email': registration.email,
+          'University ID': registration.universityId || (registration.role === 'student' ? 'Not Provided' : 'N/A'),
+          'Role': registration.role || 'student',
+          'Registered At': registration.registeredAt ? new Date(registration.registeredAt).toLocaleString() : 'Unknown',
+          'Source': 'EventRegistration'
+        });
+        processedEmails.add(email);
+      }
+    });
+
+    // Second, add BazaarApplication attendees (for bazaar/booth events)
+    bazaarApplications.forEach((application) => {
+      if (application.attendees && Array.isArray(application.attendees)) {
+        application.attendees.forEach((attendee) => {
+          const email = attendee.email.toLowerCase();
+          if (!processedEmails.has(email)) {
+            attendeeData.push({
+              'No.': attendeeData.length + 1,
+              'Full Name': attendee.name || 'Not Provided',
+              'Email': attendee.email,
+              'University ID': attendee.idNumber || 'External Vendor',
+              'Role': 'vendor',
+              'Registered At': application.appliedAt ? new Date(application.appliedAt).toLocaleString() : 'Unknown',
+              'Source': 'BazaarApplication'
+            });
+            processedEmails.add(email);
+          }
+        });
+      }
+    });
+
+    // Third, add GymSession bookings (if applicable)
+    if (gymSession && gymSession.bookings) {
+      gymSession.bookings.forEach((user) => {
+        if (user && user.email) {
+          const email = user.email.toLowerCase();
+          if (!processedEmails.has(email)) {
+            const fullName = user.firstName && user.lastName 
+              ? `${user.firstName} ${user.lastName}` 
+              : (user.firstName || user.lastName || 'Not Provided');
+            
+            attendeeData.push({
+              'No.': attendeeData.length + 1,
+              'Full Name': fullName,
+              'Email': user.email,
+              'University ID': user.uniId || (user.role === 'student' ? 'Not Provided' : 'N/A'),
+              'Role': user.role || 'student',
+              'Registered At': 'Gym Booking',
+              'Source': 'GymSession'
+            });
+            processedEmails.add(email);
+          }
+        }
+      });
+    }
+
+    // Fourth, add legacy attendees from event.attendees array (old system)
+    legacyAttendees.forEach((attendee) => {
+      if (attendee && attendee.email) {
+        const email = attendee.email.toLowerCase();
+        if (!processedEmails.has(email)) {
+          const fullName = attendee.firstName && attendee.lastName 
+            ? `${attendee.firstName} ${attendee.lastName}` 
+            : (attendee.firstName || attendee.lastName || 'Not Provided');
+          
+          attendeeData.push({
+            'No.': attendeeData.length + 1,
+            'Full Name': fullName,
+            'Email': attendee.email,
+            'University ID': attendee.uniId || (attendee.role === 'student' ? 'Not Provided' : 'N/A'),
+            'Role': attendee.role || 'student',
+            'Registered At': 'Legacy Registration',
+            'Source': 'Legacy (event.attendees)'
+          });
+          processedEmails.add(email);
+        }
+      }
+    });
+
+    console.log('Total unique attendees:', attendeeData.length);
+    console.log('Attendee sources:', attendeeData.map(a => ({ email: a.Email, source: a.Source })));
+
+    // Check if there are any attendees
+    if (attendeeData.length === 0) {
+      console.log('❌ No attendees found from either source');
+      return res.status(400).json({ 
+        message: 'No registered attendees found for this event',
+        eventTitle: event.title
+      });
+    }
+
+    // Remove the 'Source' field before exporting (internal debug info only)
+    const cleanedAttendeeData = attendeeData.map(({ Source, ...rest }) => rest);
+
+    // Add event information sheet
+    const eventInfo = [
+      { 'Field': 'Event Title', 'Value': event.title },
+      { 'Field': 'Event Type', 'Value': event.type },
+      { 'Field': 'Location', 'Value': event.location || 'N/A' },
+      { 'Field': 'Start Date', 'Value': event.startAt ? new Date(event.startAt).toLocaleString() : 'N/A' },
+      { 'Field': 'End Date', 'Value': event.endAt ? new Date(event.endAt).toLocaleString() : 'N/A' },
+      { 'Field': 'Total Registered', 'Value': attendeeData.length },
+      { 'Field': 'Capacity', 'Value': event.capacity || 'Unlimited' },
+      { 'Field': 'Export Date', 'Value': new Date().toLocaleString() }
+    ];
+
+    // Create workbook
+    const workbook = XLSX.default.utils.book_new();
+
+    // Create attendees worksheet
+    const attendeesWorksheet = XLSX.default.utils.json_to_sheet(cleanedAttendeeData);
+    
+    // Set column widths for better readability
+    attendeesWorksheet['!cols'] = [
+      { wch: 5 },  // No.
+      { wch: 25 }, // Full Name
+      { wch: 30 }, // Email
+      { wch: 15 }, // University ID
+      { wch: 12 }, // Role
+      { wch: 20 }  // Registered At
+    ];
+
+    // Create event info worksheet
+    const eventInfoWorksheet = XLSX.default.utils.json_to_sheet(eventInfo);
+    eventInfoWorksheet['!cols'] = [
+      { wch: 20 }, // Field
+      { wch: 40 }  // Value
+    ];
+
+    // Add worksheets to workbook
+    XLSX.default.utils.book_append_sheet(workbook, eventInfoWorksheet, 'Event Information');
+    XLSX.default.utils.book_append_sheet(workbook, attendeesWorksheet, 'Registered Attendees');
+
+    // Generate filename
+    const sanitizedTitle = event.title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
+    const timestamp = new Date().toISOString().split('T')[0];
+    const filename = `${sanitizedTitle}_Attendees_${timestamp}.xlsx`;
+
+    // Generate Excel file buffer
+    const excelBuffer = XLSX.default.write(workbook, { 
+      type: 'buffer', 
+      bookType: 'xlsx' 
+    });
+
+    // Set response headers
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', excelBuffer.length);
+
+    // Send the file
+    res.send(excelBuffer);
+
+    console.log(`✅ Exported ${attendeeData.length} attendees for event "${event.title}" by user ${req.user.id}`);
+  } catch (err) {
+    console.error('❌ Error exporting event attendees:', err);
     next(err);
   }
 }

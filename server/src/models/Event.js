@@ -27,6 +27,13 @@ const EventSchema = new mongoose.Schema({
   // Registration fields
   capacity: { type: Number, min: 0 },
   registrationEnabled: { type: Boolean, default: true },
+  // Role-based access control - restrict event visibility/registration to specific roles
+  allowedRoles: [{ 
+    type: String, 
+    enum: ['student', 'staff', 'ta', 'professor', 'vendor'],
+    trim: true 
+  }],
+  // If empty array or null, event is open to all roles
   // Trip-specific field
   price: { type: Number, min: 0 },
   // workshop-specific field

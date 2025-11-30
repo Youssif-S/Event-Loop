@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
   FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers, FaArrowLeft, 
   FaCheckCircle, FaEdit, FaMoneyBillWave, FaInfoCircle, FaTimesCircle,
-  FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate
+  FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate, FaFileExcel
 } from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -31,6 +31,9 @@ export default function EventDetail() {
   
   // Certificate State
   const [isRequestingCertificate, setIsRequestingCertificate] = useState(false);
+  
+  // Export State
+  const [isExporting, setIsExporting] = useState(false);
 
   // User Helpers - memoized to prevent infinite effect loops
   const user = useMemo(() => {
@@ -42,6 +45,7 @@ export default function EventDetail() {
   
   const token = localStorage.getItem('token') || sessionStorage.getItem('token');
   const isAdmin = user?.role === 'admin';
+  const isEventsOffice = user?.role === 'event_office';
 
   // --- Data Loading ---
 
@@ -300,9 +304,78 @@ export default function EventDetail() {
         alert(data.message || 'Failed to request certificate');
       }
     } catch (err) {
-      alert('Error requesting certificate: ' + err.message);
+      console.error('Certificate request error:', err);
+      alert('An error occurred while requesting the certificate. Please try again.');
     } finally {
       setIsRequestingCertificate(false);
+    }
+  };
+
+  const handleExportAttendees = async () => {
+    if (!event) return;
+    
+    // Check if conference
+    if (event.type === 'conference') {
+      alert('Export is not available for conferences.');
+      return;
+    }
+    
+    // Check if there are attendees
+    if (!event.attendees || event.attendees.length === 0) {
+      alert('No registered attendees found for this event.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Export ${event.attendees.length} registered attendee${event.attendees.length > 1 ? 's' : ''} to Excel?\n\n` +
+      `Event: ${event.title}\n` +
+      `The file will be downloaded to your device.`
+    );
+    
+    if (!confirmed) return;
+
+    setIsExporting(true);
+    try {
+      const res = await fetch(`${API_BASE}/events/${id}/export-attendees`, {
+        method: 'GET',
+        headers: { 
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({ message: 'Failed to export attendees' }));
+        alert(data.message || 'Failed to export attendees');
+        return;
+      }
+
+      // Get the blob from response
+      const blob = await res.blob();
+      
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Generate filename
+      const sanitizedTitle = event.title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
+      const date = new Date().toISOString().split('T')[0];
+      const filename = `${sanitizedTitle}_Attendees_${date}.xlsx`;
+      
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      
+      // Clean up the URL object
+      window.URL.revokeObjectURL(url);
+      
+      alert(`✅ Export successful!\n\nFile downloaded: ${filename}\n\nTotal attendees: ${event.attendees.length}`);
+    } catch (err) {
+      console.error('Export error:', err);
+      alert('An error occurred while exporting attendees. Please try again.');
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -635,6 +708,25 @@ export default function EventDetail() {
                   className="w-full mt-4 py-3 flex items-center justify-center gap-2 text-gray-600 bg-gray-100 rounded-xl font-semibold hover:bg-gray-200 transition-colors"
                 >
                   <FaEdit /> Edit Event
+                </button>
+              )}
+              
+              {(isEventsOffice || isAdmin) && event.type !== 'conference' && event.attendees?.length > 0 && (
+                <button
+                  onClick={handleExportAttendees}
+                  disabled={isExporting}
+                  className="w-full mt-3 py-3 flex items-center justify-center gap-2 text-white bg-gradient-to-r from-emerald-600 to-green-600 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                >
+                  {isExporting ? (
+                    <>
+                      <span className="inline-block w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Exporting...
+                    </>
+                  ) : (
+                    <>
+                      <FaFileExcel /> Export Attendees ({event.attendees.length})
+                    </>
+                  )}
                 </button>
               )}
             </div>

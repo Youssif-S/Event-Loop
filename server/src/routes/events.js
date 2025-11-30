@@ -21,7 +21,8 @@ import {
   addComment,
   getComments,
   deleteComment,
-  requestCertificate
+  requestCertificate,
+  exportEventAttendees
 } from '../controllers/eventController.js';
 import { requireAuth, requireRoles, optionalAuth } from '../middleware/auth.js';
 
@@ -50,6 +51,7 @@ router.post('/:id/comment', requireAuth, addComment);
 router.get('/:id/comments', getComments);
 router.delete('/:id/comments/:commentId', requireAuth, deleteComment);
 router.post('/:id/request-certificate', requireAuth, requestCertificate);
+router.get('/:id/export-attendees', requireAuth, requireRoles('event_office', 'admin'), exportEventAttendees);
 router.delete('/:id', requireAuth, requireRoles('event_office','admin'), deleteEvent);
 
 export default router;
