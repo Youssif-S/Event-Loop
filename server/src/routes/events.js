@@ -20,7 +20,8 @@ import {
   rateEvent,
   addComment,
   getComments,
-  deleteComment
+  deleteComment,
+  requestCertificate
 } from '../controllers/eventController.js';
 import { requireAuth, requireRoles, optionalAuth } from '../middleware/auth.js';
 
@@ -48,6 +49,7 @@ router.post('/:id/rate', requireAuth, rateEvent);
 router.post('/:id/comment', requireAuth, addComment);
 router.get('/:id/comments', getComments);
 router.delete('/:id/comments/:commentId', requireAuth, deleteComment);
+router.post('/:id/request-certificate', requireAuth, requestCertificate);
 router.delete('/:id', requireAuth, requireRoles('event_office','admin'), deleteEvent);
 
 export default router;

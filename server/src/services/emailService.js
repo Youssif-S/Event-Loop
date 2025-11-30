@@ -650,3 +650,156 @@ export async function sendPaymentReceipt(vendorEmail, vendorName, paymentDetails
   }
 }
 
+/**
+ * Send workshop attendance certificate to attendee
+ * @param {string} email - Attendee email address
+ * @param {string} attendeeName - Full name of the attendee
+ * @param {string} workshopTitle - Title of the workshop
+ * @param {string} certificateHTML - Pre-generated HTML certificate
+ */
+export async function sendWorkshopCertificate(email, attendeeName, workshopTitle, certificateHTML) {
+  try {
+    const transporter = await createTransporter();
+
+    const mailOptions = {
+      from: `"GUC Event Management" <${process.env.GMAIL_USER}>`,
+      to: email,
+      subject: `Certificate of Attendance - ${workshopTitle}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              line-height: 1.6;
+              color: #333;
+              background-color: #f4f4f4;
+              margin: 0;
+              padding: 0;
+            }
+            .container {
+              max-width: 600px;
+              margin: 20px auto;
+              background: white;
+              border-radius: 10px;
+              overflow: hidden;
+              box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            .header {
+              background: linear-gradient(135deg, #14a800 0%, #108a00 100%);
+              color: white;
+              padding: 30px;
+              text-align: center;
+            }
+            .header h1 {
+              margin: 0;
+              font-size: 28px;
+            }
+            .content {
+              padding: 40px 30px;
+            }
+            .content p {
+              margin: 15px 0;
+              font-size: 16px;
+            }
+            .workshop-info {
+              background: #f0fdf4;
+              border-left: 4px solid #14a800;
+              padding: 20px;
+              margin: 25px 0;
+              border-radius: 4px;
+            }
+            .workshop-info h3 {
+              margin: 0 0 10px 0;
+              color: #14a800;
+              font-size: 18px;
+            }
+            .certificate-note {
+              background: #eff6ff;
+              border-left: 4px solid #3b82f6;
+              padding: 15px;
+              margin: 25px 0;
+              border-radius: 4px;
+              font-size: 14px;
+            }
+            .footer {
+              background: #f8f9fa;
+              padding: 20px;
+              text-align: center;
+              font-size: 14px;
+              color: #666;
+            }
+            .icon {
+              font-size: 48px;
+              margin-bottom: 10px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <div class="icon">🎓</div>
+              <h1>Certificate of Attendance</h1>
+            </div>
+            <div class="content">
+              <p>Dear <strong>${attendeeName}</strong>,</p>
+              
+              <p>Congratulations on successfully completing the workshop!</p>
+              
+              <div class="workshop-info">
+                <h3>Workshop Attended</h3>
+                <p style="margin: 5px 0; font-size: 18px; font-weight: 600;">${workshopTitle}</p>
+              </div>
+              
+              <p>Please find your Certificate of Attendance attached to this email. This certificate acknowledges your participation and completion of the workshop.</p>
+              
+              <div class="certificate-note">
+                <strong>📄 About Your Certificate:</strong><br/>
+                <ul style="margin: 10px 0 0 20px; padding: 0;">
+                  <li>The certificate is provided as an HTML file that can be opened in any web browser</li>
+                  <li>You can print or save it as a PDF from your browser (File → Print → Save as PDF)</li>
+                  <li>Each certificate includes a unique verification code</li>
+                </ul>
+              </div>
+              
+              <p>Thank you for your active participation and dedication throughout the workshop. We hope the knowledge and skills gained will benefit you in your academic and professional journey.</p>
+              
+              <p>If you have any questions or need assistance, please don't hesitate to contact us.</p>
+              
+              <p style="margin-top: 30px;">
+                Best regards,<br/>
+                <strong>GUC Events Office</strong><br/>
+                Event Loop - Campus Events Management
+              </p>
+            </div>
+            <div class="footer">
+              <p>© ${new Date().getFullYear()} Event Loop - German University in Cairo</p>
+              <p style="font-size: 12px; color: #999; margin-top: 10px;">
+                This is an automated message. Please do not reply to this email.
+              </p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+      attachments: [
+        {
+          filename: `Certificate_${workshopTitle.replace(/[^a-zA-Z0-9]/g, '_')}_${attendeeName.replace(/[^a-zA-Z0-9]/g, '_')}.html`,
+          content: certificateHTML,
+          contentType: 'text/html'
+        }
+      ]
+    };
+
+    await transporter.sendMail(mailOptions);
+    console.log(`✅ Certificate email sent successfully to ${email}`);
+    return true;
+  } catch (error) {
+    console.error(`❌ Error sending certificate email to ${email}:`, error);
+    throw error;
+  }
+}
+

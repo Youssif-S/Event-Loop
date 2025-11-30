@@ -1175,3 +1175,92 @@ export async function deleteComment(req, res, next) {
     next(err);
   }
 }
+
+/**
+ * POST /api/events/:id/request-certificate
+ * Request a certificate of attendance for a completed workshop
+ * Only for workshops that have ended and user is registered
+ */
+export async function requestCertificate(req, res, next) {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    // Find the event
+    const event = await Event.findById(id).populate('createdBy', 'firstName lastName email');
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Verify it's a workshop
+    if (event.type !== 'workshop') {
+      return res.status(400).json({ message: 'Certificates are only available for workshops' });
+    }
+
+    // Verify workshop is accepted
+    if (event.pendingApproval !== 'Accepted') {
+      return res.status(400).json({ message: 'Certificates are only available for approved workshops' });
+    }
+
+    // Verify user is registered for the workshop
+    const isRegistered = event.attendees.some(attendeeId => attendeeId.toString() === userId);
+    if (!isRegistered) {
+      return res.status(403).json({ message: 'You must be registered for this workshop to receive a certificate' });
+    }
+
+    // Verify workshop has ended
+    const now = new Date();
+    const workshopEndDate = event.endAt || event.startAt;
+    if (workshopEndDate > now) {
+      return res.status(400).json({ 
+        message: 'Certificates are only available after the workshop has finished',
+        workshopEndDate: workshopEndDate
+      });
+    }
+
+    // Get user details
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Construct attendee full name
+    const attendeeName = user.firstName && user.lastName 
+      ? `${user.firstName} ${user.lastName}`
+      : user.email;
+
+    // Import certificate service
+    const { generateCertificateHTML } = await import('../services/certificateService.js');
+    const { sendWorkshopCertificate } = await import('../services/emailService.js');
+
+    // Generate certificate HTML
+    const certificateHTML = generateCertificateHTML({
+      attendeeName,
+      workshopTitle: event.title,
+      startDate: event.startAt,
+      endDate: event.endAt,
+      location: event.location,
+      professors: event.professors,
+      facultyResponsible: event.facultyResponsible
+    });
+
+    // Send certificate via email
+    await sendWorkshopCertificate(
+      user.email,
+      attendeeName,
+      event.title,
+      certificateHTML
+    );
+
+    console.log(`✅ Certificate sent to ${user.email} for workshop "${event.title}"`);
+
+    res.status(200).json({ 
+      message: 'Certificate sent successfully to your email',
+      email: user.email,
+      workshopTitle: event.title
+    });
+  } catch (err) {
+    console.error('❌ Error requesting certificate:', err);
+    next(err);
+  }
+}

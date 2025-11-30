@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
   FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers, FaArrowLeft, 
   FaCheckCircle, FaEdit, FaMoneyBillWave, FaInfoCircle, FaTimesCircle,
-  FaChalkboardTeacher, FaCommentAlt, FaTrash
+  FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate
 } from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -28,6 +28,9 @@ export default function EventDetail() {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  
+  // Certificate State
+  const [isRequestingCertificate, setIsRequestingCertificate] = useState(false);
 
   // User Helpers - memoized to prevent infinite effect loops
   const user = useMemo(() => {
@@ -269,6 +272,40 @@ export default function EventDetail() {
       } catch (err) { alert(err.message); }
   }
 
+  const handleRequestCertificate = async () => {
+    if (!user) return alert('Please login to request a certificate');
+    
+    const confirmed = window.confirm(
+      'Request your Certificate of Attendance?\n\n' +
+      'The certificate will be sent to your email address and can be saved as a PDF.'
+    );
+    
+    if (!confirmed) return;
+
+    setIsRequestingCertificate(true);
+    try {
+      const res = await fetch(`${API_BASE}/events/${id}/request-certificate`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await res.json();
+      
+      if (res.ok) {
+        alert(`✅ Certificate sent successfully!\n\nYour Certificate of Attendance has been sent to ${data.email}.\n\nPlease check your email inbox (and spam folder if needed).`);
+      } else {
+        alert(data.message || 'Failed to request certificate');
+      }
+    } catch (err) {
+      alert('Error requesting certificate: ' + err.message);
+    } finally {
+      setIsRequestingCertificate(false);
+    }
+  };
+
   // --- Render Helpers ---
   const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { 
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
@@ -302,10 +339,18 @@ export default function EventDetail() {
 
   const now = new Date();
   const eventStart = new Date(event.startAt);
+  const eventEnd = event.endAt ? new Date(event.endAt) : eventStart;
   const isPast = eventStart < now;
+  const hasEnded = eventEnd < now;
   const hasStarted = eventStart <= now;
   const isFull = event.capacity && (event.attendees?.length || 0) >= event.capacity;
   const attendeeCount = event.attendees?.length || 0;
+  
+  // Check if certificate can be requested
+  const canRequestCertificate = event.type === 'workshop' 
+    && event.pendingApproval === 'Accepted' 
+    && isRegistered 
+    && hasEnded;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-8 px-4">
@@ -541,13 +586,30 @@ export default function EventDetail() {
                     Login to Register
                   </button>
                 ) : isRegistered ? (
-                   <button 
-                     onClick={handleUnregister}
-                     disabled={processing || isPast}
-                     className="w-full py-4 bg-red-50 text-red-600 border-2 border-red-100 rounded-xl font-bold text-lg hover:bg-red-100 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                   >
-                     {processing ? 'Processing...' : isPast ? 'Registration Closed' : 'Cancel Registration'}
-                   </button>
+                  <>
+                    {canRequestCertificate && (
+                      <button 
+                        onClick={handleRequestCertificate}
+                        disabled={isRequestingCertificate}
+                        className="w-full py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center gap-2"
+                      >
+                        {isRequestingCertificate ? (
+                          <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        ) : (
+                          <>
+                            <FaCertificate /> Get Certificate
+                          </>
+                        )}
+                      </button>
+                    )}
+                    <button 
+                      onClick={handleUnregister}
+                      disabled={processing || isPast}
+                      className="w-full py-4 bg-red-50 text-red-600 border-2 border-red-100 rounded-xl font-bold text-lg hover:bg-red-100 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {processing ? 'Processing...' : isPast ? 'Registration Closed' : 'Cancel Registration'}
+                    </button>
+                  </>
                 ) : !isPast && !isFull ? (
                    <button 
                      onClick={handleRegister}
