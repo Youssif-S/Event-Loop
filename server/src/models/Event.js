@@ -30,7 +30,7 @@ const EventSchema = new mongoose.Schema({
   // Role-based access control - restrict event visibility/registration to specific roles
   allowedRoles: [{ 
     type: String, 
-    enum: ['student', 'staff', 'ta', 'professor', 'vendor'],
+    enum: ['student', 'staff', 'ta', 'professor', 'vendor', 'event_office'],
     trim: true 
   }],
   // If empty array or null, event is open to all roles

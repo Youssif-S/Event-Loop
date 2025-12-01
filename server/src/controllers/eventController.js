@@ -396,7 +396,7 @@ export async function createEvent(req, res, next) {
       registrationEnabled: Joi.boolean().optional(),
       // Role restrictions
       allowedRoles: Joi.array()
-        .items(Joi.string().valid('student', 'staff', 'ta', 'professor', 'vendor'))
+        .items(Joi.string().valid('student', 'staff', 'ta', 'professor', 'vendor', 'event_office'))
         .optional(),
       // Trip-specific field
       price: Joi.number().min(0).optional(),
@@ -493,7 +493,7 @@ export async function updateEvent(req, res, next) {
       registrationEnabled: Joi.boolean().optional(),
       // Role restrictions
       allowedRoles: Joi.array()
-        .items(Joi.string().valid('student', 'staff', 'ta', 'professor', 'vendor'))
+        .items(Joi.string().valid('student', 'staff', 'ta', 'professor', 'vendor', 'event_office'))
         .optional(),
       // Trip-specific field
       price: Joi.number().min(0).optional(),

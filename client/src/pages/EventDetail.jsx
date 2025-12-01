@@ -154,7 +154,8 @@ export default function EventDetail() {
         body: JSON.stringify({
            name: `${user.firstName} ${user.lastName}`,
            email: user.email,
-           universityId: user.uniId,
+           // Use fallback for privileged roles without a university ID
+           universityId: user.uniId || user.gucId || 'N/A',
            role: user.role
         })
       });
@@ -445,7 +446,7 @@ export default function EventDetail() {
             <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
               <div>
                 <div className="flex gap-2 mb-3">
-                  <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-bold uppercase tracking-wider">
+                  <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-bold uppercase">
                     {event.type}
                   </span>
                   {isPast ? (

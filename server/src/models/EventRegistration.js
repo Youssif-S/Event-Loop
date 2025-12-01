@@ -19,12 +19,16 @@ const EventRegistrationSchema = new mongoose.Schema({
   },
   universityId: { 
     type: String, 
-    required: true,
+    // Required for regular users; optional for event_office/admin
+    required: function() {
+      return ['student', 'staff', 'ta', 'professor'].includes(this.role);
+    },
+    default: '',
     trim: true
   },
   role: { 
     type: String, 
-    enum: ['student', 'staff', 'ta', 'professor'],
+    enum: ['student', 'staff', 'ta', 'professor', 'event_office', 'admin'],
     required: true 
   },
   registeredAt: { 
@@ -43,8 +47,7 @@ EventRegistrationSchema.index(
   { 
     unique: true, 
     partialFilterExpression: { status: 'confirmed' },
-    name: 'unique_active_email_registration' // Optional: giving it a new name helps avoid conflicts
-  }
+    name: 'unique_active_email_registration'  }
 );
 
 EventRegistrationSchema.index(

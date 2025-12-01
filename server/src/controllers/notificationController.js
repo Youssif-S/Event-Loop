@@ -180,18 +180,19 @@ export async function createWorkshopStatusNotification(workshop, professorId, st
 export async function sendEventReminders() {
   try {
     const now = new Date();
-    const in24hStart = new Date(now.getTime() + 24 * 60 * 60 * 1000 - 15 * 60 * 1000); // -15min window left
-    const in24hEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000 + 15 * 60 * 1000); // +15min
-    const in1hStart = new Date(now.getTime() + 1 * 60 * 60 * 1000 - 15 * 60 * 1000);
-    const in1hEnd = new Date(now.getTime() + 1 * 60 * 60 * 1000 + 15 * 60 * 1000);
+    // Wider time windows to catch more events
+    const in24hStart = new Date(now.getTime() + 23.5 * 60 * 60 * 1000); // 23.5 hours
+    const in24hEnd = new Date(now.getTime() + 24.5 * 60 * 60 * 1000); // 24.5 hours
+    const in1hStart = new Date(now.getTime() + 50 * 60 * 1000); // 50 minutes
+    const in1hEnd = new Date(now.getTime() + 70 * 60 * 1000); // 70 minutes
 
-    // Find events with attendees starting ~24h
+    // Find events with attendees starting in ~24h
     const ev24 = await Event.find({
       startAt: { $gte: in24hStart, $lt: in24hEnd },
       attendees: { $exists: true, $ne: [] }
     }).lean();
 
-    // Find events with attendees starting ~1h
+    // Find events with attendees starting in ~1h
     const ev1 = await Event.find({
       startAt: { $gte: in1hStart, $lt: in1hEnd },
       attendees: { $exists: true, $ne: [] }
@@ -199,46 +200,142 @@ export async function sendEventReminders() {
 
     let total = 0;
 
+    // Process 24h reminders
     for (const e of ev24) {
       const formattedTime = new Date(e.startAt).toLocaleString();
       const users = e.attendees || [];
-      const notes = users.map(u => ({
-        userId: u,
-        type: 'reminder_24h',
+      
+      // Check which users haven't received this reminder yet
+      const existingReminders = await Notification.find({
         eventId: e._id,
-        message: `Reminder: ${e.title} starts tomorrow at ${formattedTime}`,
-        read: false,
-        metadata: { eventStart: e.startAt }
-      }));
-      if (notes.length) {
+        type: 'reminder_24h',
+        userId: { $in: users }
+      }).distinct('userId');
+
+      const usersToNotify = users.filter(u => !existingReminders.some(er => er.equals(u)));
+      
+      if (usersToNotify.length > 0) {
+        const notes = usersToNotify.map(u => ({
+          userId: u,
+          type: 'reminder_24h',
+          eventId: e._id,
+          message: `Reminder: ${e.title} starts tomorrow at ${formattedTime}`,
+          read: false,
+          metadata: { eventStart: e.startAt }
+        }));
+        
         const ins = await Notification.insertMany(notes);
         total += ins.length;
-        console.log(`sendEventReminders: sent ${ins.length} 24h reminders for event ${e._id}`);
+        console.log(`sendEventReminders: sent ${ins.length} 24h reminders for event ${e._id} (${e.title})`);
+      } else {
+        console.log(`sendEventReminders: all 24h reminders already sent for event ${e._id} (${e.title})`);
       }
     }
 
+    // Process 1h reminders
     for (const e of ev1) {
       const formattedTime = new Date(e.startAt).toLocaleString();
       const users = e.attendees || [];
-      const notes = users.map(u => ({
-        userId: u,
-        type: 'reminder_1h',
+      
+      // Check which users haven't received this reminder yet
+      const existingReminders = await Notification.find({
         eventId: e._id,
-        message: `Reminder: ${e.title} starts in 1 hour at ${formattedTime}`,
-        read: false,
-        metadata: { eventStart: e.startAt }
-      }));
-      if (notes.length) {
+        type: 'reminder_1h',
+        userId: { $in: users }
+      }).distinct('userId');
+
+      const usersToNotify = users.filter(u => !existingReminders.some(er => er.equals(u)));
+      
+      if (usersToNotify.length > 0) {
+        const notes = usersToNotify.map(u => ({
+          userId: u,
+          type: 'reminder_1h',
+          eventId: e._id,
+          message: `Reminder: ${e.title} starts in 1 hour at ${formattedTime}`,
+          read: false,
+          metadata: { eventStart: e.startAt }
+        }));
+        
         const ins = await Notification.insertMany(notes);
         total += ins.length;
-        console.log(`sendEventReminders: sent ${ins.length} 1h reminders for event ${e._id}`);
+        console.log(`sendEventReminders: sent ${ins.length} 1h reminders for event ${e._id} (${e.title})`);
+      } else {
+        console.log(`sendEventReminders: all 1h reminders already sent for event ${e._id} (${e.title})`);
       }
     }
 
-    if (total === 0) console.log('sendEventReminders: no reminders to send this run');
+    if (total === 0) {
+      console.log('sendEventReminders: no new reminders to send this run');
+    } else {
+      console.log(`sendEventReminders: sent ${total} total reminders`);
+    }
     return total;
   } catch (err) {
     console.error('sendEventReminders error', err);
     return 0;
+  }
+}
+
+// Manual trigger for testing reminders (admin only)
+export async function triggerReminders(req, res) {
+  try {
+    console.log('Manual reminder trigger initiated');
+    const sent = await sendEventReminders();
+    res.json({ 
+      success: true, 
+      remindersSent: sent,
+      message: `Successfully processed reminders. Sent ${sent} new notifications.`
+    });
+  } catch (err) {
+    console.error('triggerReminders error', err);
+    res.status(500).json({ message: 'Failed to trigger reminders', error: err.message });
+  }
+}
+
+// Debug endpoint to check upcoming events and their reminder status
+export async function debugUpcomingEvents(req, res) {
+  try {
+    const now = new Date();
+    const in25h = new Date(now.getTime() + 25 * 60 * 60 * 1000);
+    const in2h = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+
+    const upcomingEvents = await Event.find({
+      startAt: { $gte: now, $lt: in25h },
+      attendees: { $exists: true, $ne: [] }
+    }).select('title startAt attendees').lean();
+
+    const eventDetails = await Promise.all(upcomingEvents.map(async (event) => {
+      const reminderCount24h = await Notification.countDocuments({
+        eventId: event._id,
+        type: 'reminder_24h'
+      });
+      
+      const reminderCount1h = await Notification.countDocuments({
+        eventId: event._id,
+        type: 'reminder_1h'
+      });
+
+      const timeUntilStart = (new Date(event.startAt) - now) / (60 * 60 * 1000); // hours
+
+      return {
+        eventId: event._id,
+        title: event.title,
+        startAt: event.startAt,
+        attendeeCount: event.attendees.length,
+        hoursUntilStart: timeUntilStart.toFixed(2),
+        reminders24hSent: reminderCount24h,
+        reminders1hSent: reminderCount1h,
+        expectedReminders: event.attendees.length
+      };
+    }));
+
+    res.json({
+      currentTime: now,
+      upcomingEventsCount: upcomingEvents.length,
+      events: eventDetails
+    });
+  } catch (err) {
+    console.error('debugUpcomingEvents error', err);
+    res.status(500).json({ message: 'Failed to debug events', error: err.message });
   }
 }

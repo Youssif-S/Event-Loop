@@ -17,13 +17,16 @@ const registrationSchema = Joi.object({
       'string.empty': 'Email is required',
       'string.email': 'Email must be valid'
     }),
-  universityId: Joi.string().required()
-    .messages({
+  universityId: Joi.when('role', {
+    is: Joi.valid('event_office', 'admin'),
+    then: Joi.string().allow('', null).optional(),
+    otherwise: Joi.string().required().messages({
       'string.empty': 'University ID is required'
-    }),
-  role: Joi.string().valid('student', 'staff', 'ta', 'professor').required()
+    })
+  }),
+  role: Joi.string().valid('student', 'staff', 'ta', 'professor', 'event_office', 'admin').required()
     .messages({
-      'any.only': 'Role must be one of: student, staff, ta, professor',
+      'any.only': 'Role must be one of: student, staff, ta, professor, event_office, admin',
       'string.empty': 'Role is required'
     })
 });
@@ -59,8 +62,16 @@ export async function registerForEvent(req, res) {
     // Check if event type supports registration
     // Bazaar events use a different registration system (BazaarApplication)
     if (event.type === 'bazaar') {
-      await session.abortTransaction();
-      return res.status(400).json({ message: 'Bazaar events use a different registration system. Please apply through the bazaar application form.' });
+      const isVendor =
+        (req.body?.role && req.body.role.toLowerCase() === 'vendor') ||
+        (req.user?.role && req.user.role.toLowerCase() === 'vendor');
+
+      if (isVendor) {
+        return res.status(400).json({
+          message: 'Bazaar vendors must apply through the bazaar application form.'
+        });
+      }
+      // Non-vendor attendees (students/staff/ta/professor/event_office/admin) are allowed to register normally.
     }
 
     // Check role-based restrictions
