@@ -13,11 +13,38 @@ import {
   FaClipboardList,
   FaLock,
   FaFileExcel,
+  FaInbox,
+  FaArchive,
+  FaBoxOpen,
+  FaExclamationTriangle
 } from "react-icons/fa";
 import { getJson, API } from "../utils/api";
 import NotificationBell from '../components/NotificationBell';
 
 const API_BASE = 'http://localhost:4000/api';
+
+// --- VISUAL HELPERS ---
+const getTypeStyle = (type) => {
+  const styles = {
+    bazaar: "bg-orange-100 text-orange-800",
+    conference: "bg-purple-100 text-purple-800",
+    trip: "bg-green-100 text-green-800",
+    workshop: "bg-blue-100 text-blue-800",
+    booth: "bg-teal-100 text-teal-800",
+  };
+  return styles[type] || "bg-gray-100 text-gray-800";
+};
+
+const getBannerColor = (type) => {
+  const colors = {
+    bazaar: "bg-orange-500",
+    conference: "bg-purple-500",
+    trip: "bg-green-500",
+    workshop: "bg-blue-500",
+    booth: "bg-teal-500",
+  };
+  return colors[type] || "bg-gray-500";
+};
 
 export default function EventsOfficeEvents() {
   const navigate = useNavigate();
@@ -31,7 +58,7 @@ export default function EventsOfficeEvents() {
   const [showArchived, setShowArchived] = useState(false);
   const [deletingEventId, setDeletingEventId] = useState(null);
   const [selectedWorkshop, setSelectedWorkshop] = useState(null);
-  const [modalAction, setModalAction] = useState(null); // 'reject' or 'request-edits'
+  const [modalAction, setModalAction] = useState(null);
   const [modalComments, setModalComments] = useState("");
   const [exportingEventId, setExportingEventId] = useState(null);
   
@@ -40,1111 +67,392 @@ export default function EventsOfficeEvents() {
   const [editingRoles, setEditingRoles] = useState([]);
   const [isSavingRoles, setIsSavingRoles] = useState(false);
 
-  useEffect(() => {
-    loadEvents();
-  }, [showArchived]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [events, searchTerm, typeFilter]);
+  useEffect(() => { loadEvents(); }, [showArchived]);
+  useEffect(() => { applyFilters(); }, [events, searchTerm, typeFilter]);
 
   const applyFilters = () => {
     let filtered = [...events];
-
-    // Apply search filter
     if (searchTerm) {
       const search = searchTerm.toLowerCase().trim();
-      filtered = filtered.filter(
-        (event) =>
-          (event.title && event.title.toLowerCase().includes(search)) ||
-          (event.description &&
-            event.description.toLowerCase().includes(search)) ||
-          (event.location && event.location.toLowerCase().includes(search))
+      filtered = filtered.filter(e => 
+        (e.title && e.title.toLowerCase().includes(search)) ||
+        (e.description && e.description.toLowerCase().includes(search)) ||
+        (e.location && e.location.toLowerCase().includes(search))
       );
     }
-
-    // Apply type filter
     if (typeFilter !== "all") {
       filtered = filtered.filter((event) => event.type === typeFilter);
     }
-
     setFilteredEvents(filtered);
   };
 
   const loadEvents = async () => {
-    setIsLoading(true);
-    setError("");
-
+    setIsLoading(true); setError("");
     try {
       const url = showArchived 
         ? "http://localhost:4000/api/events?includeArchived=true" 
         : "http://localhost:4000/api/events";
       const result = await getJson(url);
-
       if (result.status === 200) {
         const loadedEvents = result.body || [];
-        // If showing archived, filter to only archived events
-        const eventsToShow = showArchived 
-          ? loadedEvents.filter(e => e.isArchived === true)
-          : loadedEvents;
+        const eventsToShow = showArchived ? loadedEvents.filter(e => e.isArchived === true) : loadedEvents;
         setEvents(eventsToShow);
-      } else {
-        setError("Failed to load events");
-      }
-    } catch (err) {
-      setError(err.message || "An error occurred while loading events");
-    } finally {
-      setIsLoading(false);
-    }
+      } else { setError("Failed to load events"); }
+    } catch (err) { setError(err.message); } 
+    finally { setIsLoading(false); }
   };
 
   const isEventPast = (event) => {
     const now = new Date();
-    if (event.endAt) {
-      return new Date(event.endAt) <= now;
-    }
+    if (event.endAt) return new Date(event.endAt) <= now;
     return new Date(event.startAt) <= now;
   };
+  const canEditEvent = (event) => !isEventPast(event);
+  const canDeleteEvent = (event) => !event.attendees || event.attendees.length === 0;
+  const canArchiveEvent = (event) => isEventPast(event) && !event.isArchived;
 
-  const canEditEvent = (event) => {
-    return !isEventPast(event);
-  };
-
-  const canDeleteEvent = (event) => {
-    return !event.attendees || event.attendees.length === 0;
-  };
-
-  const canArchiveEvent = (event) => {
-    return isEventPast(event) && !event.isArchived;
-  };
-
+  // --- ACTIONS ---
   const handleDeleteEvent = async (eventId, eventTitle) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to delete "${eventTitle}"?\n\nNote: You can only delete events with no registered attendees.`
-      )
-    ) {
-      return;
-    }
-
+    if (!window.confirm(`Delete "${eventTitle}"?`)) return;
     setDeletingEventId(eventId);
-    setError("");
-    setSuccessMessage("");
-
-    const token =
-      localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
+    const token = localStorage.getItem("token");
     try {
-      const response = await fetch(
-        `http://localhost:4000/api/events/${eventId}`,
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.status === 200) {
-        setSuccessMessage(`Event "${eventTitle}" deleted successfully!`);
-        setEvents((prevEvents) => prevEvents.filter((e) => e._id !== eventId));
+      const response = await fetch(`http://localhost:4000/api/events/${eventId}`, {
+        method: "DELETE", headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        setSuccessMessage("Event deleted successfully!");
+        setEvents((prev) => prev.filter((e) => e._id !== eventId));
         setTimeout(() => setSuccessMessage(""), 3000);
-      } else if (response.status === 400) {
-        setError(
-          data.message || "Cannot delete event with registered attendees"
-        );
-      } else if (response.status === 401 || response.status === 403) {
-        setError("Unauthorized. Redirecting to login...");
-        setTimeout(() => navigate("/login"), 2000);
-      } else {
-        setError(data.message || "Failed to delete event");
-      }
-    } catch (err) {
-      setError("Error deleting event: " + err.message);
-    } finally {
-      setDeletingEventId(null);
-    }
+      } else { setError("Failed to delete event"); }
+    } catch (err) { setError(err.message); } 
+    finally { setDeletingEventId(null); }
   };
 
   const handleArchiveEvent = async (eventId, eventTitle) => {
-    if (!window.confirm(`Archive "${eventTitle}"?\n\nArchived events will be hidden from the main event list.`)) {
-      return;
-    }
-
-    setError("");
-    setSuccessMessage("");
-
-    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
+    if (!window.confirm(`Archive "${eventTitle}"?`)) return;
+    const token = localStorage.getItem("token");
     try {
       const response = await fetch(`http://localhost:4000/api/events/${eventId}/archive`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` }
+        method: "PATCH", headers: { Authorization: `Bearer ${token}` }
       });
-
-      const data = await response.json();
-
       if (response.ok) {
-        setSuccessMessage(`Event "${eventTitle}" archived successfully!`);
-        loadEvents(); // Reload to update the list
+        setSuccessMessage("Event archived!");
+        loadEvents();
         setTimeout(() => setSuccessMessage(""), 3000);
-      } else {
-        setError(data.message || "Failed to archive event");
-      }
-    } catch (err) {
-      setError("Error archiving event: " + err.message);
-    }
+      } else { setError("Failed to archive"); }
+    } catch (err) { setError(err.message); }
   };
 
   const handleUnarchiveEvent = async (eventId, eventTitle) => {
-    if (!window.confirm(`Unarchive "${eventTitle}"?`)) {
-      return;
-    }
-
-    setError("");
-    setSuccessMessage("");
-
-    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
+    if (!window.confirm(`Unarchive "${eventTitle}"?`)) return;
+    const token = localStorage.getItem("token");
     try {
       const response = await fetch(`http://localhost:4000/api/events/${eventId}/unarchive`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` }
+        method: "PATCH", headers: { Authorization: `Bearer ${token}` }
       });
-
-      const data = await response.json();
-
       if (response.ok) {
-        setSuccessMessage(`Event "${eventTitle}" unarchived successfully!`);
-        loadEvents(); // Reload to update the list
+        setSuccessMessage("Event unarchived!");
+        loadEvents();
         setTimeout(() => setSuccessMessage(""), 3000);
-      } else {
-        setError(data.message || "Failed to unarchive event");
-      }
-    } catch (err) {
-      setError("Error unarchiving event: " + err.message);
-    }
+      } else { setError("Failed to unarchive"); }
+    } catch (err) { setError(err.message); }
   };
 
   const handleExportAttendees = async (event) => {
-    // Check if conference
-    if (event.type === 'conference') {
-      alert('Export is not available for conferences.');
-      return;
-    }
-    
-    // Check if there are attendees
-    if (!event.attendees || event.attendees.length === 0) {
-      alert('No registered attendees found for this event.');
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Export ${event.attendees.length} registered attendee${event.attendees.length > 1 ? 's' : ''} to Excel?\n\n` +
-      `Event: ${event.title}`
-    );
-    
-    if (!confirmed) return;
-
+    if (event.type === 'conference') return alert('Not available for conferences.');
+    if (!event.attendees?.length) return alert('No attendees.');
+    if (!window.confirm(`Export ${event.attendees.length} attendees?`)) return;
     setExportingEventId(event._id);
-    setError("");
-    
-    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
+    const token = localStorage.getItem("token");
     try {
-      const response = await fetch(
-        `http://localhost:4000/api/events/${event._id}/export-attendees`,
-        {
-          method: 'GET',
-          headers: { 
-            'Authorization': `Bearer ${token}`
-          }
-        }
-      );
-      
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({ message: 'Failed to export attendees' }));
-        setError(data.message || 'Failed to export attendees');
-        return;
-      }
-
-      // Get the blob from response
+      const response = await fetch(`http://localhost:4000/api/events/${event._id}/export-attendees`, {
+        method: 'GET', headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!response.ok) throw new Error("Export failed");
       const blob = await response.blob();
-      
-      // Create download link
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      
-      // Generate filename
-      const sanitizedTitle = event.title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
-      const date = new Date().toISOString().split('T')[0];
-      const filename = `${sanitizedTitle}_Attendees_${date}.xlsx`;
-      
-      link.setAttribute('download', filename);
+      link.setAttribute('download', `${event.title}_Attendees.xlsx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
-      
-      // Clean up the URL object
-      window.URL.revokeObjectURL(url);
-      
-      setSuccessMessage(`✅ Exported ${event.attendees.length} attendees for "${event.title}"`);
-      setTimeout(() => setSuccessMessage(""), 5000);
-    } catch (err) {
-      console.error('Export error:', err);
-      setError('An error occurred while exporting attendees. Please try again.');
-    } finally {
-      setExportingEventId(null);
-    }
+      setSuccessMessage("Export successful!");
+      setTimeout(() => setSuccessMessage(""), 3000);
+    } catch (err) { setError(err.message); }
+    finally { setExportingEventId(null); }
   };
 
-  const handleAcceptWorkshop = async (workshopId, workshopTitle) => {
-    if (!window.confirm(`Accept and publish workshop "${workshopTitle}"?`)) {
-      return;
-    }
-
-    const token =
-      localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
+  // Workshop & Access Logic
+  const handleAcceptWorkshop = async (id, title) => {
+    if(!window.confirm(`Accept "${title}"?`)) return;
+    const token = localStorage.getItem("token");
     try {
-      const response = await fetch(
-        `http://localhost:4000/api/events/workshops/${workshopId}/accept`,
-        {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (response.ok) {
-        setSuccessMessage(
-          `Workshop "${workshopTitle}" accepted and published!`
-        );
-        loadEvents();
-        setTimeout(() => setSuccessMessage(""), 3000);
-      } else {
-        const data = await response.json();
-        setError(data.message || "Failed to accept workshop");
-      }
-    } catch (err) {
-      setError("Error accepting workshop: " + err.message);
-    }
+        const res = await fetch(`http://localhost:4000/api/events/workshops/${id}/accept`, {
+            method: 'PATCH', headers: { Authorization: `Bearer ${token}` }
+        });
+        if(res.ok) { setSuccessMessage("Workshop accepted"); loadEvents(); }
+    } catch(e) { setError(e.message); }
+  };
+  
+  const handleWorkshopAction = async () => {
+      const token = localStorage.getItem("token");
+      const endpoint = modalAction === 'reject' ? 'reject' : 'request-edits';
+      const body = modalAction === 'reject' ? { reason: modalComments } : { comments: modalComments };
+      try {
+          const res = await fetch(`http://localhost:4000/api/events/workshops/${selectedWorkshop._id}/${endpoint}`, {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body)
+          });
+          if(res.ok) { setSuccessMessage(`Action successful`); closeWorkshopModal(); loadEvents(); }
+      } catch(e) { setError(e.message); }
   };
 
-  const handleRejectWorkshop = async () => {
-    if (!modalComments.trim()) {
-      alert("Please provide a reason for rejection");
-      return;
-    }
-
-    const token =
-      localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `http://localhost:4000/api/events/workshops/${selectedWorkshop._id}/reject`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ reason: modalComments }),
-        }
-      );
-
-      if (response.ok) {
-        setSuccessMessage(`Workshop "${selectedWorkshop.title}" rejected`);
-        closeWorkshopModal();
-        loadEvents();
-        setTimeout(() => setSuccessMessage(""), 3000);
-      } else {
-        const data = await response.json();
-        setError(data.message || "Failed to reject workshop");
-      }
-    } catch (err) {
-      setError("Error rejecting workshop: " + err.message);
-    }
-  };
-
-  const handleRequestEdits = async () => {
-    if (!modalComments.trim()) {
-      alert("Please provide comments for the edit request");
-      return;
-    }
-
-    const token =
-      localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `http://localhost:4000/api/events/workshops/${selectedWorkshop._id}/request-edits`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ comments: modalComments }),
-        }
-      );
-
-      if (response.ok) {
-        setSuccessMessage(
-          `Edit request sent for workshop "${selectedWorkshop.title}"`
-        );
-        closeWorkshopModal();
-        loadEvents();
-        setTimeout(() => setSuccessMessage(""), 3000);
-      } else {
-        const data = await response.json();
-        setError(data.message || "Failed to request edits");
-      }
-    } catch (err) {
-      setError("Error requesting edits: " + err.message);
-    }
-  };
-
-  const openWorkshopModal = (workshop, action) => {
-    setSelectedWorkshop(workshop);
-    setModalAction(action);
-    setModalComments("");
-  };
-
-  const closeWorkshopModal = () => {
-    setSelectedWorkshop(null);
-    setModalAction(null);
-    setModalComments("");
-  };
-
-  // Role restriction editing functions
-  const openEditAccessModal = (event) => {
-    setEditAccessEvent(event);
-    setEditingRoles(event.allowedRoles || []);
-  };
-
-  const closeEditAccessModal = () => {
-    setEditAccessEvent(null);
-    setEditingRoles([]);
-    setIsSavingRoles(false);
-  };
-
+  const openWorkshopModal = (w, a) => { setSelectedWorkshop(w); setModalAction(a); setModalComments(""); };
+  const closeWorkshopModal = () => { setSelectedWorkshop(null); setModalAction(null); };
+  
+  const openEditAccessModal = (e) => { setEditAccessEvent(e); setEditingRoles(e.allowedRoles || []); };
+  const closeEditAccessModal = () => { setEditAccessEvent(null); setEditingRoles([]); setIsSavingRoles(false); };
   const handleSaveRoleRestrictions = async () => {
-    if (!editAccessEvent) return;
-    
-    setIsSavingRoles(true);
-    setError(''); // Clear any previous errors
-    
-    try {
-      const token = localStorage.getItem('token');
-      
-      console.log('Saving role restrictions for event:', editAccessEvent._id);
-      console.log('New roles:', editingRoles);
-      
-      const response = await fetch(`${API_BASE}/events/${editAccessEvent._id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ 
-          allowedRoles: editingRoles.length > 0 ? editingRoles : []
-        })
-      });
-
-      console.log('Response status:', response.status);
-      
-      if (response.ok) {
-        const data = await response.json();
-        console.log('Success! Updated event:', data);
-        
-        setSuccessMessage(
-          editingRoles.length > 0 
-            ? `Access updated: Event restricted to ${editingRoles.map(r => r.toUpperCase()).join(', ')}` 
-            : 'Access updated: Event open to all users'
-        );
-        closeEditAccessModal();
-        await loadEvents();
-        setTimeout(() => setSuccessMessage(''), 5000);
-      } else {
-        const data = await response.json().catch(() => ({ message: 'Unknown error' }));
-        console.error('Error response:', data);
-        setError(data.message || 'Failed to update access restrictions');
-        setTimeout(() => setError(''), 5000);
-      }
-    } catch (err) {
-      console.error('Exception while saving:', err);
-      setError('Error updating access: ' + err.message);
-      setTimeout(() => setError(''), 5000);
-    } finally {
-      setIsSavingRoles(false);
-    }
+      setIsSavingRoles(true);
+      const token = localStorage.getItem("token");
+      try {
+          const res = await fetch(`${API_BASE}/events/${editAccessEvent._id}`, {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ allowedRoles: editingRoles.length > 0 ? editingRoles : [] })
+          });
+          if(res.ok) { setSuccessMessage("Access updated"); closeEditAccessModal(); loadEvents(); }
+      } catch(e) { setError(e.message); } finally { setIsSavingRoles(false); }
   };
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const formatDate = (d) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute:"2-digit" });
 
-  const getEventTypeBadge = (type) => {
-    const badges = {
-      bazaar: "bg-purple-100 text-purple-700",
-      trip: "bg-blue-100 text-blue-700",
-      conference: "bg-indigo-100 text-indigo-700",
-      workshop: "bg-green-100 text-green-700",
-      seminar: "bg-yellow-100 text-yellow-700",
-      other: "bg-gray-100 text-gray-700",
-    };
-    return badges[type] || badges.other;
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-50 to-green-50">
-        <div className="loading loading-spinner loading-lg text-primary"></div>
-      </div>
-    );
-  }
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center bg-slate-50"><div className="loading loading-spinner loading-lg text-primary"></div></div>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-50 via-green-50 to-emerald-50">
-      {/* Header - White background with GREEN text */}
-      <div
-        style={{
-          background: "#ffffff",
-          boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-          borderBottom: "3px solid #10b981",
-          padding: "0",
-        }}
-      >
-        <div className="container mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-5">
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                  borderRadius: "16px",
-                  padding: "16px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <FaCalendarAlt style={{ fontSize: "40px", color: "#ffffff" }} />
-              </div>
-              <div>
-                <h1
-                  style={{
-                    fontSize: "32px",
-                    fontWeight: "700",
-                    color: "#059669",
-                    margin: "0",
-                    lineHeight: "1.2",
-                    letterSpacing: "-0.5px",
-                  }}
-                >
-                  Manage Events
-                </h1>
-                <p
-                  style={{
-                    fontSize: "16px",
-                    fontWeight: "500",
-                    color: "#10b981",
-                    margin: "4px 0 0 0",
-                    lineHeight: "1.4",
-                  }}
-                >
-                  View and manage all campus events
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <NotificationBell />
-              <button
-                onClick={() => navigate("/events-office/dashboard")}
-                style={{
-                  width: "56px",
-                  height: "56px",
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                  border: "none",
-                  boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  transition: "all 0.2s ease",
-                }}
-                onMouseOver={(e) => {
-                  e.currentTarget.style.transform = "scale(1.05)";
-                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
-                }}
-                onMouseOut={(e) => {
-                  e.currentTarget.style.transform = "scale(1)";
-                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
-                }}
-                title="Back to Dashboard"
-              >
-                <FaArrowLeft style={{ fontSize: "24px", color: "#ffffff" }} />
-              </button>
-            </div>
-          </div>
-        </div>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex flex-col relative overflow-hidden">
+      
+      {/* Background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
       </div>
 
-      <div className="container mx-auto px-6 py-8">
-        {/* Alert Messages */}
-        {error && (
-          <div className="alert alert-error shadow-lg mb-6">
-            <span>{error}</span>
+      <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+        
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4 animate-fadeIn">
+          <div>
+            <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark pb-2">
+              Manage Events
+            </h1>
+            <p className="text-lg text-gray-600 font-medium">
+              Oversee and control all campus event activities
+            </p>
           </div>
-        )}
-
-        {successMessage && (
-          <div className="alert alert-success shadow-lg mb-6">
-            <span>{successMessage}</span>
-          </div>
-        )}
-
-        {/* Info Banner */}
-        <div className="bg-gradient-to-r from-teal-500 to-green-500 rounded-2xl shadow-lg p-6 text-white mb-6">
-          <div className="flex items-start gap-4">
-            <div className="text-3xl">ℹ️</div>
-            <div>
-              <h3 className="font-bold text-lg mb-2">
-                Events Office Permissions
-              </h3>
-              <ul className="space-y-1 text-teal-50">
-                <li>
-                  ✓ You can edit events that{" "}
-                  <strong>haven't started yet</strong>
-                </li>
-                <li>
-                  ✓ You can delete events with{" "}
-                  <strong>no registered attendees</strong>
-                </li>
-                <li>✓ Past events are locked and cannot be edited</li>
-              </ul>
-            </div>
+          <div className="flex gap-3">
+             <NotificationBell />
+             <button
+               onClick={() => navigate('/events-office/dashboard')}
+               className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 backdrop-blur-sm rounded-xl shadow-sm hover:shadow-md hover:bg-white transition-all font-semibold"
+             >
+               <FaArrowLeft /> Back
+             </button>
           </div>
         </div>
 
+        {/* Alerts */}
+        {(error || successMessage) && (
+          <div className={`p-4 rounded-xl mb-6 shadow-sm font-bold ${error ? 'bg-red-50 text-red-700 border-l-4 border-red-500' : 'bg-green-50 text-green-700 border-l-4 border-green-500'}`}>
+            {error || successMessage}
+          </div>
+        )}
+
         {/* Filters */}
-        <div className="bg-white rounded-xl shadow p-6 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Search */}
-            <div className="form-control">
-              <div className="input-group">
-                <span className="bg-gray-100">
-                  <FaSearch className="text-gray-500" />
-                </span>
-                <input
-                  type="text"
-                  placeholder="Search events..."
-                  className="input input-bordered w-full"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
+        <div className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-xl p-6 mb-10 border border-white/20 animate-slideInUp">
+          <div className="flex items-center gap-2 mb-6 text-gray-800">
+            <FaFilter className="text-primary" />
+            <h2 className="text-xl font-bold">Search & Filters</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="relative group">
+              <FaSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors z-10" />
+              <input
+                type="text"
+                placeholder="Search events..."
+                className="w-full pl-12 pr-4 py-4 bg-white border-2 border-gray-200 rounded-xl focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-gray-700 shadow-sm"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
 
-            {/* Type Filter */}
-            <div className="form-control">
-              <div className="input-group">
-                <span className="bg-gray-100">
-                  <FaFilter className="text-gray-500" />
-                </span>
-                <select
-                  className="select select-bordered w-full"
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                >
-                  <option value="all">All Types</option>
-                  <option value="bazaar">Bazaar</option>
-                  <option value="trip">Trip</option>
-                  <option value="conference">Conference</option>
-                  <option value="workshop">Workshop</option>
-                  <option value="seminar">Seminar</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+            <div className="relative group">
+              <FaFilter className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 z-10 pointer-events-none" />
+              <select
+                className="w-full pl-12 pr-4 py-4 bg-white border-2 border-gray-200 rounded-xl focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-gray-700 shadow-sm appearance-none cursor-pointer"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+              >
+                <option value="all">All Types</option>
+                <option value="bazaar">Bazaar</option>
+                <option value="trip">Trip</option>
+                <option value="conference">Conference</option>
+                <option value="workshop">Workshop</option>
+                <option value="seminar">Seminar</option>
+                <option value="other">Other</option>
+              </select>
             </div>
           </div>
 
-          <div className="mt-4 flex justify-between items-center text-sm text-gray-600">
-            <div className="flex items-center gap-4">
-              <span>
-                Showing {filteredEvents.length} of {events.length} events
-              </span>
-              
-              {/* Archive Toggle */}
-              <div className="form-control">
-                <label className="label cursor-pointer gap-2">
-                  <span className="label-text font-semibold">
-                    {showArchived ? "📦 Archived Events" : "📋 Active Events"}
-                  </span>
-                  <input
-                    type="checkbox"
-                    className="toggle toggle-warning"
-                    checked={showArchived}
-                    onChange={(e) => setShowArchived(e.target.checked)}
-                  />
-                </label>
-              </div>
-            </div>
-            
-            <button
-              onClick={() => {
-                setSearchTerm("");
-                setTypeFilter("all");
-              }}
-              className="btn btn-sm btn-ghost"
-            >
-              Clear Filters
-            </button>
+          <div className="mt-4 flex justify-between items-center">
+             <label className="label cursor-pointer gap-2 bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm hover:border-primary transition-colors">
+                <span className="font-bold text-gray-700 text-sm">
+                   {showArchived ? "📦 Viewing Archive" : "📋 Viewing Active"}
+                </span>
+                <input
+                   type="checkbox"
+                   className="toggle toggle-primary toggle-sm"
+                   checked={showArchived}
+                   onChange={(e) => setShowArchived(e.target.checked)}
+                />
+             </label>
+             <div className="text-sm font-semibold text-gray-500">
+               Found {filteredEvents.length} events
+             </div>
           </div>
         </div>
 
         {/* Events Grid */}
         {filteredEvents.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl shadow">
-            <FaCalendarAlt className="text-6xl text-gray-300 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              {showArchived ? "No Archived Events" : "No Events Found"}
-            </h3>
-            <p className="text-gray-500 mb-6">
-              {showArchived 
-                ? "You haven't archived any events yet. Archive past events to keep your list organized."
-                : (searchTerm || typeFilter !== "all"
-                    ? "Try adjusting your filters"
-                    : "Get started by creating a new event")}
-            </p>
+          <div className="bg-white/60 backdrop-blur rounded-3xl shadow-xl p-12 text-center border border-white/40">
+            <FaInbox className="mx-auto text-6xl text-gray-300 mb-4" />
+            <h3 className="text-2xl font-bold text-gray-700 mb-2">No Events Found</h3>
+            <p className="text-gray-500 mb-6">{showArchived ? "Archive is empty." : "Try creating a new event."}</p>
             {!showArchived && (
-              <button
-                onClick={() => navigate("/events/create")}
-                className="btn btn-primary"
-              >
-                Create New Event
-              </button>
+               <button onClick={() => navigate("/events/create")} className="btn btn-primary rounded-xl px-8 shadow-lg">
+                  Create New Event
+               </button>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-fadeIn">
             {filteredEvents.map((event) => {
               const isPast = isEventPast(event);
-              const editable = canEditEvent(event) && event.type !== "workshop"; // Don't allow editing workshops
               const deletable = canDeleteEvent(event);
-              const isPendingWorkshop =
-                event.type === "workshop" &&
-                event.pendingApproval === "Pending";
-              const isRejectedWorkshop =
-                event.type === "workshop" &&
-                event.pendingApproval === "Rejected";
+              const isPendingWorkshop = event.type === "workshop" && event.pendingApproval === "Pending";
+              const isRejectedWorkshop = event.type === "workshop" && event.pendingApproval === "Rejected";
 
               return (
-                <div
-                  key={event._id}
-                  className={`bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col ${
-                    isPendingWorkshop ? "ring-4 ring-yellow-400" : ""
-                  } ${isRejectedWorkshop ? "opacity-100" : ""}`}
-                >
-                  {/* Event Header */}
-                  <div
-                    className={`p-4 ${
-                      isRejectedWorkshop
-                        ? "bg-gradient-to-r from-red-700 to-red-400"
-                        : isPast
-                        ? "bg-gray-200"
-                        : isPendingWorkshop
-                        ? "bg-gradient-to-r from-orange-400 to-yellow-400"
-                        : "bg-gradient-to-r from-teal-500 to-green-500"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between">
-                      <span
-                        className={`px-3 py-1 rounded-full text-sm font-medium ${getEventTypeBadge(
-                          event.type
-                        )}`}
-                      >
+                <div key={event._id} className={`group bg-white rounded-2xl shadow-lg hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 overflow-hidden border border-gray-100 flex flex-col h-full ${isPendingWorkshop ? "ring-2 ring-yellow-400" : ""}`}>
+                  
+                  {/* Top Strip */}
+                  <div className={`h-2 ${isRejectedWorkshop ? "bg-red-500" : isPendingWorkshop ? "bg-yellow-500" : getBannerColor(event.type)}`} />
+
+                  <div className="p-6 flex-1 flex flex-col">
+                    {/* Header */}
+                    <div className="flex justify-between items-start mb-4">
+                      <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${getTypeStyle(event.type)}`}>
                         {event.type}
                       </span>
-                      <div className="flex gap-2">
-                        {event.allowedRoles && event.allowedRoles.length > 0 && (
-                          <span className="px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-700 flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                            {event.allowedRoles.join(', ')}
-                          </span>
-                        )}
-                        {isRejectedWorkshop && (
-                          <span className="px-3 py-1 rounded-full text-sm font-medium bg-red-600 text-white">
-                            ❌ Rejected
-                          </span>
-                        )}
-                        {isPendingWorkshop && (
-                          <span className="px-3 py-1 rounded-full text-sm font-medium bg-yellow-600 text-white animate-pulse">
-                            ⚠️ Pending Approval
-                          </span>
-                        )}
-                        {isPast && (
-                          <span className="px-3 py-1 rounded-full text-sm font-medium bg-gray-400 text-white flex items-center gap-1">
-                            <FaLock /> Past
-                          </span>
-                        )}
+                      <div className="flex gap-1">
+                         {isRejectedWorkshop && <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded font-bold">Rejected</span>}
+                         {isPendingWorkshop && <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded font-bold animate-pulse">Pending</span>}
+                         {isPast && <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded font-bold flex items-center gap-1"><FaLock size={10}/> Past</span>}
                       </div>
                     </div>
-                  </div>
 
-                  {/* Event Body */}
-                  <div className="p-6 flex flex-col justify-between h-full">
-                    <div>
-                      <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2">
-                        {event.title}
-                      </h3>
-
-                      {event.description && (
-                        <p className="text-gray-600 text-sm mb-4 line-clamp-3">
-                          {event.description}
-                        </p>
-                      )}
-
-                      <div className="space-y-2 mb-4">
-                        {event.location && (
-                          <div className="flex items-center text-sm text-gray-500">
-                            <FaMapMarkerAlt className="mr-2 text-teal-500" />
-                            {event.location}
-                          </div>
-                        )}
-
-                        <div className="flex items-center text-sm text-gray-500">
-                          <FaClock className="mr-2 text-teal-500" />
-                          {formatDate(event.startAt)}
-                        </div>
-
-                        {event.attendees && (
-                          <div className="flex items-center text-sm text-gray-500">
-                            <FaUsers className="mr-2 text-teal-500" />
-                            {event.type === "trip" && event.capacity ? (
-                              <span>
-                                {event.attendees.length}/{event.capacity} spots
-                                filled
-                                {event.attendees.length >= event.capacity && (
-                                  <span className="ml-2 badge badge-error badge-sm">
-                                    FULL
-                                  </span>
-                                )}
-                              </span>
-                            ) : (
-                              <span>
-                                {event.attendees.length}{" "}
-                                {event.attendees.length === 1
-                                  ? "attendee"
-                                  : "attendees"}
-                              </span>
-                            )}
-                          </div>
-                        )}
+                    <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+                      {event.title}
+                    </h3>
+                    
+                    <div className="space-y-2 text-sm text-gray-500 mb-4 mt-auto">
+                      <div className="flex items-center gap-2">
+                        <FaMapMarkerAlt className="text-red-400" /> <span>{event.location || "TBA"}</span>
                       </div>
-
-                      {/* Workshop-specific info */}
-                      {event.type === "workshop" && event.createdBy && (
-                        <div className="flex items-center text-sm text-gray-500">
-                          <span className="mr-2">👨‍🏫</span>
-                          Created by:{" "}
-                          {typeof event.createdBy === "object"
-                            ? `${event.createdBy.firstName || ""} ${
-                                event.createdBy.lastName || ""
-                              }`.trim() || event.createdBy.email
-                            : "Professor"}
-                        </div>
-                      )}
-
-                      {/* Role Restrictions Display */}
-                      {event.allowedRoles && event.allowedRoles.length > 0 && (
-                        <div className="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-lg">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                                <span className="text-xs font-semibold text-purple-900 uppercase">Restricted Access</span>
-                              </div>
-                              <p className="text-xs text-purple-700">
-                                Only visible to: <span className="font-semibold">{event.allowedRoles.map(r => r.toUpperCase()).join(', ')}</span>
-                              </p>
-                            </div>
-                            <button
-                              onClick={() => openEditAccessModal(event)}
-                              className="btn btn-xs btn-outline btn-primary"
-                              title="Edit access restrictions"
-                            >
-                              <FaEdit className="mr-1" /> Edit
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                      {!event.allowedRoles || event.allowedRoles.length === 0 ? (
-                        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                                </svg>
-                                <span className="text-xs font-semibold text-blue-900 uppercase">Open Access</span>
-                              </div>
-                              <p className="text-xs text-blue-700">
-                                Visible to all users
-                              </p>
-                            </div>
-                            <button
-                              onClick={() => openEditAccessModal(event)}
-                              className="btn btn-xs btn-outline btn-primary"
-                              title="Add access restrictions"
-                            >
-                              <FaEdit className="mr-1" /> Restrict
-                            </button>
-                          </div>
-                        </div>
-                      ) : null}
+                      <div className="flex items-center gap-2">
+                        <FaClock className="text-primary/70" /> <span>{formatDate(event.startAt)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <FaUsers className="text-blue-500" /> <span>{event.attendees?.length || 0} Attendees</span>
+                      </div>
                     </div>
 
-                    {/* Actions - Different for Pending Workshops */}
-                    <div className="mt-4">
-                      {isRejectedWorkshop ? (
-                        <div className="bg-red-50 border-2 border-red-400 rounded-lg p-4">
-                          <p className="text-sm font-semibold text-red-800 mb-2">
-                            ❌ Workshop Rejected
-                          </p>
-                          <p className="text-xs text-red-700 mb-3">
-                            This workshop has been rejected. The professor has
-                            been notified.
-                          </p>
-                          {event.editRequests &&
-                            event.editRequests.length > 0 && (
-                              <div className="bg-white rounded p-2 mb-3">
-                                <p className="text-xs font-semibold text-gray-700">
-                                  Rejection Reason:
-                                </p>
-                                <p className="text-xs text-gray-600 mt-1">
-                                  {
-                                    event.editRequests[
-                                      event.editRequests.length - 1
-                                    ].comments
-                                  }
-                                </p>
-                              </div>
-                            )}
-                          <button
-                            onClick={() =>
-                              handleDeleteEvent(event._id, event.title)
-                            }
-                            disabled={deletingEventId === event._id}
-                            className="btn btn-sm btn-outline btn-error w-full"
-                          >
-                            {deletingEventId === event._id ? (
-                              <span className="loading loading-spinner loading-sm"></span>
-                            ) : (
-                              <>
-                                <FaTrash className="mr-1" /> Delete Workshop
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      ) : isPendingWorkshop ? (
-                        <div className="space-y-2">
-                          <div className="bg-yellow-50 border-2 border-yellow-400 rounded-lg p-3 mb-3">
-                            <p className="text-sm font-semibold text-yellow-800 mb-1">
-                              🔔 Workshop Approval Required
-                            </p>
-                            <p className="text-xs text-yellow-700">
-                              Review and approve/reject this workshop submission
-                            </p>
+                    {/* Access Controls */}
+                    <div className="mb-4">
+                       <button onClick={() => openEditAccessModal(event)} className="w-full btn btn-xs btn-outline border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-primary font-medium rounded-lg">
+                          <FaLock size={10} className="mr-1"/> {event.allowedRoles && event.allowedRoles.length > 0 ? "Restricted Access" : "Open Access"}
+                       </button>
+                    </div>
+
+                    {/* Actions */}
+                    {isPendingWorkshop ? (
+                       <div className="mt-auto space-y-2">
+                          <div className="flex gap-2">
+                             <button onClick={() => handleAcceptWorkshop(event._id, event.title)} className="btn btn-sm btn-success flex-1 text-white">Accept</button>
+                             <button onClick={() => openWorkshopModal(event, "reject")} className="btn btn-sm btn-error flex-1 text-white">Reject</button>
                           </div>
-
-                          {/* Check if event has passed */}
-                          {isPast ? (
-                            <div className="bg-red-50 border-2 border-red-400 rounded-lg p-3">
-                              <p className="text-sm font-semibold text-red-800 mb-1">
-                                ⚠️ Event Has Passed
-                              </p>
-                              <p className="text-xs text-red-700">
-                                Cannot approve past events. Consider rejecting
-                                or requesting edits for a new date.
-                              </p>
-                              <button
-                                onClick={() =>
-                                  openWorkshopModal(event, "reject")
-                                }
-                                className="btn btn-sm btn-error w-full mt-2"
-                              >
-                                ✗ Reject Workshop
-                              </button>
-                            </div>
-                          ) : (
-                            /* Show Accept/Reject side by side for future events */
-                            <div className="space-y-2">
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={() =>
-                                    handleAcceptWorkshop(event._id, event.title)
-                                  }
-                                  className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition"
-                                >
-                                  ✓ Accept
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    openWorkshopModal(event, "reject")
-                                  }
-                                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition"
-                                >
-                                  ✗ Reject
-                                </button>
-                              </div>
-                              <button
-                                onClick={() =>
-                                  openWorkshopModal(event, "request-edits")
-                                }
-                                className="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-lg transition"
-                              >
-                                ✎ Request Edits
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        /* Regular event actions */
-                        <div>
-                          <div className="flex gap-2 mt-4">
-                            {/* View Details Button */}
-                            <button
-                              onClick={() => navigate(`/events/${event._id}`)}
-                              className="btn btn-sm btn-primary flex-1"
-                            >
-                              <FaCalendarAlt className="mr-1" /> View Details
-                            </button>
-
-                            <button
-                              onClick={() =>
-                                handleDeleteEvent(event._id, event.title)
-                              }
-                              disabled={
-                                deletingEventId === event._id || !deletable
-                              }
-                              className={`btn btn-sm flex-1 ${
-                                deletable
-                                  ? "btn-outline btn-error"
-                                  : "btn-disabled"
-                              }`}
-                              title={
-                                deletable
-                                  ? "Delete event"
-                                  : "Cannot delete events with attendees"
-                              }
-                            >
-                              {deletingEventId === event._id ? (
-                                <span className="loading loading-spinner loading-sm"></span>
-                              ) : (
-                                <>
-                                  <FaTrash className="mr-1" /> Delete
-                                </>
-                              )}
-                            </button>
-                          </div>
-
-                          {/* Archive button for past events */}
-                          {canArchiveEvent(event) && (
-                            <button
-                              onClick={() =>
-                                handleArchiveEvent(event._id, event.title)
-                              }
-                              className="btn btn-sm btn-outline btn-warning w-full mt-2"
-                            >
-                              📦 Archive Event
-                            </button>
-                          )}
+                          <button onClick={() => openWorkshopModal(event, "request-edits")} className="btn btn-sm btn-warning w-full text-white">Request Edits</button>
+                       </div>
+                    ) : (
+                       /* Standard Actions Footer - NOW FLEXBOX WITH LABELS */
+                       <div className="pt-4 border-t border-gray-100 mt-auto flex flex-col gap-2">
                           
-                          {/* Unarchive button for archived events */}
-                          {event.isArchived && (
-                            <button
-                              onClick={() =>
-                                handleUnarchiveEvent(event._id, event.title)
-                              }
-                              className="btn btn-sm btn-outline btn-info w-full mt-2"
+                          {/* Row 1: View & Action (Archive/Delete) */}
+                          <div className="flex gap-2 w-full">
+                            <button 
+                              onClick={() => navigate(`/events/${event._id}`)} 
+                              className="btn btn-sm flex-1 bg-gray-50 text-gray-600 hover:bg-gray-100 border-0"
                             >
-                              📤 Unarchive Event
+                              View
                             </button>
-                          )}
-
-                          {/* Bazaar Applications Link */}
-                          {event.type === "bazaar" && (
-                            <button
-                              onClick={() =>
-                                navigate(
-                                  `/events-office/bazaar/${event._id}/applications`
-                                )
-                              }
-                              className="btn btn-sm btn-outline btn-info w-full mt-2"
-                            >
-                              <FaClipboardList className="mr-1" /> View
-                              Applications
-                            </button>
-                          )}
-
-                          {/* Warning messages */}
-                          {!deletable &&
-                            event.attendees &&
-                            event.attendees.length > 0 && (
-                              <p className="text-xs text-orange-600 mt-2 text-center">
-                                ⚠️ Has {event.attendees.length} attendee(s) -
-                                Cannot delete
-                              </p>
+                            
+                            {canArchiveEvent(event) ? (
+                               <button 
+                                 onClick={() => handleArchiveEvent(event._id, event.title)} 
+                                 className="btn btn-sm flex-1 bg-yellow-50 text-yellow-600 hover:bg-yellow-100 border-0 flex items-center justify-center gap-1"
+                               >
+                                  <FaArchive /> Archive
+                               </button>
+                            ) : event.isArchived ? (
+                               <button 
+                                 onClick={() => handleUnarchiveEvent(event._id, event.title)} 
+                                 className="btn btn-sm flex-1 bg-blue-50 text-blue-600 hover:bg-blue-100 border-0 flex items-center justify-center gap-1"
+                               >
+                                  <FaBoxOpen /> Unarchive
+                               </button>
+                            ) : (
+                               <button 
+                                  onClick={() => handleDeleteEvent(event._id, event.title)} 
+                                  disabled={!deletable || deletingEventId === event._id}
+                                  className="btn btn-sm flex-1 bg-red-50 text-red-600 hover:bg-red-100 border-0 disabled:opacity-50 flex items-center justify-center gap-1"
+                               >
+                                  {deletingEventId === event._id ? <span className="loading loading-spinner loading-xs"></span> : <><FaTrash /> Delete</>}
+                               </button>
                             )}
-                          {isPast && event.type !== "workshop" && (
-                            <p className="text-xs text-gray-500 mt-2 text-center">
-                              🔒 Event has started - Cannot edit
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                          </div>
+
+                          {/* Row 2: Secondary Actions (Apps, Export) */}
+                          <div className="flex gap-2 w-full">
+                            {event.type === 'bazaar' && (
+                               <button 
+                                 onClick={() => navigate(`/events-office/bazaar/${event._id}/applications`)} 
+                                 className="btn btn-sm flex-1 btn-outline btn-info h-8 min-h-0 flex items-center justify-center gap-1"
+                               >
+                                  <FaClipboardList /> Apps
+                               </button>
+                            )}
+                            
+                            <button 
+                               onClick={() => handleExportAttendees(event)}
+                               className="btn btn-sm flex-1 bg-green-50 text-green-700 hover:bg-green-100 border-0 h-8 min-h-0 flex items-center justify-center gap-1"
+                               disabled={event.type === 'conference' || !event.attendees?.length}
+                            >
+                               <FaFileExcel /> Export
+                            </button>
+                          </div>
+                       </div>
+                    )}
                   </div>
                 </div>
               );
@@ -1152,201 +460,74 @@ export default function EventsOfficeEvents() {
           </div>
         )}
 
-        {/* Summary */}
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="text-3xl font-bold text-gray-900">
-              {events.length}
-            </div>
-            <div className="text-gray-600">Total Events</div>
-          </div>
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="text-3xl font-bold text-teal-600">
-              {events.filter((e) => new Date(e.startAt) > new Date()).length}
-            </div>
-            <div className="text-gray-600">Upcoming Events</div>
-          </div>
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="text-3xl font-bold text-gray-600">
-              {events.filter((e) => new Date(e.startAt) <= new Date()).length}
-            </div>
-            <div className="text-gray-600">Past Events</div>
-          </div>
-        </div>
-        {/* Workshop Action Modal */}
+        {/* --- MODALS (Reused Logic, Styled) --- */}
         {selectedWorkshop && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
-              <h3 className="text-2xl font-bold mb-4">
-                {modalAction === "reject"
-                  ? "❌ Reject Workshop"
-                  : "✎ Request Edits"}
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 animate-scaleIn">
+              <h3 className="text-2xl font-bold mb-4 text-gray-800">
+                {modalAction === "reject" ? "❌ Reject Workshop" : "✎ Request Edits"}
               </h3>
-
-              <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                <p className="text-sm text-gray-600 mb-1">Workshop:</p>
-                <p className="font-semibold text-gray-900">
-                  {selectedWorkshop.title}
-                </p>
+              <div className="bg-gray-50 rounded-xl p-4 mb-4 border border-gray-100">
+                <p className="text-sm text-gray-500 mb-1 font-bold uppercase">Workshop</p>
+                <p className="font-bold text-gray-800 text-lg">{selectedWorkshop.title}</p>
               </div>
-
               <textarea
                 value={modalComments}
                 onChange={(e) => setModalComments(e.target.value)}
-                placeholder={
-                  modalAction === "reject"
-                    ? "Provide a clear reason for rejection..."
-                    : "Specify what needs to be edited..."
-                }
-                className="w-full border-2 border-gray-300 rounded-lg p-3 mb-4 h-32 resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder={modalAction === "reject" ? "Reason for rejection..." : "Required edits..."}
+                className="w-full border-2 border-gray-200 rounded-xl p-4 mb-6 h-32 resize-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none"
               />
-
               <div className="flex gap-3">
-                <button
-                  onClick={
-                    modalAction === "reject"
-                      ? handleRejectWorkshop
-                      : handleRequestEdits
-                  }
-                  className={`flex-1 px-4 py-2 rounded-lg text-white font-semibold transition ${
-                    modalAction === "reject"
-                      ? "bg-red-600 hover:bg-red-700"
-                      : "bg-yellow-600 hover:bg-yellow-700"
-                  }`}
+                <button onClick={closeWorkshopModal} className="btn flex-1 btn-ghost rounded-xl">Cancel</button>
+                <button 
+                   onClick={modalAction === "reject" ? handleRejectWorkshop : handleRequestEdits}
+                   className={`btn flex-1 rounded-xl border-0 text-white ${modalAction === 'reject' ? 'bg-red-500 hover:bg-red-600' : 'bg-yellow-500 hover:bg-yellow-600'}`}
                 >
-                  {modalAction === "reject"
-                    ? "Confirm Rejection"
-                    : "Send Edit Request"}
-                </button>
-                <button
-                  onClick={closeWorkshopModal}
-                  className="flex-1 px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 font-semibold transition"
-                >
-                  Cancel
+                   Confirm
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Edit Access Modal */}
+        {/* Edit Access Modal (Fixed Alignment) */}
         {editAccessEvent && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-              <h3 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                Edit Access Restrictions
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 animate-scaleIn max-h-[90vh] overflow-y-auto">
+              <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
+                <FaLock className="text-purple-600" /> Access Restrictions
               </h3>
-
-              <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                <p className="text-sm text-gray-600 mb-1">Event:</p>
-                <p className="font-semibold text-gray-900">
-                  {editAccessEvent.title}
-                </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  Type: <span className="font-medium">{editAccessEvent.type}</span>
-                </p>
-              </div>
-
-              <div className="mb-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-3">
-                  Who can see and register for this event?
-                </label>
-                <div className="text-xs text-gray-600 mb-4 p-3 bg-blue-50 border border-blue-200 rounded">
-                  💡 <strong>Tip:</strong> Leave all unchecked for open access to everyone. 
-                  Admin and Event Office always have access regardless of restrictions.
-                </div>
-                
-                <div className="space-y-3">
-                  {['student', 'professor', 'ta', 'staff', 'vendor'].map((role) => (
-                    <label key={role} className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition">
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-primary"
-                        checked={editingRoles.includes(role)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setEditingRoles([...editingRoles, role]);
-                          } else {
-                            setEditingRoles(editingRoles.filter(r => r !== role));
-                          }
-                        }}
-                      />
-                      <div className="flex-1">
-                        <span className="font-medium text-gray-900 uppercase text-sm">{role}</span>
-                        <p className="text-xs text-gray-500">
-                          {role === 'student' && 'University students'}
-                          {role === 'professor' && 'Faculty members'}
-                          {role === 'ta' && 'Teaching assistants'}
-                          {role === 'staff' && 'University staff'}
-                          {role === 'vendor' && 'External vendors'}
-                        </p>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-
-                {editingRoles.length > 0 && (
-                  <div className="mt-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
-                    <div className="flex items-start gap-2">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-purple-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <div>
-                        <p className="text-sm font-semibold text-purple-900">Restricted Access</p>
-                        <p className="text-xs text-purple-700 mt-1">
-                          Only users with roles: <span className="font-bold">{editingRoles.map(r => r.toUpperCase()).join(', ')}</span> will be able to see and register for this event.
-                        </p>
-                      </div>
+              
+              <div className="space-y-3 mb-8">
+                {['student', 'professor', 'ta', 'staff', 'vendor'].map((role) => (
+                  <label key={role} className="flex items-start gap-4 p-4 border-2 border-gray-100 rounded-2xl hover:border-purple-200 cursor-pointer transition-all bg-gray-50/50">
+                    <input
+                      type="checkbox"
+                      className="checkbox checkbox-primary checkbox-lg mt-1"
+                      checked={editingRoles.includes(role)}
+                      onChange={(e) => {
+                        if (e.target.checked) setEditingRoles([...editingRoles, role]);
+                        else setEditingRoles(editingRoles.filter(r => r !== role));
+                      }}
+                    />
+                    <div>
+                      <span className="font-bold text-gray-800 uppercase tracking-wide block">{role}</span>
+                      <p className="text-xs text-gray-500 mt-1">Allow access to {role}s</p>
                     </div>
-                  </div>
-                )}
-                
-                {editingRoles.length === 0 && (
-                  <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <div className="flex items-start gap-2">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                      </svg>
-                      <div>
-                        <p className="text-sm font-semibold text-blue-900">Open Access</p>
-                        <p className="text-xs text-blue-700 mt-1">
-                          All users will be able to see and register for this event.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  </label>
+                ))}
               </div>
 
               <div className="flex gap-3">
-                <button
-                  onClick={handleSaveRoleRestrictions}
-                  disabled={isSavingRoles}
-                  className="flex-1 px-4 py-3 bg-primary hover:bg-primary-focus text-white font-semibold rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSavingRoles ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <span className="loading loading-spinner loading-sm"></span>
-                      Saving...
-                    </span>
-                  ) : (
-                    "Save Changes"
-                  )}
-                </button>
-                <button
-                  onClick={closeEditAccessModal}
-                  disabled={isSavingRoles}
-                  className="flex-1 px-4 py-3 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 font-semibold transition disabled:opacity-50"
-                >
-                  Cancel
+                <button onClick={closeEditAccessModal} className="btn flex-1 btn-ghost rounded-xl h-12" disabled={isSavingRoles}>Cancel</button>
+                <button onClick={handleSaveRoleRestrictions} className="btn flex-1 btn-primary rounded-xl h-12" disabled={isSavingRoles}>
+                   {isSavingRoles ? <span className="loading loading-spinner"></span> : "Save Changes"}
                 </button>
               </div>
             </div>
           </div>
         )}
+
       </div>
     </div>
   );
