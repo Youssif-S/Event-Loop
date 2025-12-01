@@ -86,6 +86,11 @@ export default function AppRouter() {
       <Route path="/events/my-workshops" element={<MyWorkshops />} />
       <Route path="/events/:id/attendees" element={<EventAttendees />} />
       
+      {/* Bazaar Routes */}
+      <Route path="/bazaars" element={<BazaarsBrowse />} />
+      <Route path="/bazaars/:bazaarId/apply" element={<BazaarApply />} />
+      <Route path="/bazaars/my-applications" element={<MyBazaarApplications />} />
+      
       {/* Vendor Routes */}
       <Route path="/vendor/dashboard" element={<VendorDashboard />} />
       <Route path="/vendor/applications" element={<VendorApplications />} />
