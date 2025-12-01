@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaCreditCard, FaCheckCircle, FaExclamationTriangle, FaClock, FaHistory, FaBan, FaMapMarkerAlt, FaCalendarAlt } from 'react-icons/fa';
+import { 
+  FaArrowLeft, FaCreditCard, FaCheckCircle, FaExclamationTriangle, 
+  FaClock, FaHistory, FaBan, FaMapMarkerAlt, FaCalendarAlt, 
+  FaMoneyBillWave, FaReceipt, FaRedo, FaStore, FaBuilding
+} from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -52,9 +56,6 @@ export default function VendorPayments() {
       const bazaarData = await bazaarRes.json();
       const platformData = await platformRes.json();
 
-      console.log('📦 Bazaar Data:', bazaarData);
-      console.log('🏢 Platform Data:', platformData);
-
       const allApplications = [
         ...(bazaarData.approved || []).map(app => ({ ...app, type: 'bazaar' })),
         ...(platformData.approved || []).map(app => ({ ...app, type: 'platform' }))
@@ -73,9 +74,6 @@ export default function VendorPayments() {
          (app.paymentDeadline && new Date(app.paymentDeadline) < new Date()))
       );
 
-      console.log('💰 Pending Payments (with deadlines):', pending);
-      console.log('📜 Payment History:', history);
-
       setPendingPayments(pending);
       setPaymentHistory(history);
     } catch (err) {
@@ -88,7 +86,6 @@ export default function VendorPayments() {
 
   const calculatePaymentBreakdown = (app) => {
     if (app.type === 'platform') {
-      // Platform: Duration (500 per week) + Booth Size (100 for 2x2, 500 for 4x4)
       const durationPrice = 500 * (app.duration || 1);
       const boothPrice = app.boothSize === '4x4' ? 500 : 100;
       const total = durationPrice + boothPrice;
@@ -103,7 +100,6 @@ export default function VendorPayments() {
         ]
       };
     } else {
-      // Bazaar: Location Price + Booth Size (100 for 2x2, 500 for 4x4)
       const boothPrice = app.boothSize === '4x4' ? 500 : 100;
       const locationPrice = (app.paymentAmount || 0) - boothPrice;
       
@@ -141,7 +137,6 @@ export default function VendorPayments() {
     const token = getToken();
 
     try {
-      // Use unified vendor payment endpoint
       const endpoint = `${API_BASE}/vendor/payment/simulate`;
       const requestBody = {
         applicationId: application._id,
@@ -149,8 +144,6 @@ export default function VendorPayments() {
         amount: breakdown.total,
         applicationType: application.type
       };
-
-      console.log('🔵 Simulating payment at:', endpoint, 'with body:', requestBody);
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -162,8 +155,6 @@ export default function VendorPayments() {
       });
 
       if (response.status === 401) {
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
         navigate('/login');
         return;
       }
@@ -177,19 +168,12 @@ export default function VendorPayments() {
       const status = data.receiptEmailStatus || 'pending';
       let receiptMessage = '📧 Receipt email queued. Check your inbox shortly.';
 
-      if (status === 'sent') {
-        receiptMessage = '📧 Payment receipt emailed successfully.';
-      } else if (status === 'pending') {
-        receiptMessage = '⏳ Sending your receipt now. It should arrive within a few minutes.';
-      } else if (status === 'failed') {
-        receiptMessage = '⚠️ We could not send the receipt automatically. Use the resend option from history if needed.';
-      } else if (status === 'skipped') {
-        receiptMessage = '⚠️ We do not have an email on file, so no receipt could be sent.';
-      } else {
-        receiptMessage = `📧 Receipt email status: ${status}`;
-      }
+      if (status === 'sent') receiptMessage = '📧 Payment receipt emailed successfully.';
+      else if (status === 'pending') receiptMessage = '⏳ Sending your receipt now.';
+      else if (status === 'failed') receiptMessage = '⚠️ Could not send receipt automatically.';
+      else if (status === 'skipped') receiptMessage = '⚠️ No email on file for receipt.';
 
-      alert(`✅ Payment Simulated Successfully!\n\n${receiptMessage}\n\nYour application payment has been recorded.`);
+      alert(`✅ Payment Simulated Successfully!\n\n${receiptMessage}`);
       loadAllApplications();
     } catch (err) {
       alert('❌ Payment Error: ' + err.message);
@@ -200,10 +184,7 @@ export default function VendorPayments() {
 
   const handleResendReceipt = async (application) => {
     const token = getToken();
-    if (!token) {
-      navigate('/login');
-      return;
-    }
+    if (!token) { navigate('/login'); return; }
 
     setResendingId(application._id);
 
@@ -220,9 +201,7 @@ export default function VendorPayments() {
 
       const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to resend receipt');
-      }
+      if (!response.ok) throw new Error(data.message || 'Failed to resend receipt');
 
       alert(`📧 Receipt resend queued. Current status: ${data.status?.toUpperCase() || 'PENDING'}`);
       loadAllApplications();
@@ -236,11 +215,7 @@ export default function VendorPayments() {
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+      year: 'numeric', month: 'long', day: 'numeric'
     });
   };
 
@@ -248,123 +223,114 @@ export default function VendorPayments() {
     if (!deadline) return 0;
     const now = new Date();
     const deadlineDate = new Date(deadline);
-    
-    // Calculate difference in milliseconds
     const diffTime = deadlineDate.getTime() - now.getTime();
-    
-    // Convert to days and ROUND DOWN (not up) to show actual full days remaining
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    console.log(`⏰ Days calculation:`, {
-      now: now.toISOString(),
-      deadline: deadlineDate.toISOString(),
-      diffMs: diffTime,
-      diffDays: diffDays
-    });
-    
-    return diffDays;
+    return Math.floor(diffTime / (1000 * 60 * 60 * 24));
   };
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="loading loading-spinner loading-lg text-purple-600"></div>
-          <p className="mt-4 text-gray-600 text-lg font-semibold">Loading payment information...</p>
-        </div>
+      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex items-center justify-center">
+        <div className="loading loading-spinner loading-lg text-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 py-8 px-4">
-      <div className="container mx-auto max-w-7xl">
-        <button 
-          onClick={() => navigate('/vendor/dashboard')} 
-          className="btn btn-ghost mb-6 gap-2"
-        >
-          <FaArrowLeft /> Back to Dashboard
-        </button>
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex flex-col relative overflow-hidden">
+      
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-emerald-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+      </div>
 
-        {/* Hero Header - FIXED: Even Layout */}
-        <div className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-3xl shadow-2xl mb-8">
-          <div className="p-8 text-white">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="bg-white bg-opacity-20 p-4 rounded-2xl backdrop-blur-sm">
-                <FaCreditCard className="text-5xl" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-extrabold">Payment Center</h1>
-                <p className="text-xl text-purple-100 mt-1">Manage your application payments</p>
-              </div>
+      <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+        
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4 animate-fadeIn">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+               <div className="p-2 bg-emerald-100 rounded-xl text-emerald-600">
+                  <FaMoneyBillWave size={24} />
+               </div>
+               <h1 className="text-4xl md:text-5xl font-black text-gray-900 bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600 pb-2">
+                 Payment Center
+               </h1>
             </div>
-            
-            {/* FIXED: Even 3-column grid */}
-            <div className="grid grid-cols-3 gap-6">
-              <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-xl p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-purple-100 text-sm font-semibold">Pending</p>
-                  <FaClock className="text-3xl opacity-50" />
-                </div>
-                <p className="text-4xl font-bold">{pendingPayments.length}</p>
-              </div>
-              <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-xl p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-purple-100 text-sm font-semibold">History</p>
-                  <FaHistory className="text-3xl opacity-50" />
-                </div>
-                <p className="text-4xl font-bold">{paymentHistory.length}</p>
-              </div>
-              <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-xl p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-purple-100 text-sm font-semibold">Total Paid</p>
-                  <FaCheckCircle className="text-3xl opacity-50" />
-                </div>
-                <p className="text-4xl font-bold">
-                  {paymentHistory.filter(a => a.paymentStatus === 'paid').reduce((sum, a) => sum + (a.paymentAmount || 0), 0)} EGP
-                </p>
-              </div>
-            </div>
+            <p className="text-lg text-gray-600 font-medium">
+              Manage your pending payments and view history
+            </p>
           </div>
+          <button 
+            onClick={() => navigate('/vendor/dashboard')} 
+            className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 backdrop-blur-sm rounded-xl shadow-sm hover:shadow-md hover:bg-white transition-all font-semibold"
+          >
+            <FaArrowLeft /> Back to Dashboard
+          </button>
+        </div>
+
+        {/* Stats Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate-slideInUp">
+           <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-emerald-100 flex items-center gap-4">
+              <div className="p-3 bg-emerald-100 text-emerald-600 rounded-xl"><FaClock size={24} /></div>
+              <div>
+                 <p className="text-sm font-bold text-gray-500 uppercase">Pending</p>
+                 <p className="text-3xl font-black text-gray-900">{pendingPayments.length}</p>
+              </div>
+           </div>
+           <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-teal-100 flex items-center gap-4">
+              <div className="p-3 bg-teal-100 text-teal-600 rounded-xl"><FaHistory size={24} /></div>
+              <div>
+                 <p className="text-sm font-bold text-gray-500 uppercase">History</p>
+                 <p className="text-3xl font-black text-gray-900">{paymentHistory.length}</p>
+              </div>
+           </div>
+           <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-green-100 flex items-center gap-4">
+              <div className="p-3 bg-green-100 text-green-600 rounded-xl"><FaMoneyBillWave size={24} /></div>
+              <div>
+                 <p className="text-sm font-bold text-gray-500 uppercase">Total Paid</p>
+                 <p className="text-3xl font-black text-gray-900">
+                    {paymentHistory.filter(a => a.paymentStatus === 'paid').reduce((sum, a) => sum + (a.paymentAmount || 0), 0)} <span className="text-sm text-gray-400">EGP</span>
+                 </p>
+              </div>
+           </div>
         </div>
 
         {error && (
-          <div className="alert alert-error shadow-xl mb-6">
-            <FaExclamationTriangle />
-            <span>{error}</span>
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-8 animate-shake text-red-700 font-medium flex items-center gap-3">
+             <FaExclamationTriangle /> {error}
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="tabs tabs-boxed bg-white shadow-lg p-2 rounded-xl mb-6">
-          <a 
-            className={`tab tab-lg flex-1 gap-2 ${activeTab === 'pending' ? 'tab-active bg-gradient-to-r from-purple-600 to-indigo-600 text-white' : ''}`}
-            onClick={() => setActiveTab('pending')}
-          >
-            <FaClock /> Pending ({pendingPayments.length})
-          </a>
-          <a 
-            className={`tab tab-lg flex-1 gap-2 ${activeTab === 'history' ? 'tab-active bg-gradient-to-r from-green-600 to-emerald-600 text-white' : ''}`}
-            onClick={() => setActiveTab('history')}
-          >
-            <FaHistory /> History ({paymentHistory.length})
-          </a>
+        {/* Custom Tabs */}
+        <div className="flex justify-center mb-8">
+           <div className="bg-white/50 backdrop-blur p-1.5 rounded-2xl border border-white/60 shadow-sm inline-flex">
+              <button 
+                 onClick={() => setActiveTab('pending')}
+                 className={`px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 ${activeTab === 'pending' ? 'bg-white text-emerald-600 shadow-md' : 'text-gray-500 hover:text-emerald-500'}`}
+              >
+                 <FaClock /> Pending
+              </button>
+              <button 
+                 onClick={() => setActiveTab('history')}
+                 className={`px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 ${activeTab === 'history' ? 'bg-white text-teal-600 shadow-md' : 'text-gray-500 hover:text-teal-500'}`}
+              >
+                 <FaHistory /> History
+              </button>
+           </div>
         </div>
 
-        {/* Pending Payments */}
+        {/* Pending Payments Content */}
         {activeTab === 'pending' && (
-          <div>
+          <div className="animate-fadeIn">
             {pendingPayments.length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-xl p-16 text-center">
-                <FaCheckCircle className="text-8xl text-green-500 mx-auto mb-6" />
+              <div className="bg-white/60 backdrop-blur rounded-3xl shadow-xl p-16 text-center border border-white/40">
+                <FaCheckCircle className="text-8xl text-green-400 mx-auto mb-6" />
                 <h3 className="text-3xl font-bold text-gray-800 mb-3">All Caught Up!</h3>
-                <p className="text-xl text-gray-600 mb-8">No pending payments.</p>
-                <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-primary btn-lg">
-                  <FaArrowLeft /> Return to Dashboard
-                </button>
+                <p className="text-xl text-gray-500">No pending payments.</p>
               </div>
             ) : (
-              <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {pendingPayments.map((app) => {
                   const daysRemaining = getDaysRemaining(app.paymentDeadline);
                   const isUrgent = daysRemaining <= 1 && daysRemaining >= 0;
@@ -374,147 +340,61 @@ export default function VendorPayments() {
                   return (
                     <div 
                       key={app._id} 
-                      className={`bg-white rounded-2xl shadow-xl border-2 ${
-                        isExpired ? 'border-red-500' : isUrgent ? 'border-orange-500' : 'border-gray-200'
+                      className={`bg-white rounded-3xl shadow-lg overflow-hidden border-2 transition-transform hover:-translate-y-1 duration-300 flex flex-col ${
+                        isExpired ? 'border-red-200' : isUrgent ? 'border-orange-200' : 'border-emerald-100'
                       }`}
                     >
-                      {/* Header */}
+                      {/* Card Header */}
                       <div className={`p-6 ${
-                        isExpired ? 'bg-gradient-to-r from-red-600 to-red-500' : 
-                        isUrgent ? 'bg-gradient-to-r from-orange-500 to-red-500' : 
-                        'bg-gradient-to-r from-purple-600 to-indigo-600'
-                      }`}>
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h3 className="text-2xl font-bold text-white mb-2">
-                              {app.type === 'bazaar' ? (app.bazaarId?.title || 'Bazaar Event') : 'Platform Booth'}
-                            </h3>
-                            <div className="flex gap-2 flex-wrap">
-                              <span className="badge badge-lg bg-white bg-opacity-30 text-white">
-                                {app.type === 'bazaar' ? '🏪 BAZAAR' : '🏢 PLATFORM'}
-                              </span>
-                              <span className="badge badge-lg bg-white bg-opacity-30 text-white">
-                                📦 {app.boothSize}
-                              </span>
-                              {app.type === 'platform' && (
-                                <span className="badge badge-lg bg-white bg-opacity-30 text-white">
-                                  ⏱️ {app.duration} week{app.duration > 1 ? 's' : ''}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <span className={`badge badge-lg gap-2 ${
-                            isExpired ? 'badge-error' : isUrgent ? 'badge-warning animate-pulse' : 'badge-info'
-                          }`}>
-                            <FaClock /> {isExpired ? 'EXPIRED' : `${daysRemaining} DAY${daysRemaining !== 1 ? 'S' : ''}`}
-                          </span>
+                        isExpired ? 'bg-gradient-to-r from-red-500 to-red-600' : 
+                        isUrgent ? 'bg-gradient-to-r from-orange-400 to-red-400' : 
+                        'bg-gradient-to-r from-emerald-500 to-teal-600'
+                      } text-white`}>
+                        <div className="flex justify-between items-start mb-4">
+                           <span className="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+                              {app.type === 'bazaar' ? <><FaStore /> Bazaar</> : <><FaBuilding /> Platform</>}
+                           </span>
+                           <span className={`bg-white text-gray-800 px-3 py-1 rounded-full text-xs font-bold uppercase flex items-center gap-1 ${isUrgent && 'animate-pulse text-red-600'}`}>
+                              <FaClock /> {isExpired ? 'Expired' : `${daysRemaining} Days Left`}
+                           </span>
                         </div>
+                        <h3 className="text-2xl font-bold mb-1 leading-tight">
+                          {app.type === 'bazaar' ? (app.bazaarId?.title || 'Bazaar Event') : 'Platform Booth'}
+                        </h3>
+                        <p className="text-white/80 text-sm">Deadline: {formatDate(app.paymentDeadline)}</p>
                       </div>
 
-                      {/* Body - FIXED: Each breakdown item gets its own row */}
-                      <div className="p-6">
-                        <div className="space-y-4 mb-6">
-                          {/* Breakdown Item 1 */}
-                          <div className="bg-blue-50 p-5 rounded-xl border-2 border-blue-200">
-                            <p className="text-sm text-blue-600 font-semibold mb-2 flex items-center gap-2">
-                              {app.type === 'platform' ? <FaCalendarAlt /> : <FaMapMarkerAlt />}
-                              {breakdown.breakdown[0].label}
-                            </p>
-                            <div className="flex justify-between items-end">
-                              <p className="text-sm text-blue-600">
-                                {breakdown.breakdown[0].value}
-                              </p>
-                              <p className="text-3xl font-bold text-blue-700">
-                                {breakdown.breakdown[0].amount} EGP
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Breakdown Item 2 */}
-                          <div className="bg-purple-50 p-5 rounded-xl border-2 border-purple-200">
-                            <p className="text-sm text-purple-600 font-semibold mb-2">
-                              📦 {breakdown.breakdown[1].label}
-                            </p>
-                            <div className="flex justify-between items-end">
-                              <p className="text-sm text-purple-600">
-                                {breakdown.breakdown[1].value}
-                              </p>
-                              <p className="text-3xl font-bold text-purple-700">
-                                {breakdown.breakdown[1].amount} EGP
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Total */}
-                          <div className="bg-green-50 p-5 rounded-xl border-2 border-green-200">
-                            <p className="text-sm text-green-600 font-semibold mb-2 flex items-center gap-2">
-                              <FaCreditCard /> Total Payment
-                            </p>
-                            <div className="flex justify-between items-end">
-                              <p className="text-sm text-green-600">
-                                Final amount due
-                              </p>
-                              <p className="text-4xl font-extrabold text-green-700">
-                                {breakdown.total} EGP
-                              </p>
-                            </div>
-                          </div>
+                      {/* Card Body */}
+                      <div className="p-6 flex-1 flex flex-col">
+                        <div className="space-y-3 mb-6 bg-gray-50 rounded-2xl p-4 border border-gray-100">
+                           {breakdown.breakdown.map((item, idx) => (
+                              <div key={idx} className="flex justify-between items-center text-sm">
+                                 <span className="text-gray-500 font-medium">{item.label}</span>
+                                 <span className="text-gray-900 font-bold">{item.amount} EGP</span>
+                              </div>
+                           ))}
+                           <div className="border-t border-gray-200 my-2 pt-2 flex justify-between items-center">
+                              <span className="text-gray-800 font-bold">Total</span>
+                              <span className="text-2xl font-black text-emerald-600">{breakdown.total} EGP</span>
+                           </div>
                         </div>
 
-                        {/* Deadline */}
-                        <div className={`p-4 rounded-xl mb-6 ${
-                          isExpired ? 'bg-red-50 border-2 border-red-300' :
-                          isUrgent ? 'bg-orange-50 border-2 border-orange-300' :
-                          'bg-blue-50 border-2 border-blue-200'
-                        }`}>
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-600 mb-1">Payment Deadline</p>
-                              <p className="text-lg font-bold text-gray-800">{formatDate(app.paymentDeadline)}</p>
-                            </div>
-                            <p className={`text-2xl font-bold ${
-                              isExpired ? 'text-red-600' : isUrgent ? 'text-orange-600' : 'text-blue-600'
-                            }`}>
-                              {isExpired ? '⚠️ OVERDUE' : `${daysRemaining} day${daysRemaining !== 1 ? 's' : ''} left`}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Alerts */}
                         {isExpired && (
-                          <div className="alert alert-error mb-6">
-                            <FaBan />
-                            <span>Payment deadline expired!</span>
-                          </div>
-                        )}
-                        {isUrgent && !isExpired && (
-                          <div className="alert alert-warning mb-6">
-                            <FaExclamationTriangle />
-                            <span>Urgent! Pay within {daysRemaining} day{daysRemaining !== 1 ? 's' : ''}!</span>
+                          <div className="alert bg-red-50 text-red-700 text-sm mb-4 py-2 border border-red-100 rounded-xl">
+                            <FaBan /> Payment deadline expired!
                           </div>
                         )}
 
-                        {/* Button */}
                         <button
                           onClick={() => handleSimulatePayment(app)}
                           disabled={processingId === app._id || isExpired}
-                          className={`btn btn-lg w-full gap-3 ${
-                            isExpired ? 'btn-disabled' : 
-                            isUrgent ? 'btn-warning' : 
-                            'btn-primary'
+                          className={`btn w-full rounded-xl border-none text-white shadow-lg mt-auto ${
+                            isExpired ? 'btn-disabled bg-gray-300' : 
+                            isUrgent ? 'bg-gradient-to-r from-orange-500 to-red-500 hover:shadow-orange-500/30' : 
+                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:shadow-emerald-500/30'
                           }`}
                         >
-                          {processingId === app._id ? (
-                            <>
-                              <span className="loading loading-spinner"></span>
-                              Processing...
-                            </>
-                          ) : (
-                            <>
-                              <FaCreditCard />
-                              {isExpired ? 'Payment Expired' : `Simulate Payment (${breakdown.total} EGP)`}
-                            </>
-                          )}
+                          {processingId === app._id ? <span className="loading loading-spinner"></span> : <><FaCreditCard /> Pay Now</>}
                         </button>
                       </div>
                     </div>
@@ -527,113 +407,88 @@ export default function VendorPayments() {
 
         {/* History Tab */}
         {activeTab === 'history' && (
-          <div>
+          <div className="animate-fadeIn">
             {paymentHistory.length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-xl p-16 text-center">
+              <div className="bg-white/60 backdrop-blur rounded-3xl shadow-xl p-16 text-center border border-white/40">
                 <FaHistory className="text-8xl text-gray-300 mx-auto mb-6" />
                 <h3 className="text-3xl font-bold text-gray-800 mb-3">No History</h3>
-                <p className="text-xl text-gray-600">Completed payments will appear here.</p>
+                <p className="text-xl text-gray-500">Completed payments will appear here.</p>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-                <table className="table table-lg w-full">
-                  <thead className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white">
-                    <tr>
-                      <th>Event</th>
-                      <th>Type</th>
-                      <th>Amount</th>
-                      <th>Deadline</th>
-                      <th>Paid On</th>
-                      <th className="text-center">Status</th>
-                      <th className="text-center">Receipt Email</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paymentHistory.map((app) => {
-                      const isPaid = app.paymentStatus === 'paid';
-                      
-                      return (
-                        <tr key={app._id} className="hover:bg-purple-50">
-                          <td>
-                            <div className="font-semibold">
-                              {app.type === 'bazaar' ? (app.bazaarId?.title || 'Bazaar') : 'Platform Booth'}
-                            </div>
-                            <div className="text-sm text-gray-500">Booth: {app.boothSize}</div>
-                          </td>
-                          <td>
-                            <span className={`badge ${app.type === 'bazaar' ? 'badge-primary' : 'badge-secondary'}`}>
-                              {app.type === 'bazaar' ? '🏪 Bazaar' : '🏢 Platform'}
-                            </span>
-                          </td>
-                          <td className="font-bold text-purple-700">{app.paymentAmount} EGP</td>
-                          <td className="text-sm">{formatDate(app.paymentDeadline)}</td>
-                          <td className="text-sm">{isPaid ? formatDate(app.paidAt) : '—'}</td>
-                          <td className="text-center">
-                            {isPaid ? (
-                              <span className="badge badge-success gap-2">
-                                <FaCheckCircle /> PAID
+              <div className="bg-white/80 backdrop-blur rounded-3xl shadow-xl overflow-hidden border border-white/20">
+                <div className="overflow-x-auto">
+                  <table className="table w-full">
+                    <thead className="bg-gray-50/50 text-gray-500 uppercase font-bold text-xs">
+                      <tr>
+                        <th>Event Detail</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Paid On</th>
+                        <th className="text-center">Status</th>
+                        <th className="text-center">Receipt</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentHistory.map((app) => {
+                        const isPaid = app.paymentStatus === 'paid';
+                        return (
+                          <tr key={app._id} className="hover:bg-emerald-50/50 transition-colors border-b border-gray-100 last:border-0">
+                            <td>
+                              <div className="font-bold text-gray-800">
+                                {app.type === 'bazaar' ? (app.bazaarId?.title || 'Bazaar') : 'Platform Booth'}
+                              </div>
+                              <div className="text-xs text-gray-500">Booth: {app.boothSize}</div>
+                            </td>
+                            <td>
+                              <span className={`badge border-0 font-bold ${app.type === 'bazaar' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                                {app.type === 'bazaar' ? 'Bazaar' : 'Platform'}
                               </span>
-                            ) : (
-                              <span className="badge badge-error gap-2">
-                                <FaBan /> EXPIRED
-                              </span>
-                            )}
-                          </td>
-                          <td className="text-center">
-                            {app.receipt ? (
-                              <div className="flex flex-col items-center gap-2">
-                                <span
-                                  className={`badge gap-2 ${
-                                    app.receipt.status === 'sent' ? 'badge-success' :
-                                    app.receipt.status === 'failed' ? 'badge-error' :
-                                    'badge-warning'
-                                  }`}
-                                >
-                                  {app.receipt.status === 'sent' && 'Sent'}
-                                  {app.receipt.status === 'failed' && 'Failed'}
-                                  {app.receipt.status === 'pending' && 'Pending'}
-                                  {!['sent', 'failed', 'pending'].includes(app.receipt.status) && app.receipt.status}
+                            </td>
+                            <td className="font-bold text-emerald-700">{app.paymentAmount} EGP</td>
+                            <td className="text-sm text-gray-600">{isPaid ? formatDate(app.paidAt) : '—'}</td>
+                            <td className="text-center">
+                              {isPaid ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-700 text-xs font-bold border border-green-200">
+                                  <FaCheckCircle /> PAID
                                 </span>
-                                {app.receipt.status === 'sent' && app.receipt.sentAt && (
-                                  <span className="text-xs text-gray-500">
-                                    {formatDate(app.receipt.sentAt)}
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-100 text-red-700 text-xs font-bold border border-red-200">
+                                  <FaBan /> EXPIRED
+                                </span>
+                              )}
+                            </td>
+                            <td className="text-center">
+                              {app.receipt ? (
+                                <div className="flex flex-col items-center gap-1">
+                                  <span className={`text-xs font-semibold ${
+                                      app.receipt.status === 'sent' ? 'text-green-600' :
+                                      app.receipt.status === 'failed' ? 'text-red-600' : 'text-yellow-600'
+                                    }`}>
+                                    {app.receipt.status === 'sent' && 'Email Sent'}
+                                    {app.receipt.status === 'failed' && 'Failed'}
+                                    {app.receipt.status === 'pending' && 'Pending'}
                                   </span>
-                                )}
-                                {app.receipt.status === 'failed' && (
-                                  <>
-                                    {app.receipt.error && (
-                                      <span className="text-xs text-red-500 text-center max-w-xs">
-                                        {app.receipt.error}
-                                      </span>
-                                    )}
+                                  
+                                  {(app.receipt.status === 'failed' || app.receipt.status === 'pending') && (
                                     <button
-                                      className="btn btn-xs btn-outline"
+                                      className="btn btn-xs btn-outline border-gray-300 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                                       onClick={() => handleResendReceipt(app)}
                                       disabled={resendingId === app._id}
                                     >
-                                      {resendingId === app._id ? 'Resending...' : 'Resend Receipt'}
+                                      {resendingId === app._id ? <span className="loading loading-spinner loading-xs"></span> : <><FaRedo size={10} /> Retry</>}
                                     </button>
-                                  </>
-                                )}
-                                {app.receipt.status === 'pending' && (
-                                  <button
-                                    className="btn btn-xs btn-outline"
-                                    onClick={() => handleResendReceipt(app)}
-                                    disabled={resendingId === app._id}
-                                  >
-                                    {resendingId === app._id ? 'Refreshing...' : 'Retry Send'}
-                                  </button>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="badge badge-ghost">Not available</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-gray-400 text-xs">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>

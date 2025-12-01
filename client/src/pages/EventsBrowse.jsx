@@ -103,8 +103,6 @@ export default function EventsBrowse() {
              filtered = filtered.filter(e => e.title?.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q));
         }
         if (typeFilter) filtered = filtered.filter(e => e.type === typeFilter);
-        // Note: Full advanced filtering for favorites would ideally happen on backend, 
-        // or requires more complex client-side logic here if the API doesn't support it yet.
         setEvents(filtered);
       } else { setError('Failed to fetch favorites'); }
     } catch (err) { setError(err.message); } 
@@ -137,33 +135,43 @@ export default function EventsBrowse() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex flex-col relative overflow-hidden">
+      
+      {/* Animated Background Elements (Consistent Theme) */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+        
+        {/* Header - Updated to match new theme */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 animate-fadeIn">
           <div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">Explore Events</h1>
-            <p className="text-gray-600 text-lg">Discover what's happening on campus</p>
+            <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark">
+              Explore Events
+            </h1>
+            <p className="text-lg text-gray-600 font-medium">Discover what's happening on campus</p>
           </div>
           <button
             onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 px-4 py-2 text-gray-600 bg-white rounded-xl shadow-sm hover:bg-gray-50 hover:shadow-md transition-all"
+            className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 backdrop-blur-sm rounded-xl shadow-sm hover:shadow-md hover:bg-white transition-all font-semibold"
           >
             <FaArrowLeft /> Back to Dashboard
           </button>
         </div>
 
         {/* View Toggles */}
-        <div className="flex justify-center mb-8">
-          <div className="bg-white p-2 rounded-2xl shadow-md inline-flex gap-2">
+        <div className="flex justify-center mb-8 animate-slideInUp">
+          <div className="bg-white/80 backdrop-blur-sm p-2 rounded-2xl shadow-md inline-flex gap-2">
             {['upcoming', 'all', 'past', 'favorites'].map((mode) => (
               <button
                 key={mode}
                 onClick={() => setViewMode(mode)}
-                className={`px-5 py-2.5 rounded-xl font-semibold transition-all duration-200 capitalize ${
+                className={`px-5 py-2.5 rounded-xl font-bold transition-all duration-200 capitalize ${
                   viewMode === mode
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-primary'
+                    ? 'bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg'
+                    : 'text-gray-600 hover:bg-blue-50 hover:text-primary'
                 }`}
               >
                 {mode === 'favorites' ? 'My Favorites' : `${mode} Events`}
@@ -186,21 +194,21 @@ export default function EventsBrowse() {
             <div className="loading loading-spinner loading-lg text-primary"></div>
           </div>
         ) : error ? (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl text-red-700">
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl text-red-700 animate-shake">
             <p className="font-bold">Error loading events</p>
             <p>{error}</p>
           </div>
         ) : events.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-3xl shadow-xl">
+          <div className="text-center py-20 bg-white/80 backdrop-blur-lg rounded-3xl shadow-xl border border-white/20">
             <FaInbox className="mx-auto text-6xl text-gray-200 mb-4" />
             <h3 className="text-2xl font-bold text-gray-900 mb-2">No events found</h3>
             <p className="text-gray-500">Try adjusting your filters or search query</p>
-            <button onClick={clearAllFilters} className="mt-6 btn btn-primary btn-outline">
+            <button onClick={clearAllFilters} className="mt-6 btn btn-primary btn-outline rounded-xl">
               Clear Filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-fadeIn">
             {events.map(event => (
               <EventCard
                 key={event._id}

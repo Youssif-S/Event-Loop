@@ -44,7 +44,7 @@ export default function EventDetail() {
   }, []);
   
   const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'event_office';
   const isEventsOffice = user?.role === 'event_office';
 
   // --- Data Loading ---

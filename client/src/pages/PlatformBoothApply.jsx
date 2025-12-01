@@ -1,6 +1,81 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaUpload, FaFile, FaTimes, FaIdCard } from 'react-icons/fa';
+import { 
+  FaUpload, FaFile, FaTimes, FaIdCard, FaArrowLeft, 
+  FaMapMarkerAlt, FaClock, FaCalendarAlt, FaStore, 
+  FaUser, FaEnvelope, FaPhone, FaStickyNote, FaTrash, 
+  FaCheck
+} from 'react-icons/fa';
+
+// --- HELPER COMPONENTS (Defined outside to fix focus/typing issues) ---
+
+const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, required = false, min, disabled }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
+        {label} {required && <span className="text-red-500">*</span>}
+      </span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors z-10">
+        <Icon size={18} />
+      </div>
+      <input
+        type={type}
+        placeholder={placeholder}
+        className="input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300 bg-white"
+        value={value}
+        onChange={onChange}
+        required={required}
+        min={min}
+        disabled={disabled}
+      />
+    </div>
+  </div>
+);
+
+const SelectField = ({ label, icon: Icon, value, onChange, options, required = false }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
+        {label} {required && <span className="text-red-500">*</span>}
+      </span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors z-10">
+        <Icon size={18} />
+      </div>
+      <select
+        className="select select-bordered w-full pl-12 pr-4 py-4 h-auto min-h-[3.5rem] text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 bg-white"
+        value={value}
+        onChange={onChange}
+        required={required}
+      >
+        {options.map(opt => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+    </div>
+  </div>
+);
+
+const TextAreaField = ({ label, icon: Icon, value, onChange, placeholder, rows = 3 }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label}</span>
+    </label>
+    <div className="relative">
+      <Icon className="absolute left-4 top-6 text-gray-400 group-focus-within:text-primary transition-colors z-10" size={18} />
+      <textarea 
+        className="textarea textarea-bordered w-full pl-12 pr-4 py-4 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 min-h-[100px] bg-white"
+        rows={rows}
+        value={value} 
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+    </div>
+  </div>
+);
 
 export default function PlatformBoothApply() {
   const navigate = useNavigate();
@@ -19,7 +94,7 @@ export default function PlatformBoothApply() {
     idType: 'nationalId',
     idNumber: '',
     notes: '',
-    idDocuments: [] // Array of File objects
+    idDocuments: [] 
   });
 
   const [attendees, setAttendees] = useState([createEmptyAttendee()]);
@@ -57,11 +132,8 @@ export default function PlatformBoothApply() {
   const handleFileUpload = (index, files) => {
     const updated = [...attendees];
     const currentFiles = updated[index].idDocuments || [];
-    
-    // Limit to 2 files total
     const filesToAdd = Array.from(files).slice(0, 2 - currentFiles.length);
     
-    // Validate file types
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
     const validFiles = filesToAdd.filter(file => {
       if (!allowedTypes.includes(file.type)) {
@@ -109,7 +181,6 @@ export default function PlatformBoothApply() {
     setError('');
     setSuccess('');
 
-    // Validation
     if (!selectedArea) {
       setError('Please select a location on the platform');
       return;
@@ -129,7 +200,6 @@ export default function PlatformBoothApply() {
         return;
       }
 
-      // Validate ID documents - at least 1 required
       if (!attendee.idDocuments || attendee.idDocuments.length === 0) {
         setError(`Please upload at least one ID document for ${name || 'each attendee'}.`);
         return;
@@ -150,15 +220,7 @@ export default function PlatformBoothApply() {
         return;
       }
 
-      preparedAttendees.push({
-        name,
-        email,
-        phoneNumber,
-        idType,
-        idNumber,
-        notes,
-        idDocuments: attendee.idDocuments
-      });
+      preparedAttendees.push({ name, email, phoneNumber, idType, idNumber, notes, idDocuments: attendee.idDocuments });
     }
 
     if (preparedAttendees.length === 0) {
@@ -171,41 +233,25 @@ export default function PlatformBoothApply() {
     try {
       const token = localStorage.getItem('token');
       
-      // First, create the application without documents
       const applicationData = {
         attendees: preparedAttendees.map(a => ({
-          name: a.name,
-          email: a.email,
-          phoneNumber: a.phoneNumber,
-          idType: a.idType,
-          idNumber: a.idNumber,
-          notes: a.notes
+          name: a.name, email: a.email, phoneNumber: a.phoneNumber, idType: a.idType, idNumber: a.idNumber, notes: a.notes
         })),
         duration,
         startDate,
-        location: {
-          area: selectedArea,
-          coordinates,
-        },
+        location: { area: selectedArea, coordinates },
         boothSize,
       };
 
       const response = await fetch('http://localhost:4000/api/platform-booth/applications', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(applicationData),
       });
 
       const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Failed to submit application');
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to submit application');
-      }
-
-      // Now upload documents for each attendee
       const applicationId = data._id;
       
       for (let i = 0; i < preparedAttendees.length; i++) {
@@ -214,457 +260,347 @@ export default function PlatformBoothApply() {
         
         if (attendee.idDocuments && attendee.idDocuments.length > 0) {
           const formData = new FormData();
-          attendee.idDocuments.forEach(file => {
-            formData.append('idDocuments', file);
-          });
+          attendee.idDocuments.forEach(file => formData.append('idDocuments', file));
 
-          const uploadResponse = await fetch(
+          await fetch(
             `http://localhost:4000/api/documents/attendee-ids/platform/${applicationId}/${attendeeId}`,
-            {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-              body: formData,
-            }
+            { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData }
           );
-
-          if (!uploadResponse.ok) {
-            const uploadData = await uploadResponse.json();
-            console.error('Failed to upload documents for attendee:', attendee.name, uploadData.message);
-          }
         }
       }
 
       setSuccess('Platform booth application submitted successfully!');
-      setTimeout(() => {
-        navigate('/vendor/applications');
-      }, 2000);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+      setTimeout(() => { navigate('/vendor/applications'); }, 2000);
+    } catch (err) { setError(err.message); } 
+    finally { setLoading(false); }
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <div className="mb-6">
-        <button
-          onClick={() => navigate(-1)}
-          className="btn btn-ghost btn-sm"
-        >
-          ← Back
-        </button>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 py-12 px-4 sm:px-6 relative overflow-hidden">
+      
+      {/* Animated Background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
       </div>
 
-      <div className="card bg-base-100 shadow-xl">
-        <div className="card-body">
-          <h2 className="card-title text-2xl mb-4">Apply for Platform Booth</h2>
-          <p className="text-sm text-gray-600 mb-6">
-            Apply for a booth space on our platform. Select your preferred location, duration, and booth size.
+      <div className="container mx-auto px-4 max-w-4xl relative z-10">
+        
+        {/* Header */}
+        <div className="mb-8 animate-fadeIn">
+          <button 
+            onClick={() => navigate(-1)} 
+            className="flex items-center gap-2 px-4 py-2 text-gray-600 bg-white/50 backdrop-blur-sm rounded-xl hover:bg-white transition-all shadow-sm mb-6 font-semibold"
+          >
+            <FaArrowLeft /> Back
+          </button>
+          
+          <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark pb-2">
+            Apply for Platform Booth
+          </h1>
+          <p className="text-lg text-gray-600 font-medium">
+            Select your preferred location, duration, and booth details.
           </p>
+        </div>
 
-          {error && (
-            <div className="alert alert-error mb-4">
-              <span>{error}</span>
-            </div>
-          )}
+        {/* Status Messages */}
+        {success && (
+          <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-xl mb-8 animate-shake shadow-sm flex items-center gap-3">
+            <FaCheck className="text-green-500" />
+            <span className="text-green-700 font-bold">{success}</span>
+          </div>
+        )}
 
-          {success && (
-            <div className="alert alert-success mb-4">
-              <span>{success}</span>
-            </div>
-          )}
+        {error && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-8 animate-shake shadow-sm flex items-center gap-3">
+            <FaTimes className="text-red-500" />
+            <span className="text-red-700 font-bold">{error}</span>
+          </div>
+        )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Duration Selection */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-semibold">Duration (weeks)</span>
-              </label>
-              <select
-                className="select select-bordered w-full"
-                value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
-                required
-              >
-                <option value={1}>1 Week</option>
-                <option value={2}>2 Weeks</option>
-                <option value={3}>3 Weeks</option>
-                <option value={4}>4 Weeks</option>
-              </select>
-            </div>
-
-            {/* Start Date - NEW */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-semibold">Start Date *</span>
-              </label>
-              <input
-                type="date"
-                min={getMinDate()}
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="input input-bordered w-full"
-                required
+        <form onSubmit={handleSubmit} className="space-y-8 animate-slideInUp">
+          
+          {/* Booth Details */}
+          <div className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-xl p-8 border border-white/20">
+            <h3 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+              <FaStore className="text-primary" /> Booth Details
+            </h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <SelectField 
+                label="Duration (Weeks)" icon={FaClock}
+                value={duration} onChange={(e) => setDuration(Number(e.target.value))}
+                required={true}
+                options={[
+                  { value: 1, label: '1 Week' },
+                  { value: 2, label: '2 Weeks' },
+                  { value: 3, label: '3 Weeks' },
+                  { value: 4, label: '4 Weeks' }
+                ]}
               />
-              <label className="label">
-                <span className="label-text-alt">When do you want your booth to start? (Must be in the future)</span>
-              </label>
+              <InputField 
+                label="Start Date" icon={FaCalendarAlt} type="date"
+                value={startDate} onChange={(e) => setStartDate(e.target.value)}
+                required={true} min={getMinDate()}
+              />
             </div>
 
-            {/* Booth Size Selection */}
-            <div className="form-control">
+            <div className="mt-6">
               <label className="label">
-                <span className="label-text font-semibold">Booth Size</span>
+                <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">Booth Size</span>
               </label>
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setBoothSize('2x2')}
-                  className={`btn transition-all duration-300 ${
-                    boothSize === '2x2' 
-                      ? 'btn-primary bg-gradient-to-r from-blue-600 to-blue-700 text-white border-blue-700 shadow-lg scale-105' 
-                      : 'btn-outline btn-neutral hover:scale-105'
-                  }`}
-                  style={boothSize === '2x2' ? {
-                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
-                  } : {}}
-                >
-                  <div className="text-center">
-                    <div className="text-lg font-bold flex items-center justify-center gap-2">
-                      {boothSize === '2x2' && <span>✓</span>}
-                      2x2
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {[
+                  { id: '2x2', label: '2x2 Booth', sub: 'Standard (100 EGP)', icon: 'S' },
+                  { id: '4x4', label: '4x4 Booth', sub: 'Large (500 EGP)', icon: 'L' }
+                ].map((option) => (
+                  <div 
+                    key={option.id}
+                    onClick={() => setBoothSize(option.id)}
+                    className={`cursor-pointer rounded-2xl p-6 border-2 transition-all duration-300 flex items-center gap-4 hover:shadow-lg ${
+                      boothSize === option.id 
+                        ? 'border-primary bg-primary/5 ring-2 ring-primary/20' 
+                        : 'border-gray-200 hover:border-primary/50 bg-white'
+                    }`}
+                  >
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center font-black text-xl ${
+                      boothSize === option.id ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'
+                    }`}>
+                      {option.icon}
                     </div>
-                    <div className="text-xs">Standard (100 EGP)</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBoothSize('4x4')}
-                  className={`btn transition-all duration-300 ${
-                    boothSize === '4x4' 
-                      ? 'btn-primary bg-gradient-to-r from-purple-600 to-purple-700 text-white border-purple-700 shadow-lg scale-105' 
-                      : 'btn-outline btn-neutral hover:scale-105'
-                  }`}
-                  style={boothSize === '4x4' ? {
-                    boxShadow: '0 4px 12px rgba(147, 51, 234, 0.4)'
-                  } : {}}
-                >
-                  <div className="text-center">
-                    <div className="text-lg font-bold flex items-center justify-center gap-2">
-                      {boothSize === '4x4' && <span>✓</span>}
-                      4x4
+                    <div>
+                      <h4 className={`font-bold text-lg ${boothSize === option.id ? 'text-primary' : 'text-gray-700'}`}>{option.label}</h4>
+                      <p className="text-sm text-gray-500">{option.sub}</p>
                     </div>
-                    <div className="text-xs">Large (500 EGP)</div>
+                    <div className="ml-auto">
+                      <input type="radio" checked={boothSize === option.id} onChange={() => setBoothSize(option.id)} className="radio radio-primary" />
+                    </div>
                   </div>
-                </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Location Selection */}
+          <div className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-xl p-8 border border-white/20">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                <FaMapMarkerAlt className="text-primary" /> Location Selection
+              </h3>
+              {selectedArea && (
+                <span className="badge badge-primary badge-lg">{selectedArea}</span>
+              )}
+            </div>
+
+            <div className="mb-6">
+              <p className="text-sm font-bold text-gray-500 uppercase mb-3">Quick Select Areas:</p>
+              <div className="flex flex-wrap gap-2">
+                {platformAreas.map((area) => (
+                  <button
+                    key={area.name}
+                    type="button"
+                    onClick={() => handleAreaSelect(area)}
+                    className={`btn btn-sm rounded-lg ${
+                      selectedArea === area.name 
+                        ? 'btn-primary text-white' 
+                        : 'bg-white border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                    }`}
+                  >
+                    {area.name}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Location Selection */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-semibold">Location on Platform</span>
-                <span className="label-text-alt">
-                  {selectedArea && `Selected: ${selectedArea} (${coordinates.x}, ${coordinates.y})`}
-                </span>
-              </label>
+            {/* Map Container */}
+            <div className="relative rounded-2xl overflow-hidden shadow-inner border-2 border-gray-200 bg-gray-50">
+              <div className="absolute top-2 left-2 bg-white/80 backdrop-blur px-3 py-1 rounded-lg text-xs font-bold text-gray-500 z-10 border border-gray-200">
+                Interactive Map: Click to select custom spot
+              </div>
+              <div
+                onClick={handleMapClick}
+                className="relative cursor-crosshair bg-gradient-to-br from-gray-100 to-white"
+                style={{ height: '400px' }}
+              >
+                {/* Grid Lines */}
+                <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20">
+                  <defs>
+                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="gray" strokeWidth="1"/>
+                    </pattern>
+                  </defs>
+                  <rect width="100%" height="100%" fill="url(#grid)" />
+                </svg>
 
-              {/* Predefined Areas */}
-              <div className="mb-4">
-                <p className="text-sm text-gray-600 mb-2">Quick Select:</p>
-                <div className="flex flex-wrap gap-2">
-                  {platformAreas.map((area) => (
+                {/* Predefined Areas */}
+                {platformAreas.map((area) => (
+                  <div
+                    key={area.name}
+                    className="absolute w-4 h-4 bg-blue-400/50 rounded-full border-2 border-blue-500 pointer-events-none transition-transform"
+                    style={{
+                      left: `${area.x}%`,
+                      top: `${area.y}%`,
+                      transform: 'translate(-50%, -50%)',
+                    }}
+                    title={area.name}
+                  />
+                ))}
+
+                {/* Selected Marker */}
+                {selectedArea && (
+                  <div
+                    className="absolute w-8 h-8 pointer-events-none animate-bounce"
+                    style={{
+                      left: `${coordinates.x}%`,
+                      top: `${coordinates.y}%`,
+                      transform: 'translate(-50%, -100%)', // Anchor bottom-center
+                    }}
+                  >
+                    <FaMapMarkerAlt className="text-red-500 text-4xl drop-shadow-md" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Attendees Section */}
+          <div className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-xl p-8 border border-white/20">
+            <div className="flex justify-between items-center mb-6 border-b pb-4 border-gray-100">
+              <h3 className="text-xl font-bold text-gray-800">Attendees ({attendees.length}/5)</h3>
+              {attendees.length < 5 && (
+                <button type="button" onClick={handleAddAttendee} className="btn btn-sm btn-primary rounded-lg shadow-md">
+                  + Add Attendee
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-8">
+              {attendees.map((attendee, index) => (
+                <div key={index} className="bg-gray-50/80 rounded-2xl p-6 border-2 border-dashed border-gray-200 relative group">
+                  
+                  {/* Remove Button */}
+                  {attendees.length > 1 && (
                     <button
-                      key={area.name}
                       type="button"
-                      onClick={() => handleAreaSelect(area)}
-                      className={`btn btn-sm ${
-                        selectedArea === area.name ? 'btn-primary' : 'btn-outline'
-                      }`}
+                      onClick={() => handleRemoveAttendee(index)}
+                      className="absolute top-4 right-4 btn btn-xs btn-circle btn-error btn-outline opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Remove Attendee"
                     >
-                      {area.name}
+                      <FaTrash size={12} />
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Interactive Map */}
-              <div className="border-2 border-gray-300 rounded-lg overflow-hidden">
-                <p className="text-sm text-center py-2 bg-gray-100">
-                  Platform Map (Click to select custom location)
-                </p>
-                <div
-                  onClick={handleMapClick}
-                  className="relative bg-gradient-to-br from-blue-50 to-green-50 cursor-crosshair"
-                  style={{ height: '400px' }}
-                >
-                  {/* Grid lines */}
-                  <svg className="absolute inset-0 w-full h-full pointer-events-none">
-                    {[...Array(10)].map((_, i) => (
-                      <g key={i}>
-                        <line
-                          x1={`${(i + 1) * 10}%`}
-                          y1="0"
-                          x2={`${(i + 1) * 10}%`}
-                          y2="100%"
-                          stroke="#ddd"
-                          strokeWidth="1"
-                        />
-                        <line
-                          x1="0"
-                          y1={`${(i + 1) * 10}%`}
-                          x2="100%"
-                          y2={`${(i + 1) * 10}%`}
-                          stroke="#ddd"
-                          strokeWidth="1"
-                        />
-                      </g>
-                    ))}
-                  </svg>
-
-                  {/* Predefined area markers */}
-                  {platformAreas.map((area) => (
-                    <div
-                      key={area.name}
-                      className="absolute w-3 h-3 bg-blue-400 rounded-full border-2 border-white shadow-lg pointer-events-none"
-                      style={{
-                        left: `${area.x}%`,
-                        top: `${area.y}%`,
-                        transform: 'translate(-50%, -50%)',
-                      }}
-                      title={area.name}
-                    />
-                  ))}
-
-                  {/* Selected location marker */}
-                  {selectedArea && (
-                    <div
-                      className="absolute w-6 h-6 bg-red-500 rounded-full border-4 border-white shadow-xl pointer-events-none animate-pulse"
-                      style={{
-                        left: `${coordinates.x}%`,
-                        top: `${coordinates.y}%`,
-                        transform: 'translate(-50%, -50%)',
-                      }}
-                    />
                   )}
-                </div>
-              </div>
-            </div>
 
-            {/* Attendees */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-semibold">
-                  Attendees ({attendees.length}/5)
-                </span>
-              </label>
+                  <h4 className="font-bold text-gray-500 uppercase text-xs tracking-wider mb-4 flex items-center gap-2">
+                    <FaUser /> Attendee #{index + 1}
+                  </h4>
 
-              <div className="space-y-3">
-                {attendees.map((attendee, index) => (
-                  <div key={index} className="border border-gray-300 rounded-lg p-4 bg-base-200">
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="font-semibold">Attendee {index + 1}</h4>
-                      {attendees.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAttendee(index)}
-                          className="btn btn-error btn-xs"
-                        >
-                          Remove
-                        </button>
-                      )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <InputField 
+                      label="Full Name" icon={FaUser} 
+                      value={attendee.name} onChange={(e) => handleAttendeeChange(index, 'name', e.target.value)} 
+                      required={true} placeholder="Name"
+                    />
+                    <InputField 
+                      label="Email" icon={FaEnvelope} type="email"
+                      value={attendee.email} onChange={(e) => handleAttendeeChange(index, 'email', e.target.value)} 
+                      required={true} placeholder="email@example.com"
+                    />
+                    <InputField 
+                      label="Phone (11 digits)" icon={FaPhone} type="tel"
+                      value={attendee.phoneNumber} onChange={(e) => handleAttendeeChange(index, 'phoneNumber', e.target.value)} 
+                      required={true} placeholder="01xxxxxxxxx"
+                    />
+                    
+                    <SelectField 
+                      label="ID Type" icon={FaIdCard}
+                      value={attendee.idType} onChange={(e) => handleAttendeeChange(index, 'idType', e.target.value)}
+                      required={true}
+                      options={[
+                        { value: 'nationalId', label: 'National ID' },
+                        { value: 'passport', label: 'Passport' }
+                      ]}
+                    />
+
+                    <div className="md:col-span-2">
+                      <InputField 
+                        label="ID Number" icon={FaIdCard}
+                        value={attendee.idNumber} onChange={(e) => handleAttendeeChange(index, 'idNumber', e.target.value)} 
+                        required={true} placeholder={attendee.idType === 'nationalId' ? '14-digit National ID' : 'Passport Number'}
+                      />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Name *</span>
-                        </label>
-                        <input
-                          type="text"
-                          className="input input-bordered"
-                          value={attendee.name}
-                          onChange={(e) => handleAttendeeChange(index, 'name', e.target.value)}
-                          required
-                          placeholder="Full name"
-                        />
-                      </div>
-
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Email *</span>
-                        </label>
-                        <input
-                          type="email"
-                          className="input input-bordered"
-                          value={attendee.email}
-                          onChange={(e) => handleAttendeeChange(index, 'email', e.target.value)}
-                          required
-                          placeholder="email@example.com"
-                        />
-                      </div>
-
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Phone Number *</span>
-                        </label>
-                        <input
-                          type="tel"
-                          className="input input-bordered"
-                          value={attendee.phoneNumber}
-                          onChange={(e) => handleAttendeeChange(index, 'phoneNumber', e.target.value)}
-                          required
-                          placeholder="11-digit mobile number"
-                          pattern="\d{11}"
-                        />
-                      </div>
-
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">ID Type *</span>
-                        </label>
-                        <select
-                          className="select select-bordered"
-                          value={attendee.idType}
-                          onChange={(e) => handleAttendeeChange(index, 'idType', e.target.value)}
-                          required
-                        >
-                          <option value="nationalId">National ID</option>
-                          <option value="passport">Passport</option>
-                        </select>
-                      </div>
-
-                      <div className="form-control md:col-span-2">
-                        <label className="label">
-                          <span className="label-text">ID Number *</span>
-                        </label>
-                        <input
-                          type="text"
-                          className="input input-bordered"
-                          value={attendee.idNumber}
-                          onChange={(e) => handleAttendeeChange(index, 'idNumber', e.target.value)}
-                          required
-                          placeholder={attendee.idType === 'nationalId' ? '14-digit national ID' : 'Passport number'}
-                        />
-                      </div>
-
-                      {/* ID Document Upload */}
-                      <div className="form-control md:col-span-2">
-                        <label className="label">
-                          <span className="label-text flex items-center gap-2">
-                            <FaIdCard className="text-purple-500" />
-                            ID Document(s) * <span className="text-xs text-gray-500">(1 required, max 2 - front/back)</span>
-                          </span>
-                        </label>
-                        
-                        {/* Uploaded Files Display */}
+                    {/* ID Document Upload */}
+                    <div className="md:col-span-2">
+                      <label className="label">
+                        <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
+                          ID Document(s) <span className="text-red-500">*</span>
+                        </span>
+                      </label>
+                      
+                      <div className="bg-white p-4 rounded-xl border-2 border-gray-200">
                         {attendee.idDocuments && attendee.idDocuments.length > 0 && (
-                          <div className="mb-3 space-y-2">
+                          <div className="flex flex-wrap gap-2 mb-3">
                             {attendee.idDocuments.map((file, fileIdx) => (
-                              <div key={fileIdx} className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-                                <FaFile className="text-green-600" />
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-green-800 truncate">{file.name}</p>
-                                  <p className="text-xs text-green-600">
-                                    {fileIdx === 0 ? 'Front' : 'Back'} • {(file.size / 1024).toFixed(1)} KB
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveFile(index, fileIdx)}
-                                  className="btn btn-ghost btn-xs btn-circle text-red-500 hover:bg-red-100"
-                                >
-                                  <FaTimes />
-                                </button>
+                              <div key={fileIdx} className="flex items-center gap-2 bg-green-50 border border-green-200 px-3 py-2 rounded-lg text-sm text-green-700">
+                                <FaFile /> <span className="truncate max-w-[150px]">{file.name}</span>
+                                <button type="button" onClick={() => handleRemoveFile(index, fileIdx)} className="text-red-500 hover:text-red-700 ml-1"><FaTimes /></button>
                               </div>
                             ))}
                           </div>
                         )}
 
-                        {/* Upload Button */}
                         {(!attendee.idDocuments || attendee.idDocuments.length < 2) && (
-                          <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
-                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                              <FaUpload className="w-8 h-8 mb-2 text-gray-400" />
-                              <p className="mb-1 text-sm text-gray-500">
-                                <span className="font-semibold">Click to upload</span> ID document
-                              </p>
-                              <p className="text-xs text-gray-400">
-                                {attendee.idDocuments?.length === 1 
-                                  ? 'Upload back of ID (optional)' 
-                                  : 'PNG, JPG, GIF, WebP or PDF (Max 5MB each)'}
-                              </p>
+                          <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-blue-50 hover:border-blue-300 transition-all group/upload">
+                            <div className="flex flex-col items-center justify-center pt-2 pb-3">
+                              <FaUpload className="w-6 h-6 mb-1 text-gray-400 group-hover/upload:text-primary transition-colors" />
+                              <p className="text-sm text-gray-500 font-semibold">Click to upload ID (Front/Back)</p>
                             </div>
-                            <input
-                              type="file"
-                              className="hidden"
-                              accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
-                              multiple={!attendee.idDocuments || attendee.idDocuments.length === 0}
-                              onChange={(e) => handleFileUpload(index, e.target.files)}
+                            <input 
+                              type="file" className="hidden" 
+                              accept="image/*,application/pdf" multiple={!attendee.idDocuments || attendee.idDocuments.length === 0}
+                              onChange={(e) => handleFileUpload(index, e.target.files)} 
                             />
                           </label>
                         )}
-                        
-                        {attendee.idDocuments?.length === 2 && (
-                          <p className="text-xs text-green-600 mt-2">✓ Both front and back uploaded</p>
-                        )}
-                      </div>
-
-                      <div className="form-control md:col-span-2">
-                        <label className="label">
-                          <span className="label-text">Notes (optional)</span>
-                        </label>
-                        <textarea
-                          className="textarea textarea-bordered"
-                          rows={2}
-                          value={attendee.notes}
-                          onChange={(e) => handleAttendeeChange(index, 'notes', e.target.value)}
-                          placeholder="Any additional information for this attendee"
-                        />
+                        <p className="text-xs text-gray-400 mt-2 text-center">Max 2 files (Front/Back) • Images or PDF • Max 5MB</p>
                       </div>
                     </div>
+
+                    <div className="md:col-span-2">
+                      <TextAreaField 
+                        label="Notes (Optional)" icon={FaStickyNote}
+                        value={attendee.notes} onChange={(e) => handleAttendeeChange(index, 'notes', e.target.value)}
+                        placeholder="Any additional info..." rows={2}
+                      />
+                    </div>
                   </div>
-                ))}
-              </div>
-
-              {attendees.length < 5 && (
-                <button
-                  type="button"
-                  onClick={handleAddAttendee}
-                  className="btn btn-outline btn-sm mt-2"
-                >
-                  + Add Attendee
-                </button>
-              )}
-
-              <p className="text-xs text-gray-500 mt-3">
-                Provide 1-5 attendees. Phone numbers must contain 11 digits. National IDs require 14 digits; passport numbers need at least 6 characters.
-              </p>
+                </div>
+              ))}
             </div>
+          </div>
 
-            {/* Submit Button - FIXED SPACING */}
-            <div className="card-actions justify-end mt-8 gap-6">
-              <button
-                type="button"
-                onClick={() => navigate('/vendor/dashboard')}
-                className="btn btn-ghost btn-lg"
-                disabled={loading}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn btn-primary btn-lg"
-                disabled={loading}
-              >
-                {loading ? 'Submitting...' : 'Submit Application'}
-              </button>
-            </div>
-          </form>
-        </div>
+          {/* Form Actions */}
+          <div className="flex flex-col md:flex-row gap-4 pt-4">
+            <button 
+              type="button" 
+              onClick={() => navigate(-1)} 
+              className="btn btn-ghost text-gray-600 hover:bg-white/50 h-14 rounded-xl font-bold flex-1"
+              disabled={loading}
+            >
+              Cancel
+            </button>
+            <button 
+              type="submit" 
+              disabled={loading}
+              className={`btn flex-[2] h-14 rounded-xl text-white font-bold text-lg shadow-lg transition-all ${
+                loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-primary to-primary-dark hover:shadow-primary/40 hover:-translate-y-1'
+              }`}
+            >
+              {loading ? <span className="loading loading-spinner"></span> : 'Submit Application'}
+            </button>
+          </div>
+
+        </form>
       </div>
     </div>
   );
