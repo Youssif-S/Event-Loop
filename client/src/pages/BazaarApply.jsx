@@ -257,7 +257,18 @@ export default function BazaarApply() {
 
       setSuccess(true);
       setTimeout(() => {
-        navigate('/bazaars/my-applications');
+        // Check user role from localStorage to determine redirect
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+          const user = JSON.parse(userStr);
+          if (user.role === 'vendor') {
+            navigate('/vendor/applications', { replace: true });
+          } else {
+            navigate('/bazaars/my-applications', { replace: true });
+          }
+        } else {
+          navigate('/bazaars/my-applications', { replace: true });
+        }
       }, 2000);
     } catch (err) {
       setError(err.message);
@@ -292,9 +303,9 @@ export default function BazaarApply() {
         <div className="mb-8">
           <button 
             className="btn btn-ghost btn-sm mb-4"
-            onClick={() => navigate('/bazaars')}
+            onClick={() => navigate(-1)}
           >
-            ← Back to Bazaars
+            ← Back
           </button>
           <h1 className="text-4xl font-bold mb-2">Apply to Bazaar</h1>
           <h2 className="text-2xl text-base-content opacity-70">{bazaar.title}</h2>
@@ -586,7 +597,7 @@ export default function BazaarApply() {
             <button
               type="button"
               className="btn btn-ghost"
-              onClick={() => navigate('/bazaars')}
+              onClick={() => navigate(-1)}
               disabled={submitting}
             >
               Cancel

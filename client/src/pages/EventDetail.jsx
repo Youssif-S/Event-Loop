@@ -414,9 +414,11 @@ export default function EventDetail() {
   const now = new Date();
   const eventStart = new Date(event.startAt);
   const eventEnd = event.endAt ? new Date(event.endAt) : eventStart;
+  const registrationDeadline = event.registrationDeadline ? new Date(event.registrationDeadline) : eventStart;
   const isPast = eventStart < now;
   const hasEnded = eventEnd < now;
   const hasStarted = eventStart <= now;
+  const isRegistrationClosed = registrationDeadline < now;
   const isFull = event.capacity && (event.attendees?.length || 0) >= event.capacity;
   const attendeeCount = event.attendees?.length || 0;
   
@@ -647,6 +649,10 @@ export default function EventDetail() {
                   <div className="bg-gray-100 text-gray-600 p-4 rounded-2xl text-center font-semibold">
                     Event has ended
                   </div>
+                ) : isRegistrationClosed ? (
+                  <div className="bg-orange-50 text-orange-600 p-4 rounded-2xl text-center font-semibold">
+                    Registration Closed
+                  </div>
                 ) : isFull ? (
                   <div className="bg-red-50 text-red-600 p-4 rounded-2xl text-center font-semibold">
                     Sold Out
@@ -692,7 +698,7 @@ export default function EventDetail() {
                       {processing ? 'Processing...' : isPast ? 'Registration Closed' : 'Cancel Registration'}
                     </button>
                   </>
-                ) : !isPast && !isFull ? (
+                ) : !isPast && !isFull && !isRegistrationClosed ? (
                    <button 
                      onClick={handleRegister}
                      disabled={processing}

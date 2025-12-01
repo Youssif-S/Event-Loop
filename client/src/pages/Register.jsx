@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaUserGraduate, FaChalkboardTeacher, FaStore, FaEnvelope, FaLock, FaUser, FaIdCard, FaBuilding, FaFileUpload, FaImage, FaEye, FaEyeSlash } from 'react-icons/fa';
+import { FaUserGraduate, FaChalkboardTeacher, FaStore, FaEnvelope, FaLock, FaUser, FaIdCard, FaBuilding, FaFileUpload, FaEye, FaEyeSlash, FaArrowRight, FaCheckCircle } from 'react-icons/fa';
 import { postJson, API } from '../utils/api';
 
 const USER_TYPES = {
@@ -34,9 +34,8 @@ export default function Register() {
   const [taxCard, setTaxCard] = useState(null);
   const [logo, setLogo] = useState(null);
   
-  // Add refs for file inputs
-  const taxCardInputRef = React.useRef(null);
-  const logoInputRef = React.useRef(null);
+  const taxCardInputRef = useRef(null);
+  const logoInputRef = useRef(null);
 
   useEffect(() => {
     if (selectedType === USER_TYPES.FACULTY) {
@@ -52,13 +51,11 @@ export default function Register() {
     
     if (selectedType === USER_TYPES.STUDENT || selectedType === USER_TYPES.FACULTY) {
       if (!firstName || !lastName || !gucId) return false;
-      // Allow any email ending with guc.edu.eg (including subdomains like @student.guc.edu.eg)
       if (!email.endsWith('guc.edu.eg')) return false;
     }
     
     if (selectedType === USER_TYPES.VENDOR) {
       if (!companyName) return false;
-      // Tax card and logo are now optional during registration
     }
     
     return true;
@@ -66,23 +63,17 @@ export default function Register() {
 
   const handleFileChange = (e, setter) => {
     const file = e.target.files[0];
-    if (file) {
-      setter(file);
-    }
+    if (file) setter(file);
   };
 
   const clearTaxCard = () => {
     setTaxCard(null);
-    if (taxCardInputRef.current) {
-      taxCardInputRef.current.value = '';
-    }
+    if (taxCardInputRef.current) taxCardInputRef.current.value = '';
   };
 
   const clearLogo = () => {
     setLogo(null);
-    if (logoInputRef.current) {
-      logoInputRef.current.value = '';
-    }
+    if (logoInputRef.current) logoInputRef.current.value = '';
   };
 
   const handleSubmit = async (e) => {
@@ -99,19 +90,12 @@ export default function Register() {
 
     try {
       if (selectedType === USER_TYPES.VENDOR) {
-        // Handle vendor registration with file upload
         const formData = new FormData();
         formData.append('email', email);
         formData.append('password', password);
         formData.append('companyName', companyName);
-        
-        // Only append files if they were actually selected
-        if (taxCard) {
-          formData.append('taxCard', taxCard);
-        }
-        if (logo) {
-          formData.append('logo', logo);
-        }
+        if (taxCard) formData.append('taxCard', taxCard);
+        if (logo) formData.append('logo', logo);
 
         const response = await fetch(`${API}/register/vendor`, {
           method: 'POST',
@@ -121,28 +105,25 @@ export default function Register() {
         const data = await response.json();
         
         if (response.ok) {
-          setSuccess('Vendor registration submitted! Please wait for admin approval.');
+          setSuccess('Vendor registration submitted! Redirecting...');
           setTimeout(() => navigate('/login'), 2000);
         } else {
           setError(data.message || 'Registration failed');
         }
       } else {
-        // Handle student/faculty registration
         const userData = {
           email,
           password,
           firstName,
           lastName,
-          uniId: gucId, // Backend expects 'uniId', frontend uses 'gucId'
+          uniId: gucId,
           role: selectedType === USER_TYPES.STUDENT ? 'student' : role
         };
 
         const result = await postJson(`${API}/register`, userData);
         
         if (result.status === 201) {
-          setSuccess(selectedType === USER_TYPES.STUDENT 
-            ? 'Registration successful! Please check your email to verify your account.' 
-            : 'Registration submitted! Please wait for admin verification.');
+          setSuccess('Registration successful! Redirecting...');
           setTimeout(() => navigate('/login'), 2000);
         } else {
           setError(result.body?.message || 'Registration failed');
@@ -155,458 +136,318 @@ export default function Register() {
     }
   };
 
-  const getButtonText = () => {
-    if (selectedType === USER_TYPES.STUDENT) return 'Join as a Student';
-    if (selectedType === USER_TYPES.FACULTY) return 'Join as Faculty Member';
-    if (selectedType === USER_TYPES.VENDOR) return 'Apply as a Vendor';
-    return 'Continue';
-  };
+  // Helper component for styled inputs to match Login.jsx
+  const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, error: fieldError, rightElement }) => (
+    <div className="form-control group">
+      <label className="label">
+        <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label}</span>
+      </label>
+      <div className="relative">
+        <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary group-focus-within:scale-110 transition-transform">
+          <Icon size={18} />
+        </div>
+        <input
+          type={type}
+          placeholder={placeholder}
+          className={`input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 
+            ${fieldError ? 'border-red-400 focus:border-red-500' : 'border-gray-200 focus:border-primary'} 
+            focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300`}
+          value={value}
+          onChange={onChange}
+          required
+        />
+        {rightElement}
+      </div>
+      {fieldError && (
+        <label className="label">
+          <span className="label-text-alt text-red-500 font-medium">{fieldError}</span>
+        </label>
+      )}
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl w-full space-y-8">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      
+      {/* Animated Background Elements (Same as Login) */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float"></div>
+        <div className="absolute top-40 right-20 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+        <div className="absolute -bottom-20 left-40 w-72 h-72 bg-indigo-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style={{animationDelay: '4s'}}></div>
+      </div>
+
+      {/* Back Button */}
+      <button
+        onClick={() => navigate('/')}
+        className="fixed top-6 right-6 btn btn-ghost btn-sm gap-2 z-50 hover:bg-white/80 transition-all duration-300 shadow-md"
+      >
+        <FaArrowRight className="transform rotate-180" /> Back
+      </button>
+
+      <div className="max-w-5xl w-full space-y-8 relative z-10">
+        
         {/* Header */}
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
+        <div className="text-center animate-fadeIn space-y-2">
+          <h1 className="text-4xl md:text-5xl font-black text-gray-900 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark">
             Join Event Loop
           </h1>
-          <p className="text-lg text-gray-600">
-            I am a <span className="text-primary font-semibold">_____</span>
+          <p className="text-lg text-gray-600 font-medium">
+            Create your account to get started
           </p>
         </div>
 
-        {/* User Type Selection */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Student Card */}
-            <button
-              type="button"
-              onClick={() => setSelectedType(USER_TYPES.STUDENT)}
-              className={`relative p-6 rounded-xl border-2 transition-all duration-300 transform hover:scale-105 ${
-                selectedType === USER_TYPES.STUDENT
-                  ? 'border-primary bg-green-50 shadow-lg'
-                  : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-              }`}
-            >
-              {selectedType === USER_TYPES.STUDENT && (
-                <div className="absolute top-3 right-3">
-                  <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
+        {/* Main Card */}
+        <div className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-8 md:p-10 space-y-8 border border-white/20 animate-slideInUp">
+          
+          {/* User Type Selection */}
+          <div className="space-y-4">
+             <label className="label justify-center">
+                <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">I am a...</span>
+             </label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                { type: USER_TYPES.STUDENT, icon: FaUserGraduate, label: 'Student', desc: 'Discover events' },
+                { type: USER_TYPES.FACULTY, icon: FaChalkboardTeacher, label: 'Faculty', desc: 'Staff & Professors' },
+                { type: USER_TYPES.VENDOR, icon: FaStore, label: 'Vendor', desc: 'Partner with us' }
+              ].map((item) => (
+                <button
+                  key={item.type}
+                  type="button"
+                  onClick={() => setSelectedType(item.type)}
+                  className={`relative p-6 rounded-2xl border-2 transition-all duration-300 flex flex-col items-center space-y-3 group hover:-translate-y-1 hover:shadow-lg
+                    ${selectedType === item.type 
+                      ? 'border-primary bg-primary/5 ring-4 ring-primary/10' 
+                      : 'border-gray-200 hover:border-primary/60 bg-white'}`}
+                >
+                  <div className={`text-4xl transition-colors duration-300 ${selectedType === item.type ? 'text-primary' : 'text-gray-400 group-hover:text-primary'}`}>
+                    <item.icon />
                   </div>
-                </div>
-              )}
-              <div className="flex flex-col items-center space-y-3">
-                <FaUserGraduate className={`text-5xl ${selectedType === USER_TYPES.STUDENT ? 'text-primary' : 'text-gray-400'}`} />
-                <h3 className="font-semibold text-lg text-gray-900">Student</h3>
-                <p className="text-sm text-gray-500 text-center">Join to discover campus events</p>
-              </div>
-            </button>
-
-            {/* Faculty Card */}
-            <button
-              type="button"
-              onClick={() => setSelectedType(USER_TYPES.FACULTY)}
-              className={`relative p-6 rounded-xl border-2 transition-all duration-300 transform hover:scale-105 ${
-                selectedType === USER_TYPES.FACULTY
-                  ? 'border-primary bg-green-50 shadow-lg'
-                  : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-              }`}
-            >
-              {selectedType === USER_TYPES.FACULTY && (
-                <div className="absolute top-3 right-3">
-                  <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
+                  <div className="text-center">
+                    <h3 className={`font-bold text-lg ${selectedType === item.type ? 'text-gray-900' : 'text-gray-700'}`}>{item.label}</h3>
+                    <p className="text-sm text-gray-500">{item.desc}</p>
                   </div>
-                </div>
-              )}
-              <div className="flex flex-col items-center space-y-3">
-                <FaChalkboardTeacher className={`text-5xl ${selectedType === USER_TYPES.FACULTY ? 'text-primary' : 'text-gray-400'}`} />
-                <h3 className="font-semibold text-lg text-gray-900">Faculty</h3>
-                <p className="text-sm text-gray-500 text-center">Staff, TAs & Professors</p>
-              </div>
-            </button>
-
-            {/* Vendor Card */}
-            <button
-              type="button"
-              onClick={() => setSelectedType(USER_TYPES.VENDOR)}
-              className={`relative p-6 rounded-xl border-2 transition-all duration-300 transform hover:scale-105 ${
-                selectedType === USER_TYPES.VENDOR
-                  ? 'border-primary bg-green-50 shadow-lg'
-                  : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-              }`}
-            >
-              {selectedType === USER_TYPES.VENDOR && (
-                <div className="absolute top-3 right-3">
-                  <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                </div>
-              )}
-              <div className="flex flex-col items-center space-y-3">
-                <FaStore className={`text-5xl ${selectedType === USER_TYPES.VENDOR ? 'text-primary' : 'text-gray-400'}`} />
-                <h3 className="font-semibold text-lg text-gray-900">Vendor</h3>
-                <p className="text-sm text-gray-500 text-center">Partner with our campus</p>
-              </div>
-            </button>
+                  {selectedType === item.type && (
+                    <div className="absolute top-3 right-3 text-primary animate-scaleIn">
+                      <FaCheckCircle />
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Dynamic Form */}
           {selectedType && (
-            <form onSubmit={handleSubmit} className="space-y-6 animate-fadeIn">
-              <div className="h-px bg-gray-200 my-8"></div>
+            <form onSubmit={handleSubmit} className="space-y-8 animate-fadeIn">
+              <div className="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent"></div>
 
+              {/* Alerts */}
               {error && (
-                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg animate-shake">
+                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl animate-shake">
                   <div className="flex items-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-red-500 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
                     <span className="text-red-700 font-medium">{error}</span>
                   </div>
                 </div>
               )}
 
               {success && (
-                <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg">
+                <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-xl">
                   <div className="flex items-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-500 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
                     <span className="text-green-700 font-medium">{success}</span>
                   </div>
                 </div>
               )}
 
-              {/* Student/Faculty Form */}
-              {(selectedType === USER_TYPES.STUDENT || selectedType === USER_TYPES.FACULTY) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">First Name</span>
-                    </label>
-                    <div className="relative">
-                      <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type="text"
-                        placeholder="John"
-                        className="input input-bordered w-full pl-10"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Last Name</span>
-                    </label>
-                    <div className="relative">
-                      <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type="text"
-                        placeholder="Doe"
-                        className="input input-bordered w-full pl-10"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">GUC Email</span>
-                    </label>
-                    <div className="relative">
-                      <FaEnvelope className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                {/* Student/Faculty Specific Fields */}
+                {(selectedType === USER_TYPES.STUDENT || selectedType === USER_TYPES.FACULTY) && (
+                  <>
+                    <InputField 
+                      label="First Name" 
+                      icon={FaUser} 
+                      placeholder="John"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                    />
+                    <InputField 
+                      label="Last Name" 
+                      icon={FaUser} 
+                      placeholder="Doe"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                    />
+                    <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                      <InputField 
+                        label="GUC Email" 
+                        icon={FaEnvelope} 
                         type="email"
                         placeholder="name@guc.edu.eg"
-                        className="input input-bordered w-full pl-10"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        required
+                        error={email && !email.endsWith('guc.edu.eg') ? "Must be a valid GUC email" : ""}
                       />
-                    </div>
-                    {email && !email.endsWith('guc.edu.eg') && (
-                      <label className="label">
-                        <span className="label-text-alt text-error">Must end with guc.edu.eg (e.g., name@guc.edu.eg or name@student.guc.edu.eg)</span>
-                      </label>
-                    )}
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">GUC ID</span>
-                    </label>
-                    <div className="relative">
-                      <FaIdCard className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type="text"
-                        placeholder="12-3456"
-                        className="input input-bordered w-full pl-10"
+                      <InputField 
+                        label="GUC ID" 
+                        icon={FaIdCard} 
+                        placeholder="XX-XXXX"
                         value={gucId}
                         onChange={(e) => setGucId(e.target.value)}
-                        required
                       />
                     </div>
-                  </div>
-
-                  {selectedType === USER_TYPES.FACULTY && (
-                    <div className="form-control md:col-span-2">
-                      <label className="label">
-                        <span className="label-text font-semibold">Role</span>
-                      </label>
-                      <select
-                        className="select select-bordered w-full"
-                        value={role}
-                        onChange={(e) => setRole(e.target.value)}
-                        required
-                      >
-                        <option value="staff">Staff</option>
-                        <option value="ta">Teaching Assistant</option>
-                        <option value="professor">Professor</option>
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Password</span>
-                    </label>
-                    <div className="relative">
-                      <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        placeholder="••••••••"
-                        className="input input-bordered w-full pl-10 pr-10"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                      >
-                        {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Confirm Password</span>
-                    </label>
-                    <div className="relative">
-                      <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type={showConfirmPassword ? "text" : "password"}
-                        placeholder="••••••••"
-                        className="input input-bordered w-full pl-10 pr-10"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                      >
-                        {showConfirmPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
-                      </button>
-                    </div>
-                    {password && confirmPassword && password !== confirmPassword && (
-                      <label className="label">
-                        <span className="label-text-alt text-error">Passwords do not match</span>
-                      </label>
+                    {selectedType === USER_TYPES.FACULTY && (
+                      <div className="form-control group md:col-span-2">
+                        <label className="label">
+                          <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">Role</span>
+                        </label>
+                        <div className="relative">
+                          <FaChalkboardTeacher className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary z-10" size={18} />
+                          <select
+                            className="select select-bordered w-full pl-12 pr-4 py-4 h-auto min-h-[3.5rem] text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+                            value={role}
+                            onChange={(e) => setRole(e.target.value)}
+                          >
+                            <option value="staff">Staff</option>
+                            <option value="ta">Teaching Assistant</option>
+                            <option value="professor">Professor</option>
+                          </select>
+                        </div>
+                      </div>
                     )}
-                  </div>
-                </div>
-              )}
+                  </>
+                )}
 
-              {/* Vendor Form */}
-              {selectedType === USER_TYPES.VENDOR && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="form-control md:col-span-2">
-                    <label className="label">
-                      <span className="label-text font-semibold">Company Name</span>
-                    </label>
-                    <div className="relative">
-                      <FaBuilding className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type="text"
+                {/* Vendor Specific Fields */}
+                {selectedType === USER_TYPES.VENDOR && (
+                  <>
+                    <div className="md:col-span-2">
+                      <InputField 
+                        label="Company Name" 
+                        icon={FaBuilding} 
                         placeholder="Your Company Name"
-                        className="input input-bordered w-full pl-10"
                         value={companyName}
                         onChange={(e) => setCompanyName(e.target.value)}
-                        required
                       />
                     </div>
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Email</span>
-                    </label>
-                    <div className="relative">
-                      <FaEnvelope className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
+                    <div className="md:col-span-2">
+                      <InputField 
+                        label="Business Email" 
+                        icon={FaEnvelope} 
                         type="email"
                         placeholder="company@example.com"
-                        className="input input-bordered w-full pl-10"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        required
                       />
                     </div>
-                  </div>
+                  </>
+                )}
 
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Password</span>
-                    </label>
-                    <div className="relative">
-                      <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        placeholder="••••••••"
-                        className="input input-bordered w-full pl-10 pr-10"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                      >
-                        {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
-                      </button>
+                {/* Password Fields (Common) */}
+                <InputField 
+                  label="Password" 
+                  icon={FaLock} 
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Create a password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  rightElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-primary transition-colors"
+                    >
+                      {showPassword ? <FaEyeSlash size={20} /> : <FaEye size={20} />}
+                    </button>
+                  }
+                />
+                <InputField 
+                  label="Confirm Password" 
+                  icon={FaLock} 
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Confirm your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  error={password && confirmPassword && password !== confirmPassword ? "Passwords do not match" : ""}
+                  rightElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-primary transition-colors"
+                    >
+                      {showConfirmPassword ? <FaEyeSlash size={20} /> : <FaEye size={20} />}
+                    </button>
+                  }
+                />
+
+                {/* Vendor Files */}
+                {selectedType === USER_TYPES.VENDOR && (
+                  <>
+                     <div className="form-control group">
+                        <label className="label">
+                            <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">Tax Card</span>
+                        </label>
+                        <div className="relative border-2 border-dashed border-gray-300 rounded-xl p-4 hover:border-primary transition-colors bg-gray-50/50">
+                            <input
+                                ref={taxCardInputRef}
+                                type="file"
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                onChange={(e) => handleFileChange(e, setTaxCard)}
+                                accept=".pdf,.jpg,.jpeg,.png"
+                            />
+                            <div className="flex items-center justify-center space-x-2 text-gray-500">
+                                <FaFileUpload className="text-primary" />
+                                <span className="text-sm truncate max-w-[200px]">
+                                    {taxCard ? taxCard.name : "Upload Tax Card"}
+                                </span>
+                            </div>
+                            {taxCard && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {e.preventDefault(); clearTaxCard();}}
+                                    className="absolute top-2 right-2 text-red-500 hover:bg-red-50 rounded-full p-1 z-10"
+                                >
+                                    ✕
+                                </button>
+                            )}
+                        </div>
                     </div>
-                  </div>
 
-                  <div className="form-control md:col-span-2">
-                    <label className="label">
-                      <span className="label-text font-semibold">Confirm Password</span>
-                    </label>
-                    <div className="relative">
-                      <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                      <input
-                        type={showConfirmPassword ? "text" : "password"}
-                        placeholder="••••••••"
-                        className="input input-bordered w-full pl-10 pr-10"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                      >
-                        {showConfirmPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
-                      </button>
+                    <div className="form-control group">
+                        <label className="label">
+                            <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">Company Logo</span>
+                        </label>
+                        <div className="relative border-2 border-dashed border-gray-300 rounded-xl p-4 hover:border-primary transition-colors bg-gray-50/50">
+                            <input
+                                ref={logoInputRef}
+                                type="file"
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                onChange={(e) => handleFileChange(e, setLogo)}
+                                accept=".jpg,.jpeg,.png,.svg"
+                            />
+                            <div className="flex items-center justify-center space-x-2 text-gray-500">
+                                <FaFileUpload className="text-primary" />
+                                <span className="text-sm truncate max-w-[200px]">
+                                    {logo ? logo.name : "Upload Logo"}
+                                </span>
+                            </div>
+                            {logo && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {e.preventDefault(); clearLogo();}}
+                                    className="absolute top-2 right-2 text-red-500 hover:bg-red-50 rounded-full p-1 z-10"
+                                >
+                                    ✕
+                                </button>
+                            )}
+                        </div>
                     </div>
-                    {password && confirmPassword && password !== confirmPassword && (
-                      <label className="label">
-                        <span className="label-text-alt text-error">Passwords do not match</span>
-                      </label>
-                    )}
-                  </div>
+                  </>
+                )}
+              </div>
 
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Tax Card</span>
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        ref={taxCardInputRef}
-                        type="file"
-                        className="file-input file-input-bordered w-full"
-                        onChange={(e) => handleFileChange(e, setTaxCard)}
-                        accept=".pdf,.jpg,.jpeg,.png"
-                      />
-                      {taxCard && (
-                        <button
-                          type="button"
-                          onClick={clearTaxCard}
-                          className="btn btn-error btn-outline"
-                          title="Clear file"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </div>
-                    {taxCard && (
-                      <label className="label">
-                        <span className="label-text-alt text-success flex items-center gap-1">
-                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                          </svg>
-                          {taxCard.name}
-                        </span>
-                      </label>
-                    )}
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Company Logo</span>
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        ref={logoInputRef}
-                        type="file"
-                        className="file-input file-input-bordered w-full"
-                        onChange={(e) => handleFileChange(e, setLogo)}
-                        accept=".jpg,.jpeg,.png,.svg"
-                      />
-                      {logo && (
-                        <button
-                          type="button"
-                          onClick={clearLogo}
-                          className="btn btn-error btn-outline"
-                          title="Clear file"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </div>
-                    {logo && (
-                      <label className="label">
-                        <span className="label-text-alt text-success flex items-center gap-1">
-                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                          </svg>
-                          {logo.name}
-                        </span>
-                      </label>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Vendor Document Info */}
               {selectedType === USER_TYPES.VENDOR && (
-                <div className="alert alert-info">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                  <div>
-                    <p className="text-sm">
-                      <strong>Important:</strong> To complete verification and gain full access, 
-                      please upload your tax card and company logo from your vendor profile after registration.
-                    </p>
-                  </div>
+                <div className="alert bg-blue-50 border-blue-200 text-blue-800 rounded-xl">
+                  <FaStore className="flex-shrink-0" />
+                  <span className="text-sm">Tax card and logo can also be uploaded later from your profile.</span>
                 </div>
               )}
 
@@ -614,29 +455,37 @@ export default function Register() {
               <button
                 type="submit"
                 disabled={!isFormValid() || isLoading}
-                className={`btn w-full text-white text-lg py-3 h-auto transition-all duration-300 ${
+                className={`btn w-full text-white text-lg py-7 h-auto rounded-xl font-bold shadow-lg transition-all duration-300 group relative overflow-hidden mt-8 ${
                   isFormValid() && !isLoading
-                    ? 'bg-primary hover:bg-primary-dark border-primary hover:border-primary-dark'
+                    ? 'bg-gradient-to-r from-primary to-primary-dark hover:shadow-2xl hover:shadow-primary/50 hover:-translate-y-1 border-0'
                     : 'btn-disabled bg-gray-300'
                 }`}
               >
-                {isLoading ? (
-                  <>
-                    <span className="loading loading-spinner"></span>
-                    Processing...
-                  </>
-                ) : (
-                  getButtonText()
+                <span className="relative z-10 flex items-center justify-center">
+                  {isLoading ? (
+                    <>
+                      <span className="loading loading-spinner mr-2"></span>
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      Create Account
+                      <FaArrowRight className="ml-2 group-hover:translate-x-2 transition-transform duration-300" />
+                    </>
+                  )}
+                </span>
+                {!isLoading && isFormValid() && (
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary-dark to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 )}
               </button>
 
-              <div className="text-center pt-4">
-                <p className="text-gray-600">
+              <div className="text-center">
+                <p className="text-gray-600 font-medium">
                   Already have an account?{' '}
                   <button
                     type="button"
                     onClick={() => navigate('/login')}
-                    className="text-primary hover:text-primary-dark font-semibold hover:underline"
+                    className="text-primary hover:text-primary-dark font-bold hover:underline transition-colors"
                   >
                     Log In
                   </button>

@@ -46,6 +46,9 @@ export default function EventsBrowse() {
     setLoading(true);
     setError("");
     try {
+      const token = localStorage.getItem('token');
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
       const params = new URLSearchParams();
       if (viewMode === 'upcoming') params.append('upcoming', 'true');
       else if (viewMode === 'past') params.append('upcoming', 'false');
@@ -62,7 +65,7 @@ export default function EventsBrowse() {
         params.append("order", sortOption === 'date-asc' ? 'asc' : 'desc');
       }
 
-      const response = await fetch(`${API_BASE}/events?${params}`);
+      const response = await fetch(`${API_BASE}/events?${params}`, { headers });
       if (!response.ok) throw new Error("Failed to fetch events");
       setEvents(await response.json() || []);
     } catch (err) {

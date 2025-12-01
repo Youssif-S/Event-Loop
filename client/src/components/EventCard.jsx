@@ -23,13 +23,24 @@ export default function EventCard({ event, isFavorite, onToggleFavorite, onClick
     return styles[type] || "bg-gray-100 text-gray-800";
   };
 
+  const getBannerColor = (type) => {
+    const colors = {
+      bazaar: "bg-orange-500",
+      conference: "bg-purple-500",
+      trip: "bg-green-500",
+      workshop: "bg-blue-500",
+      booth: "bg-teal-500",
+    };
+    return colors[type] || "bg-gray-500";
+  };
+
   return (
     <div 
       onClick={onClick}
       className="group bg-white rounded-2xl shadow-md hover:shadow-xl transform hover:-translate-y-1 border border-gray-200 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col h-full"
     >
       {/* Top Banner (Color bar based on type) */}
-      <div className={`h-2 ${getTypeStyle(event.type).split(' ')[0].replace('100', '500')}`} />
+      <div className={`h-2 ${getBannerColor(event.type)}`} />
       
       <div className="p-6 flex-1 flex flex-col">
         {/* Header: Type Badge & Favorite */}
