@@ -1,42 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaCertificate } from 'react-icons/fa';
+import { FaCertificate, FaCalendarAlt, FaHistory, FaInbox } from 'react-icons/fa';
+import EventCard from '../components/EventCard';
+import toast from 'react-hot-toast';
 
 const API_BASE = 'http://localhost:4000/api';
 
 export default function MyEvents() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [email, setEmail] = useState('');
-  const [upcoming, setUpcoming] = useState([]);
-  const [past, setPast] = useState([]);
+  const [activeTab, setActiveTab] = useState('upcoming');
+  const [events, setEvents] = useState({ upcoming: [], past: [] });
   const [requestingCert, setRequestingCert] = useState({});
-
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
 
   useEffect(() => {
     const load = async () => {
       try {
         setLoading(true);
-        setError('');
-        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-        const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
-        if (userStr) {
-          try { setEmail(JSON.parse(userStr)?.email || ''); } catch {}
-        }
-        const res = await fetch('http://localhost:4000/api/events/my-registrations', {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${API_BASE}/events/my-registrations`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.message || 'Failed to load your events');
-        }
+
+        if (!res.ok) throw new Error('Failed to load events');
+
         const data = await res.json();
-        setUpcoming(data.upcoming || []);
-        setPast(data.past || []);
+        setEvents({
+          upcoming: data.upcoming || [],
+          past: data.past || []
+        });
       } catch (e) {
-        setError(e.message || 'Failed to load your events');
+        toast.error('Failed to load your events');
       } finally {
         setLoading(false);
       }
@@ -44,150 +38,127 @@ export default function MyEvents() {
     load();
   }, []);
 
-  const formatDate = (dateString) => new Date(dateString).toLocaleString('en-US', {
-    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
-  });
+  const handleRequestCertificate = async (eventId, eventTitle, e) => {
+    e.stopPropagation();
 
-  const handleRequestCertificate = async (eventId, eventTitle) => {
-    const confirmed = window.confirm(
-      `Request Certificate of Attendance for "${eventTitle}"?\n\n` +
-      'The certificate will be sent to your email address.'
-    );
-    
-    if (!confirmed) return;
+    if (!window.confirm(`Request Certificate for "${eventTitle}"?`)) return;
 
     setRequestingCert(prev => ({ ...prev, [eventId]: true }));
-    
+    const toastId = toast.loading('Requesting certificate...');
+
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`${API_BASE}/events/${eventId}/request-certificate`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
-      
+
       const data = await res.json();
-      
+
       if (res.ok) {
-        alert(`✅ Certificate sent successfully!\n\nYour Certificate of Attendance has been sent to ${data.email}.\n\nPlease check your email inbox (and spam folder if needed).`);
+        toast.success(`Certificate sent to ${data.email}`, { id: toastId });
       } else {
-        alert(data.message || 'Failed to request certificate');
+        toast.error(data.message || 'Failed to request certificate', { id: toastId });
       }
     } catch (err) {
-      alert('Error requesting certificate: ' + err.message);
+      toast.error('Error requesting certificate', { id: toastId });
     } finally {
       setRequestingCert(prev => ({ ...prev, [eventId]: false }));
     }
   };
 
-  const EventCard = ({ item, isPast = false }) => {
-    const eventId = item._id || item.id;
-    const eventEnd = item.endAt ? new Date(item.endAt) : new Date(item.startAt);
-    const hasEnded = eventEnd < new Date();
-    const isWorkshop = item.type === 'workshop';
-    const canGetCertificate = isPast && isWorkshop && hasEnded;
-    
-    return (
-      <div className="rounded-xl border border-gray-200 p-4 shadow-sm bg-white hover:shadow-md transition-shadow">
-        <div className="flex items-start justify-between">
-          <h3 className="text-lg font-semibold">{item.title}</h3>
-          <div className="flex gap-2">
-            {item.type && <span className="badge badge-sm">{item.type}</span>}
-            {canGetCertificate && (
-              <span className="badge badge-sm bg-green-100 text-green-700 border-green-200">
-                Certificate Available
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="mt-2 text-sm text-gray-600">
-          <div><span className="font-medium">Date:</span> {formatDate(item.startAt)}</div>
-          {item.endAt && <div><span className="font-medium">Ends:</span> {formatDate(item.endAt)}</div>}
-          <div><span className="font-medium">Location:</span> {item.location || 'TBA'}</div>
-        </div>
-        <div className="mt-3 flex gap-2">
-          <button 
-            className="btn btn-primary btn-sm flex-grow" 
-            onClick={() => navigate(`/events/${eventId}`)}
-          >
-            View Event
-          </button>
-          {canGetCertificate && (
-            <button
-              className="btn btn-sm bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700 flex items-center gap-1"
-              onClick={() => handleRequestCertificate(eventId, item.title)}
-              disabled={requestingCert[eventId]}
-            >
-              {requestingCert[eventId] ? (
-                <span className="loading loading-spinner loading-xs"></span>
-              ) : (
-                <>
-                  <FaCertificate /> Certificate
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  };
+  // Helper to adapt API response to EventCard props if needed
+  // The API returns event objects directly in upcoming/past arrays usually
+  // If structure differs, we map it here. Assuming structure is compatible for now.
+
+  const currentEvents = activeTab === 'upcoming' ? events.upcoming : events.past;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8 flex items-start justify-between">
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-end gap-4">
         <div>
-          <h1 className="text-4xl font-bold mb-2">My Events</h1>
-          <p className="text-gray-600">{email ? `Showing events for: ${email}` : 'View and manage your registered events'}</p>
+          <h1 className="text-4xl font-black mb-2">My Events</h1>
+          <p className="text-base-content/60 text-lg">Manage your registrations and history</p>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard')}
-          className="text-blue-600 hover:underline bg-transparent p-0 border-none shadow-none outline-none focus:outline-none active:outline-none appearance-none cursor-pointer"
-        >
-          ← Back to Dashboard
-        </button>
+
+        <div className="tabs tabs-boxed bg-base-100 p-2 rounded-2xl shadow-sm">
+          <a
+            className={`tab tab-lg rounded-xl transition-all duration-300 ${activeTab === 'upcoming' ? 'tab-active bg-primary text-white shadow-md' : ''}`}
+            onClick={() => setActiveTab('upcoming')}
+          >
+            <FaCalendarAlt className="mr-2" /> Upcoming
+            <span className="ml-2 badge badge-sm bg-white/20 border-0 text-current">{events.upcoming.length}</span>
+          </a>
+          <a
+            className={`tab tab-lg rounded-xl transition-all duration-300 ${activeTab === 'past' ? 'tab-active bg-secondary text-white shadow-md' : ''}`}
+            onClick={() => setActiveTab('past')}
+          >
+            <FaHistory className="mr-2" /> Past
+            <span className="ml-2 badge badge-sm bg-white/20 border-0 text-current">{events.past.length}</span>
+          </a>
+        </div>
       </div>
 
-      {error && (
-        <div className="alert alert-error mb-6">
-          <span>{error}</span>
-        </div>
-      )}
-
       {loading ? (
-        <div className="py-12 text-gray-500">Loading your events…</div>
+        <div className="min-h-[400px] flex justify-center items-center">
+          <span className="loading loading-spinner loading-lg text-primary"></span>
+        </div>
+      ) : currentEvents.length === 0 ? (
+        <div className="card bg-base-100 shadow-xl border border-base-200 rounded-[2.5rem] py-20 text-center">
+          <div className="card-body items-center">
+            <div className="w-24 h-24 bg-base-200 rounded-full flex items-center justify-center mb-6">
+              <FaInbox className="text-4xl text-base-content/20" />
+            </div>
+            <h3 className="text-2xl font-bold mb-2">No events found</h3>
+            <p className="text-base-content/60 mb-8">You haven't registered for any {activeTab} events yet.</p>
+            <button onClick={() => navigate('/events/browse')} className="btn btn-primary btn-lg rounded-full px-8">
+              Browse Events
+            </button>
+          </div>
+        </div>
       ) : (
-        <div>
-          <section className="mb-10">
-            <h2 className="text-2xl font-semibold mb-3">
-              Upcoming <span className="badge badge-outline align-middle ml-2">{upcoming.length}</span>
-            </h2>
-            {upcoming.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {upcoming.map((item) => (
-                  <EventCard key={item._id || item.id} item={item} isPast={false} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-gray-500">No upcoming events registered.</div>
-            )}
-          </section>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {currentEvents.map((event) => {
+            // Check certificate eligibility
+            const isWorkshop = event.type === 'workshop';
+            const eventEnd = event.endAt ? new Date(event.endAt) : new Date(event.startAt);
+            const hasEnded = eventEnd < new Date();
+            const canGetCertificate = activeTab === 'past' && isWorkshop && hasEnded;
 
-          <section>
-            <h2 className="text-2xl font-semibold mb-3">
-              Past <span className="badge badge-outline align-middle ml-2">{past.length}</span>
-            </h2>
-            {past.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {past.map((item) => (
-                  <EventCard key={item._id || item.id} item={item} isPast={true} />
-                ))}
+            return (
+              <div key={event._id} className="relative group h-full">
+                <EventCard
+                  event={event}
+                  isFavorite={false} // Favorites handled in browse page, or we can fetch here too
+                  onToggleFavorite={(id, e) => { e.stopPropagation(); /* Optional: implement fav toggle */ }}
+                  onClick={() => navigate(`/events/${event._id}`)}
+                />
+
+                {/* Certificate Overlay/Button for Past Events */}
+                {canGetCertificate && (
+                  <div className="absolute top-4 right-4 z-10">
+                    <button
+                      onClick={(e) => handleRequestCertificate(event._id, event.title, e)}
+                      disabled={requestingCert[event._id]}
+                      className="btn btn-sm btn-success shadow-lg gap-2 rounded-full border-2 border-white"
+                      title="Get Certificate"
+                    >
+                      {requestingCert[event._id] ? (
+                        <span className="loading loading-spinner loading-xs"></span>
+                      ) : (
+                        <>
+                          <FaCertificate /> Certificate
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="text-gray-500">No past events.</div>
-            )}
-          </section>
+            );
+          })}
         </div>
       )}
     </div>
