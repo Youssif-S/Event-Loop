@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   FaArrowLeft, FaCreditCard, FaCheckCircle, FaExclamationTriangle, 
   FaClock, FaHistory, FaBan, FaMapMarkerAlt, FaCalendarAlt, 
-  FaMoneyBillWave, FaReceipt, FaRedo, FaStore, FaBuilding // Fixed FaReceipt here
+  FaMoneyBillWave, FaReceipt, FaRedo, FaStore, FaBuilding
 } from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -229,19 +229,19 @@ export default function VendorPayments() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-indigo-50 to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex items-center justify-center">
         <div className="loading loading-spinner loading-lg text-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-indigo-50 to-blue-50 flex flex-col relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex flex-col relative overflow-hidden">
       
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
-        <div className="absolute bottom-40 right-20 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+        <div className="absolute top-20 left-10 w-96 h-96 bg-emerald-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
       </div>
 
       <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
@@ -250,10 +250,10 @@ export default function VendorPayments() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4 animate-fadeIn">
           <div>
             <div className="flex items-center gap-3 mb-2">
-               <div className="p-2 bg-purple-100 rounded-xl text-purple-600">
+               <div className="p-2 bg-emerald-100 rounded-xl text-emerald-600">
                   <FaMoneyBillWave size={24} />
                </div>
-               <h1 className="text-4xl md:text-5xl font-black text-gray-900 bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-indigo-600 pb-2">
+               <h1 className="text-4xl md:text-5xl font-black text-gray-900 bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600 pb-2">
                  Payment Center
                </h1>
             </div>
@@ -271,15 +271,15 @@ export default function VendorPayments() {
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate-slideInUp">
-           <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-purple-100 flex items-center gap-4">
-              <div className="p-3 bg-purple-100 text-purple-600 rounded-xl"><FaClock size={24} /></div>
+           <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-emerald-100 flex items-center gap-4">
+              <div className="p-3 bg-emerald-100 text-emerald-600 rounded-xl"><FaClock size={24} /></div>
               <div>
                  <p className="text-sm font-bold text-gray-500 uppercase">Pending</p>
                  <p className="text-3xl font-black text-gray-900">{pendingPayments.length}</p>
               </div>
            </div>
-           <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-indigo-100 flex items-center gap-4">
-              <div className="p-3 bg-indigo-100 text-indigo-600 rounded-xl"><FaHistory size={24} /></div>
+           <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-teal-100 flex items-center gap-4">
+              <div className="p-3 bg-teal-100 text-teal-600 rounded-xl"><FaHistory size={24} /></div>
               <div>
                  <p className="text-sm font-bold text-gray-500 uppercase">History</p>
                  <p className="text-3xl font-black text-gray-900">{paymentHistory.length}</p>
@@ -307,13 +307,13 @@ export default function VendorPayments() {
            <div className="bg-white/50 backdrop-blur p-1.5 rounded-2xl border border-white/60 shadow-sm inline-flex">
               <button 
                  onClick={() => setActiveTab('pending')}
-                 className={`px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 ${activeTab === 'pending' ? 'bg-white text-purple-600 shadow-md' : 'text-gray-500 hover:text-purple-500'}`}
+                 className={`px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 ${activeTab === 'pending' ? 'bg-white text-emerald-600 shadow-md' : 'text-gray-500 hover:text-emerald-500'}`}
               >
                  <FaClock /> Pending
               </button>
               <button 
                  onClick={() => setActiveTab('history')}
-                 className={`px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 ${activeTab === 'history' ? 'bg-white text-indigo-600 shadow-md' : 'text-gray-500 hover:text-indigo-500'}`}
+                 className={`px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 ${activeTab === 'history' ? 'bg-white text-teal-600 shadow-md' : 'text-gray-500 hover:text-teal-500'}`}
               >
                  <FaHistory /> History
               </button>
@@ -341,14 +341,14 @@ export default function VendorPayments() {
                     <div 
                       key={app._id} 
                       className={`bg-white rounded-3xl shadow-lg overflow-hidden border-2 transition-transform hover:-translate-y-1 duration-300 flex flex-col ${
-                        isExpired ? 'border-red-200' : isUrgent ? 'border-orange-200' : 'border-purple-100'
+                        isExpired ? 'border-red-200' : isUrgent ? 'border-orange-200' : 'border-emerald-100'
                       }`}
                     >
                       {/* Card Header */}
                       <div className={`p-6 ${
                         isExpired ? 'bg-gradient-to-r from-red-500 to-red-600' : 
                         isUrgent ? 'bg-gradient-to-r from-orange-400 to-red-400' : 
-                        'bg-gradient-to-r from-purple-500 to-indigo-600'
+                        'bg-gradient-to-r from-emerald-500 to-teal-600'
                       } text-white`}>
                         <div className="flex justify-between items-start mb-4">
                            <span className="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
@@ -375,7 +375,7 @@ export default function VendorPayments() {
                            ))}
                            <div className="border-t border-gray-200 my-2 pt-2 flex justify-between items-center">
                               <span className="text-gray-800 font-bold">Total</span>
-                              <span className="text-2xl font-black text-purple-600">{breakdown.total} EGP</span>
+                              <span className="text-2xl font-black text-emerald-600">{breakdown.total} EGP</span>
                            </div>
                         </div>
 
@@ -391,7 +391,7 @@ export default function VendorPayments() {
                           className={`btn w-full rounded-xl border-none text-white shadow-lg mt-auto ${
                             isExpired ? 'btn-disabled bg-gray-300' : 
                             isUrgent ? 'bg-gradient-to-r from-orange-500 to-red-500 hover:shadow-orange-500/30' : 
-                            'bg-gradient-to-r from-purple-500 to-indigo-600 hover:shadow-purple-500/30'
+                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:shadow-emerald-500/30'
                           }`}
                         >
                           {processingId === app._id ? <span className="loading loading-spinner"></span> : <><FaCreditCard /> Pay Now</>}
@@ -432,7 +432,7 @@ export default function VendorPayments() {
                       {paymentHistory.map((app) => {
                         const isPaid = app.paymentStatus === 'paid';
                         return (
-                          <tr key={app._id} className="hover:bg-purple-50/50 transition-colors border-b border-gray-100 last:border-0">
+                          <tr key={app._id} className="hover:bg-emerald-50/50 transition-colors border-b border-gray-100 last:border-0">
                             <td>
                               <div className="font-bold text-gray-800">
                                 {app.type === 'bazaar' ? (app.bazaarId?.title || 'Bazaar') : 'Platform Booth'}
@@ -444,7 +444,7 @@ export default function VendorPayments() {
                                 {app.type === 'bazaar' ? 'Bazaar' : 'Platform'}
                               </span>
                             </td>
-                            <td className="font-bold text-purple-700">{app.paymentAmount} EGP</td>
+                            <td className="font-bold text-emerald-700">{app.paymentAmount} EGP</td>
                             <td className="text-sm text-gray-600">{isPaid ? formatDate(app.paidAt) : '—'}</td>
                             <td className="text-center">
                               {isPaid ? (

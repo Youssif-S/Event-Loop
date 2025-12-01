@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { 
+  FaArrowLeft, FaStore, FaBuilding, FaGift, 
+  FaClock, FaCheckCircle, FaTimesCircle, FaTrash, 
+  FaCreditCard, FaMapMarkerAlt, FaUsers, FaCalendarAlt
+} from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
 
-// Helper function to get token from localStorage or sessionStorage
 const getToken = () => {
   return localStorage.getItem('token') || sessionStorage.getItem('token');
 };
 
 export default function VendorApplications() {
   const navigate = useNavigate();
-  console.debug('[VendorApplications] render');
   
   const [bazaarApplications, setBazaarApplications] = useState({ pending: [], approved: [], rejected: [] });
   const [platformApplications, setPlatformApplications] = useState({ pending: [], approved: [], rejected: [] });
@@ -26,25 +29,15 @@ export default function VendorApplications() {
   const fetchApplications = async () => {
     setLoading(true);
     setError('');
-    console.debug('[VendorApplications] fetching applications');
 
     try {
       const token = getToken();
       
-      // Fetch bazaar applications
-      const bazaarResponse = await fetch(`${API_BASE}/bazaars/applications/my`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      
-      // Fetch platform booth applications
-      const platformResponse = await fetch(`${API_BASE}/platform-booth/applications/my`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      // Fetch loyalty program applications
-      const loyaltyResponse = await fetch(`${API_BASE}/loyalty-program/applications/my`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const [bazaarResponse, platformResponse, loyaltyResponse] = await Promise.all([
+        fetch(`${API_BASE}/bazaars/applications/my`, { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch(`${API_BASE}/platform-booth/applications/my`, { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch(`${API_BASE}/loyalty-program/applications/my`, { headers: { 'Authorization': `Bearer ${token}` } })
+      ]);
 
       if (bazaarResponse.status === 401 || platformResponse.status === 401 || loyaltyResponse.status === 401) {
         localStorage.removeItem('token');
@@ -60,7 +53,6 @@ export default function VendorApplications() {
 
       if (platformResponse.ok) {
         const platformData = await platformResponse.json().catch(() => ({}));
-        // defensive shape handling
         if (Array.isArray(platformData)) {
           setPlatformApplications({ pending: platformData, approved: [], rejected: [] });
         } else if (platformData && typeof platformData === 'object') {
@@ -87,9 +79,7 @@ export default function VendorApplications() {
   };
 
   const cancelApplication = async (type, applicationId) => {
-    if (!window.confirm('Are you sure you want to cancel this application?')) {
-      return;
-    }
+    if (!window.confirm('Are you sure you want to cancel this application?')) return;
 
     try {
       const token = getToken();
@@ -103,7 +93,7 @@ export default function VendorApplications() {
       });
 
       if (response.ok) {
-        fetchApplications(); // Refresh the list
+        fetchApplications();
       } else {
         const data = await response.json();
         alert(data.message || 'Failed to cancel application');
@@ -113,504 +103,333 @@ export default function VendorApplications() {
     }
   };
 
-  const getStatusBadge = (status) => {
-    const badges = {
-      pending: 'badge-warning',
-      approved: 'badge-success',
-      rejected: 'badge-error'
-    };
-    return badges[status] || 'badge-ghost';
+  const ApplicationCard = ({ title, subTitle, status, children, footer, type }) => (
+    <div className="bg-white rounded-3xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+      <div className={`p-6 ${
+        status === 'approved' ? 'bg-gradient-to-r from-green-500 to-emerald-600' :
+        status === 'rejected' ? 'bg-gradient-to-r from-red-500 to-rose-600' :
+        'bg-gradient-to-r from-yellow-400 to-orange-500'
+      } text-white`}>
+        <div className="flex justify-between items-start">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+                {type === 'bazaar' ? <><FaStore /> Bazaar</> : type === 'platform' ? <><FaBuilding /> Platform</> : <><FaGift /> Loyalty</>}
+              </span>
+            </div>
+            <h3 className="text-xl font-bold leading-tight">{title}</h3>
+            {subTitle && <p className="text-white/80 text-sm mt-1">{subTitle}</p>}
+          </div>
+          <div className="bg-white text-gray-800 px-3 py-1 rounded-full text-xs font-bold uppercase flex items-center gap-1 shadow-sm">
+            {status === 'approved' ? <FaCheckCircle className="text-green-500" /> : status === 'rejected' ? <FaTimesCircle className="text-red-500" /> : <FaClock className="text-yellow-500" />}
+            {status}
+          </div>
+        </div>
+      </div>
+      
+      <div className="p-6">
+        {children}
+        
+        {footer && <div className="mt-6 pt-4 border-t border-gray-100">{footer}</div>}
+      </div>
+    </div>
+  );
+
+  const renderBazaarApplications = (applications, status) => {
+    if (applications.length === 0) return <div className="text-center py-12 text-gray-400 italic bg-white/50 rounded-3xl border border-white/50">No {status} applications</div>;
+
+    return applications.map((app) => (
+      <ApplicationCard
+        key={app._id}
+        type="bazaar"
+        title={app.bazaarId?.title || 'Bazaar Application'}
+        subTitle={app.bazaarId?.description}
+        status={app.status}
+        footer={
+          <>
+            {app.status === 'pending' && (
+              <button
+                onClick={() => cancelApplication('bazaar', app._id)}
+                className="btn btn-error btn-outline btn-sm w-full"
+              >
+                <FaTrash className="mr-2" /> Cancel Application
+              </button>
+            )}
+            <div className="text-xs text-gray-400 mt-2 text-center">Applied: {new Date(app.appliedAt).toLocaleDateString()}</div>
+          </>
+        }
+      >
+        <div className="grid grid-cols-2 gap-4 text-sm mb-6">
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Date</p>
+            <p className="font-semibold text-gray-800 flex items-center gap-2"><FaCalendarAlt className="text-emerald-500" /> {app.bazaarId?.startAt ? new Date(app.bazaarId.startAt).toLocaleDateString() : 'TBA'}</p>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Location</p>
+            <p className="font-semibold text-gray-800 flex items-center gap-2"><FaMapMarkerAlt className="text-red-500" /> {app.bazaarId?.location || 'TBA'}</p>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Booth</p>
+            <p className="font-semibold text-gray-800">{app.boothSize}</p>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Attendees</p>
+            <p className="font-semibold text-gray-800 flex items-center gap-2"><FaUsers className="text-teal-500" /> {app.attendees?.length || 0}</p>
+          </div>
+        </div>
+
+        {app.status === 'approved' && (
+          <div className={`p-4 rounded-xl mb-4 ${app.paymentStatus === 'paid' ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+            <div className="flex items-center gap-3">
+              {app.paymentStatus === 'paid' ? (
+                <FaCheckCircle className="text-green-500 text-xl" />
+              ) : (
+                <FaCreditCard className="text-red-500 text-xl" />
+              )}
+              <div className="flex-1">
+                <h4 className={`font-bold ${app.paymentStatus === 'paid' ? 'text-green-800' : 'text-red-800'}`}>
+                  {app.paymentStatus === 'paid' ? 'Payment Confirmed' : 'Payment Required'}
+                </h4>
+                {app.paymentStatus !== 'paid' && (
+                  <p className="text-xs text-red-600 mt-1">Amount: {app.paymentAmount} EGP</p>
+                )}
+              </div>
+              {app.paymentStatus !== 'paid' && (
+                <button 
+                  onClick={() => navigate('/vendor/payments')}
+                  className="btn btn-sm btn-error text-white"
+                >
+                  Pay Now
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {app.status === 'rejected' && app.rejectionReason && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl">
+            <p className="text-xs font-bold text-red-500 uppercase mb-1">Reason for Rejection</p>
+            <p className="text-sm text-red-700">{app.rejectionReason}</p>
+          </div>
+        )}
+      </ApplicationCard>
+    ));
+  };
+
+  const renderPlatformApplications = (applications, status) => {
+    if (!Array.isArray(applications) || applications.length === 0) return <div className="text-center py-12 text-gray-400 italic bg-white/50 rounded-3xl border border-white/50">No {status} applications</div>;
+
+    return applications.map((app) => (
+      <ApplicationCard
+        key={app._id}
+        type="platform"
+        title="Platform Booth"
+        subTitle="Campus Setup Request"
+        status={app.status}
+        footer={
+          <>
+            {app.status === 'pending' && (
+              <button
+                onClick={() => cancelApplication('platform', app._id)}
+                className="btn btn-error btn-outline btn-sm w-full"
+              >
+                <FaTrash className="mr-2" /> Cancel Application
+              </button>
+            )}
+            <div className="text-xs text-gray-400 mt-2 text-center">Applied: {new Date(app.appliedAt).toLocaleDateString()}</div>
+          </>
+        }
+      >
+        <div className="grid grid-cols-2 gap-4 text-sm mb-6">
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Duration</p>
+            <p className="font-semibold text-gray-800">{app.duration ? `${app.duration} week${app.duration > 1 ? 's' : ''}` : 'N/A'}</p>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Location</p>
+            <p className="font-semibold text-gray-800 flex items-center gap-2"><FaMapMarkerAlt className="text-red-500" /> {typeof app.location === 'string' ? app.location : (app.location?.area || 'TBA')}</p>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Booth</p>
+            <p className="font-semibold text-gray-800">{app.boothSize}</p>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl">
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1">Attendees</p>
+            <p className="font-semibold text-gray-800 flex items-center gap-2"><FaUsers className="text-teal-500" /> {Array.isArray(app.attendees) ? app.attendees.length : 0}</p>
+          </div>
+        </div>
+
+        {app.status === 'approved' && (
+          <div className={`p-4 rounded-xl mb-4 ${app.paymentStatus === 'paid' ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+            <div className="flex items-center gap-3">
+              {app.paymentStatus === 'paid' ? (
+                <FaCheckCircle className="text-green-500 text-xl" />
+              ) : (
+                <FaCreditCard className="text-red-500 text-xl" />
+              )}
+              <div className="flex-1">
+                <h4 className={`font-bold ${app.paymentStatus === 'paid' ? 'text-green-800' : 'text-red-800'}`}>
+                  {app.paymentStatus === 'paid' ? 'Payment Confirmed' : 'Payment Required'}
+                </h4>
+                {app.paymentStatus !== 'paid' && (
+                  <p className="text-xs text-red-600 mt-1">Amount: {app.paymentAmount} EGP</p>
+                )}
+              </div>
+              {app.paymentStatus !== 'paid' && (
+                <button 
+                  onClick={() => navigate('/vendor/payments')}
+                  className="btn btn-sm btn-error text-white"
+                >
+                  Pay Now
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {app.status === 'rejected' && app.rejectionReason && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl">
+            <p className="text-xs font-bold text-red-500 uppercase mb-1">Reason for Rejection</p>
+            <p className="text-sm text-red-700">{app.rejectionReason}</p>
+          </div>
+        )}
+      </ApplicationCard>
+    ));
   };
 
   const renderLoyaltyApplications = (applications, status) => {
     const filtered = applications.filter(app => app.status === status);
     
-    if (filtered.length === 0) {
-      return (
-        <div className="text-center py-8 text-gray-500">
-          No {status} applications
-        </div>
-      );
-    }
+    if (filtered.length === 0) return <div className="text-center py-12 text-gray-400 italic bg-white/50 rounded-3xl border border-white/50">No {status} applications</div>;
 
     return filtered.map((app) => (
-      <div key={app._id} className="border border-gray-300 rounded-lg p-6 hover:shadow-md transition-shadow">
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <h3 className="text-xl font-bold text-gray-900">GUC Loyalty Program</h3>
-            <p className="text-sm text-gray-600">
-              Applied on {new Date(app.createdAt).toLocaleDateString()}
-            </p>
-            {app.status === 'approved' && (
-              <p className="text-sm font-semibold text-green-600 mt-1">
-                ✓ Your loyalty program is now active!
-              </p>
-            )}
+      <ApplicationCard
+        key={app._id}
+        type="loyalty"
+        title="GUC Loyalty Program"
+        subTitle={`Submitted: ${new Date(app.createdAt).toLocaleDateString()}`}
+        status={app.status}
+      >
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-100 text-center">
+            <p className="text-xs font-bold text-emerald-400 uppercase mb-1">Discount</p>
+            <p className="text-3xl font-black text-emerald-600">{app.discountRate}%</p>
           </div>
-          <span className={`badge ${getStatusBadge(app.status)}`}>
-            {app.status.toUpperCase()}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div>
-            <span className="font-semibold text-gray-700">Discount Rate:</span>
-            <p className="text-gray-600 text-2xl font-bold text-purple-600">{app.discountRate}%</p>
-          </div>
-          <div>
-            <span className="font-semibold text-gray-700">Promo Code:</span>
-            <p className="text-gray-600 font-mono text-lg">{app.promoCode}</p>
+          <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 text-center">
+            <p className="text-xs font-bold text-orange-400 uppercase mb-1">Code</p>
+            <p className="text-xl font-mono font-bold text-orange-600">{app.promoCode}</p>
           </div>
         </div>
 
-        <div className="mb-4">
-          <span className="font-semibold text-gray-700">Terms and Conditions:</span>
-          <p className="text-gray-600 mt-1 whitespace-pre-wrap">{app.termsAndConditions}</p>
+        <div className="bg-gray-50 rounded-xl p-4 mb-4 text-sm text-gray-600 italic border border-gray-100">
+          "{app.termsAndConditions}"
         </div>
 
         {app.status === 'rejected' && app.rejectionReason && (
-          <div className="bg-red-50 border border-red-200 rounded p-3 mb-4">
-            <span className="font-semibold text-red-900">Rejection Reason:</span>
-            <p className="text-red-800 mt-1">{app.rejectionReason}</p>
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl">
+            <p className="text-xs font-bold text-red-500 uppercase mb-1">Reason for Rejection</p>
+            <p className="text-sm text-red-700">{app.rejectionReason}</p>
           </div>
         )}
-
-        {app.status === 'pending' && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
-            <p className="text-yellow-800 text-sm">
-              ⏳ Your application is being reviewed by the Events Office or Admin team.
-            </p>
-          </div>
-        )}
-
-        {app.reviewedBy && (
-          <div className="mt-3 pt-3 border-t text-sm text-gray-500">
-            Reviewed by {app.reviewedBy.email || 'Admin'} on {new Date(app.reviewedAt).toLocaleDateString()}
-          </div>
-        )}
-      </div>
+      </ApplicationCard>
     ));
-  };
-
-  const renderBazaarApplications = (applications, status) => {
-    if (applications.length === 0) {
-      return (
-        <div className="text-center py-8 text-gray-500">
-          No {status} applications
-        </div>
-      );
-    }
-
-    return applications.map((app) => (
-      <div key={app._id} className="border border-gray-300 rounded-lg p-6 hover:shadow-md transition-shadow">
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <h3 className="text-xl font-bold text-gray-900">{app.bazaarId?.title || 'Bazaar'}</h3>
-            <p className="text-sm text-gray-600 mt-1">{app.bazaarId?.description}</p>
-          </div>
-          <span className={`badge ${
-            app.status === 'approved' ? 'badge-success' : 
-            app.status === 'pending' ? 'badge-warning' : 
-            'badge-error'
-          }`}>
-            {app.status.toUpperCase()}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 text-sm mb-4">
-          <div>
-            <span className="font-semibold text-gray-700">Date:</span>
-            <p className="text-gray-600">
-              {app.bazaarId?.startAt ? new Date(app.bazaarId.startAt).toLocaleDateString() : 'TBA'}
-            </p>
-          </div>
-          <div>
-            <span className="font-semibold text-gray-700">Location:</span>
-            <p className="text-gray-600">{app.bazaarId?.location || 'TBA'}</p>
-          </div>
-          <div>
-            <span className="font-semibold text-gray-700">Booth Size:</span>
-            <p className="text-gray-600">{app.boothSize}</p>
-          </div>
-          <div>
-            <span className="font-semibold text-gray-700">Attendees:</span>
-            <p className="text-gray-600">{app.attendees?.length || 0}</p>
-          </div>
-        </div>
-
-        {/* Payment Status Section */}
-        {app.status === 'approved' && (
-          <div className="my-4">
-            {app.paymentStatus === 'paid' ? (
-              <div className="alert alert-success">
-                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <div>
-                  <h3 className="font-bold">Payment Confirmed</h3>
-                  <div className="text-xs">Confirmed on {new Date(app.paidAt).toLocaleDateString()}</div>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-gradient-to-r from-red-500 to-orange-500 rounded-xl p-6 text-white shadow-2xl">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    <div>
-                      <h3 className="font-bold text-2xl">Payment Required!</h3>
-                      <p className="text-sm text-red-100 mt-1">
-                        Amount: <span className="font-bold text-xl">{app.paymentAmount || 0} EGP</span>
-                      </p>
-                      {app.paymentDeadline && (
-                        <p className="text-sm text-red-100">
-                          Deadline: {new Date(app.paymentDeadline).toLocaleDateString()} 
-                          <span className="font-bold ml-2">
-                            ({Math.ceil((new Date(app.paymentDeadline) - new Date()) / (1000 * 60 * 60 * 24))} days left)
-                          </span>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => navigate('/vendor/payments')}
-                    className="btn btn-warning btn-lg gap-2 shadow-xl hover:shadow-2xl transform hover:scale-110 transition-all animate-pulse"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
-                      <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
-                    </svg>
-                    PAY NOW
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {app.status === 'approved' && app.paymentStatus === 'paid' && (
-          <div className="mt-4">
-            <div className="alert alert-info">
-              <span className="text-sm">
-                The events office will generate and email visitor QR codes to you and your listed attendees.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Rejection reason */}
-        {app.status === 'rejected' && app.rejectionReason && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded">
-            <p className="text-sm font-semibold text-red-800">Rejection Reason:</p>
-            <p className="text-sm text-red-700 mt-1">{app.rejectionReason}</p>
-          </div>
-        )}
-
-        {/* Cancel button for pending applications */}
-        {app.status === 'pending' && (
-          <button
-            onClick={() => cancelApplication('bazaar', app._id)}
-            className="btn btn-md btn-error btn-outline h-12 min-h-12 px-6"
-          >
-            Cancel Application
-          </button>
-        )}
-
-        <div className="text-xs text-gray-500 mt-4">
-          Applied: {new Date(app.appliedAt).toLocaleString()}
-        </div>
-      </div>
-    ));
-  };
-
-  const renderPlatformApplications = (applications, status) => {
-    if (!Array.isArray(applications) || applications.length === 0) {
-      return (
-        <div className="text-center py-8 text-gray-500">
-          No {status} applications
-        </div>
-      );
-    }
-
-    return applications.map((app) => {
-      // defensive: handle location being object or string
-      const locationDisplay = typeof app.location === 'string' ? app.location : (app.location?.area || 'TBA');
-      // show duration instead of start/end dates
-      const durationDisplay = app?.duration ? `${app.duration} week${app.duration > 1 ? 's' : ''}` : 'N/A';
-
-      return (
-        <div key={app._id} className="border border-gray-300 rounded-lg p-6 hover:shadow-md transition-shadow">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Platform Booth Application</h3>
-              <p className="text-sm text-gray-600 mt-1">Booth setup on campus platform</p>
-            </div>
-            <span className={`badge ${
-              app.status === 'approved' ? 'badge-success' : 
-              app.status === 'pending' ? 'badge-warning' : 
-              'badge-error'
-            }`}>
-              {app.status?.toUpperCase() || 'UNKNOWN'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 text-sm mb-4">
-            <div>
-              <span className="font-semibold text-gray-700">Duration:</span>
-              <p className="text-gray-600">{durationDisplay}</p>
-            </div>
-            <div>
-              <span className="font-semibold text-gray-700">Location:</span>
-              <p className="text-gray-600">{locationDisplay}</p>
-            </div>
-            <div>
-              <span className="font-semibold text-gray-700">Booth Size:</span>
-              <p className="text-gray-600">{app.boothSize}</p>
-            </div>
-            <div>
-              <span className="font-semibold text-gray-700">Attendees:</span>
-              <p className="text-gray-600">{Array.isArray(app.attendees) ? app.attendees.length : 0}</p>
-            </div>
-          </div>
-
-          {/* Payment Status Section (defensive checks) */}
-          {app.status === 'approved' && (
-            <div className="my-4">
-              {app?.paymentStatus === 'paid' ? (
-                <div className="alert alert-success">
-                  <div>
-                    <h3 className="font-bold">Payment Confirmed</h3>
-                    <div className="text-xs">{app.paidAt ? `Confirmed on ${new Date(app.paidAt).toLocaleDateString()}` : ''}</div>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-gradient-to-r from-red-500 to-orange-500 rounded-xl p-6 text-white shadow-2xl">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                      </svg>
-                      <div>
-                        <h3 className="font-bold text-2xl">Payment Required!</h3>
-                        <p className="text-sm text-red-100 mt-1">
-                          Amount: <span className="font-bold text-xl">{app.paymentAmount || 0} EGP</span>
-                        </p>
-                        {app.paymentDeadline && (
-                          <p className="text-sm text-red-100">
-                            Deadline: {new Date(app.paymentDeadline).toLocaleDateString()}
-                            <span className="font-bold ml-2">
-                              ({Math.ceil((new Date(app.paymentDeadline) - new Date()) / (1000 * 60 * 60 * 24))} days left)
-                            </span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => navigate('/vendor/payments')}
-                      className="btn btn-warning btn-lg gap-2 shadow-xl hover:shadow-2xl transform hover:scale-110 transition-all animate-pulse"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
-                        <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
-                      </svg>
-                      PAY NOW
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {app.status === 'approved' && app.paymentStatus === 'paid' && (
-            <div className="mt-4">
-              <div className="alert alert-info">
-                <span className="text-sm">
-                  The events office will generate and email visitor QR codes to you and your listed attendees.
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Rejection reason */}
-          {app.status === 'rejected' && app.rejectionReason && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded">
-              <p className="text-sm font-semibold text-red-800">Rejection Reason:</p>
-              <p className="text-sm text-red-700 mt-1">{app.rejectionReason}</p>
-            </div>
-          )}
-
-          {/* Cancel button for pending applications */}
-          {app.status === 'pending' && (
-            <div className="mt-4">
-              <button
-                onClick={() => cancelApplication('platform', app._id)}
-                className="btn btn-error btn-outline btn-sm"
-              >
-                Cancel Application
-              </button>
-            </div>
-          )}
-
-          <div className="text-xs text-gray-500 mt-4">
-            Applied: {new Date(app.appliedAt).toLocaleString()}
-          </div>
-        </div>
-      );
-    });
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-base-200 flex items-center justify-center">
-        <span className="loading loading-spinner loading-lg"></span>
+      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex items-center justify-center">
+        <div className="loading loading-spinner loading-lg text-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 bg-purple-50 overflow-auto">
-      <div className="container mx-auto px-6 py-8 max-w-7xl min-h-screen">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-4xl font-bold text-gray-900">My Applications</h1>
-          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost h-12 min-h-12 px-6">
-            ← Back to Dashboard
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex flex-col relative overflow-hidden">
+      
+      {/* Background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-emerald-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+        
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4 animate-fadeIn">
+          <div>
+            <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-2 bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600 pb-2">
+              My Applications
+            </h1>
+            <p className="text-lg text-gray-600 font-medium">
+              Track the status of your bazaar, booth, and loyalty submissions
+            </p>
+          </div>
+          <button 
+            onClick={() => navigate('/vendor/dashboard')} 
+            className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 backdrop-blur-sm rounded-xl shadow-sm hover:shadow-md hover:bg-white transition-all font-semibold"
+          >
+            <FaArrowLeft /> Back to Dashboard
           </button>
         </div>
 
         {error && (
-          <div className="alert alert-error mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{error}</span>
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-8 animate-shake text-red-700 font-medium">
+            {error}
           </div>
         )}
 
         {/* Tabs */}
-        <div className="tabs tabs-boxed bg-white mb-8 p-2">
-          <button 
-            className={`tab tab-lg h-12 ${activeTab === 'bazaar' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('bazaar')}
-          >
-            Bazaar Applications ({bazaarApplications.pending.length + bazaarApplications.approved.length + bazaarApplications.rejected.length})
-          </button>
-          <button 
-            className={`tab tab-lg h-12 ${activeTab === 'platform' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('platform')}
-          >
-            Platform Booth ({platformApplications.pending.length + platformApplications.approved.length + platformApplications.rejected.length})
-          </button>
-          <button 
-            className={`tab tab-lg h-12 ${activeTab === 'loyalty' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('loyalty')}
-          >
-            Loyalty Program ({loyaltyApplications.length})
-          </button>
+        <div className="flex justify-center mb-8 animate-slideInUp">
+           <div className="bg-white/50 backdrop-blur p-1.5 rounded-2xl border border-white/60 shadow-sm inline-flex flex-wrap justify-center gap-1">
+              {[
+                { id: 'bazaar', label: 'Bazaar Applications', count: bazaarApplications.pending.length + bazaarApplications.approved.length + bazaarApplications.rejected.length, icon: FaStore },
+                { id: 'platform', label: 'Platform Booths', count: platformApplications.pending.length + platformApplications.approved.length + platformApplications.rejected.length, icon: FaBuilding },
+                { id: 'loyalty', label: 'Loyalty Programs', count: loyaltyApplications.length, icon: FaGift }
+              ].map(tab => (
+                <button 
+                   key={tab.id}
+                   onClick={() => setActiveTab(tab.id)}
+                   className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-2 text-sm md:text-base ${
+                     activeTab === tab.id 
+                     ? 'bg-white text-teal-600 shadow-md scale-105' 
+                     : 'text-gray-500 hover:text-teal-500 hover:bg-white/50'
+                   }`}
+                >
+                   <tab.icon /> {tab.label} <span className="bg-teal-100 text-teal-600 px-2 py-0.5 rounded-full text-xs ml-1">{tab.count}</span>
+                </button>
+              ))}
+           </div>
         </div>
 
-        {/* Application Lists */}
-        {activeTab === 'bazaar' && (
-          <div className="space-y-6">
-            {/* Pending */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Pending Applications ({bazaarApplications.pending.length})
-              </h2>
-              <div className="space-y-4">
+        {/* Content */}
+        <div className="animate-fadeIn">
+          {activeTab === 'bazaar' && (
+            <div className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {renderBazaarApplications(bazaarApplications.pending, 'pending')}
-              </div>
-            </div>
-
-            {/* Approved */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Approved Applications ({bazaarApplications.approved.length})
-              </h2>
-              <div className="space-y-4">
                 {renderBazaarApplications(bazaarApplications.approved, 'approved')}
-              </div>
-            </div>
-
-            {/* Rejected */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Rejected Applications ({bazaarApplications.rejected.length})
-              </h2>
-              <div className="space-y-4">
                 {renderBazaarApplications(bazaarApplications.rejected, 'rejected')}
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {activeTab === 'platform' && (
-          <div className="space-y-6">
-            {/* Pending */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Pending Applications ({platformApplications.pending.length})
-              </h2>
-              <div className="space-y-4">
-                {renderPlatformApplications(platformApplications.pending, 'pending')}
-              </div>
+          {activeTab === 'platform' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {renderPlatformApplications(platformApplications.pending, 'pending')}
+              {renderPlatformApplications(platformApplications.approved, 'approved')}
+              {renderPlatformApplications(platformApplications.rejected, 'rejected')}
             </div>
+          )}
 
-            {/* Approved */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Approved Applications ({platformApplications.approved.length})
-              </h2>
-              <div className="space-y-4">
-                {renderPlatformApplications(platformApplications.approved, 'approved')}
-              </div>
+          {activeTab === 'loyalty' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {renderLoyaltyApplications(loyaltyApplications, 'pending')}
+              {renderLoyaltyApplications(loyaltyApplications.filter(a => a.status === 'approved'), 'approved')}
+              {renderLoyaltyApplications(loyaltyApplications.filter(a => a.status === 'rejected'), 'rejected')}
             </div>
+          )}
+        </div>
 
-            {/* Rejected */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Rejected Applications ({platformApplications.rejected.length})
-              </h2>
-              <div className="space-y-4">
-                {renderPlatformApplications(platformApplications.rejected, 'rejected')}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'loyalty' && (
-          <div className="space-y-6">
-            {/* Pending */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Pending Applications ({loyaltyApplications.filter(a => a.status === 'pending').length})
-              </h2>
-              <div className="space-y-4">
-                {renderLoyaltyApplications(loyaltyApplications, 'pending')}
-              </div>
-            </div>
-
-            {/* Approved */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Approved Applications ({loyaltyApplications.filter(a => a.status === 'approved').length})
-              </h2>
-              <div className="space-y-4">
-                {renderLoyaltyApplications(loyaltyApplications, 'approved')}
-              </div>
-            </div>
-
-            {/* Rejected */}
-            <div className="bg-white rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Rejected Applications ({loyaltyApplications.filter(a => a.status === 'rejected').length})
-              </h2>
-              <div className="space-y-4">
-                {renderLoyaltyApplications(loyaltyApplications, 'rejected')}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
