@@ -431,7 +431,7 @@ export default function VendorProfile() {
                 </div>
 
                 <div className="pt-4">
-                   <button
+                  <button
                      type="submit"
                      disabled={uploading || (!taxCardFile && !logoFile)}
                      className={`btn w-full rounded-xl border-none text-white shadow-lg text-lg h-14 ${
@@ -441,9 +441,15 @@ export default function VendorProfile() {
                      }`}
                    >
                      {uploading ? (
-                       <><span className="loading loading-spinner"></span> Processing...</>
+                       <div className="flex items-center gap-2">
+                         <span className="loading loading-spinner"></span> 
+                         <span>Processing...</span>
+                       </div>
                      ) : (
-                       <><FaFileUpload /> Upload & Update</>
+                       <div className="flex items-center gap-2">
+                         <FaFileUpload /> 
+                         <span>Upload & Update</span>
+                       </div>
                      )}
                    </button>
                 </div>

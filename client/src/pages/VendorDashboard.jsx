@@ -240,7 +240,7 @@ export default function VendorDashboard() {
               <FaStore className="text-primary" />
               Upcoming Bazaars
             </h2>
-            <button onClick={() => navigate('/events/browse')} className="text-primary font-semibold hover:underline">Browse All Events</button>
+            <button onClick={() => navigate('/bazaars')} className="text-primary font-semibold hover:underline">Browse All Events</button>
           </div>
 
           {bazaars.length === 0 ? (

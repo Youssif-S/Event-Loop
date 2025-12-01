@@ -73,6 +73,7 @@ export default function AppRouter() {
       {/* Protected Routes */}
       <Route element={<Layout />}>
         <Route path="/events/browse" element={<EventsBrowse />} />
+        <Route path="/bazaars" element={<BazaarsBrowse />} />
         <Route path="/events/calendar" element={<EventCalendar />} />
         <Route path="/loyalty-programs" element={<LoyaltyProgramsBrowse />} />
         <Route path="/dashboard" element={<Dashboard />} />
