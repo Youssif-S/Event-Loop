@@ -6,6 +6,8 @@ import {
   FaBasketballBall, FaDumbbell, FaGift, FaPoll, FaChevronLeft, FaChevronRight,
   FaUsers, FaUserShield, FaChartLine, FaPlusCircle
 } from 'react-icons/fa';
+import logo from '/logo.svg';
+import logoSmall from '/logo_small.png';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -42,9 +44,12 @@ export default function Layout() {
         </button>
 
         {/* Logo Area */}
-        <div className={`p-6 flex items-center gap-2 ${isCollapsed ? 'justify-center' : ''}`}>
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-bold flex-shrink-0">EL</div>
-          {!isCollapsed && <span className="text-xl font-bold text-gray-800 tracking-tight whitespace-nowrap">EventLoop</span>}
+        <div className={`${isCollapsed ? 'p-4' : 'p-3'} flex items-center justify-center`}>
+          {isCollapsed ? (
+            <img src={logoSmall} alt="Event Loop" className="w-12 h-12 flex-shrink-0" />
+          ) : (
+            <img src={logo} alt="Event Loop" className="w-full max-w-[220px] h-auto flex-shrink-0" />
+          )}
         </div>
         
         {/* Navigation Links */}

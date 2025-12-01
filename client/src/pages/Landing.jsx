@@ -21,6 +21,7 @@ import {
   FaGift,
   FaTag
 } from 'react-icons/fa';
+import logo from '/logo.svg';
 
 export default function Landing() {
   const navigate = useNavigate();
@@ -28,11 +29,11 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Hero Section */}
-      <div className="container mx-auto px-4 py-20">
-        <div className="text-center max-w-4xl mx-auto space-y-8">
-          <h1 className="text-6xl md:text-7xl font-bold text-gray-900 mb-6">
-            Welcome to <span className="text-primary">Event Loop</span>
-          </h1>
+      <div className="container mx-auto px-4 py-12">
+        <div className="text-center max-w-4xl mx-auto space-y-6">
+          <div className="flex justify-center">
+            <img src={logo} alt="Event Loop" className="w-full max-w-md md:max-w-lg" />
+          </div>
           <p className="text-xl md:text-2xl text-gray-600 mb-12">
             Your gateway to discovering, creating, and participating in campus events at GUC
           </p>
