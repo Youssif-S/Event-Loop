@@ -5,6 +5,7 @@ import {
   FaClock, FaHistory, FaBan, FaMapMarkerAlt, FaCalendarAlt, 
   FaMoneyBillWave, FaReceipt, FaRedo, FaStore, FaBuilding
 } from 'react-icons/fa';
+import VendorPaymentModal from '../components/VendorPaymentModal';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -21,6 +22,9 @@ export default function VendorPayments() {
   const [error, setError] = useState('');
   const [processingId, setProcessingId] = useState(null);
   const [resendingId, setResendingId] = useState(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState(null);
+  const [selectedBreakdown, setSelectedBreakdown] = useState(null);
 
   useEffect(() => {
     loadAllApplications();
@@ -118,68 +122,33 @@ export default function VendorPayments() {
   const handleSimulatePayment = async (application) => {
     const breakdown = calculatePaymentBreakdown(application);
     
-    let breakdownText = '📋 Payment Breakdown:\n\n';
-    breakdown.breakdown.forEach(item => {
-      breakdownText += `${item.label} (${item.value}): ${item.amount} EGP\n`;
-    });
-    breakdownText += `\n💰 Total: ${breakdown.total} EGP\n\n`;
-    breakdownText += `Type: ${application.type === 'bazaar' ? 'Bazaar Booth' : 'Platform Booth'}\n`;
-    if (application.type === 'bazaar') {
-      breakdownText += `Event: ${application.bazaarId?.title || 'Bazaar Event'}\n`;
-    }
-    breakdownText += `\n⚠️ This is a payment simulation. Continue?`;
+    // Open the Stripe payment modal
+    setSelectedApplication(application);
+    setSelectedBreakdown(breakdown);
+    setShowPaymentModal(true);
+  };
 
-    if (!window.confirm(breakdownText)) {
-      return;
-    }
+  const handlePaymentSuccess = (data) => {
+    setShowPaymentModal(false);
+    setSelectedApplication(null);
+    setSelectedBreakdown(null);
+    
+    let receiptMessage = '📧 Receipt email queued. Check your inbox shortly.';
+    const status = data.receiptEmailStatus || 'pending';
+    
+    if (status === 'sent') receiptMessage = '📧 Payment receipt emailed successfully.';
+    else if (status === 'pending') receiptMessage = '⏳ Sending your receipt now.';
+    else if (status === 'failed') receiptMessage = '⚠️ Could not send receipt automatically.';
+    else if (status === 'skipped') receiptMessage = '⚠️ No email on file for receipt.';
 
-    setProcessingId(application._id);
-    const token = getToken();
+    alert(`✅ Payment Successful!\n\n${receiptMessage}`);
+    loadAllApplications();
+  };
 
-    try {
-      const endpoint = `${API_BASE}/vendor/payment/simulate`;
-      const requestBody = {
-        applicationId: application._id,
-        vendorId: application.vendorId?._id || application.vendorId,
-        amount: breakdown.total,
-        applicationType: application.type
-      };
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      });
-
-      if (response.status === 401) {
-        navigate('/login');
-        return;
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to process payment');
-      }
-
-      const status = data.receiptEmailStatus || 'pending';
-      let receiptMessage = '📧 Receipt email queued. Check your inbox shortly.';
-
-      if (status === 'sent') receiptMessage = '📧 Payment receipt emailed successfully.';
-      else if (status === 'pending') receiptMessage = '⏳ Sending your receipt now.';
-      else if (status === 'failed') receiptMessage = '⚠️ Could not send receipt automatically.';
-      else if (status === 'skipped') receiptMessage = '⚠️ No email on file for receipt.';
-
-      alert(`✅ Payment Simulated Successfully!\n\n${receiptMessage}`);
-      loadAllApplications();
-    } catch (err) {
-      alert('❌ Payment Error: ' + err.message);
-    } finally {
-      setProcessingId(null);
-    }
+  const handlePaymentCancel = () => {
+    setShowPaymentModal(false);
+    setSelectedApplication(null);
+    setSelectedBreakdown(null);
   };
 
   const handleResendReceipt = async (application) => {
@@ -494,6 +463,17 @@ export default function VendorPayments() {
           </div>
         )}
       </div>
+
+      {/* Stripe Payment Modal */}
+      {showPaymentModal && selectedApplication && selectedBreakdown && (
+        <VendorPaymentModal
+          application={selectedApplication}
+          breakdown={selectedBreakdown}
+          onSuccess={handlePaymentSuccess}
+          onCancel={handlePaymentCancel}
+          token={getToken()}
+        />
+      )}
     </div>
   );
 }
