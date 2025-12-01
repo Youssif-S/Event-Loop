@@ -1,7 +1,11 @@
 import React from 'react';
+<<<<<<< HEAD
 import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayoutOutlet from './DashboardLayoutOutlet';
 import MainLayoutOutlet from './MainLayoutOutlet';
+=======
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
 import Landing from '../pages/Landing';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
@@ -61,9 +65,25 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import VendorPayments from '../pages/VendorPayments';
 import Wallet from '../pages/Wallet';
 
+import MainLayout from '../components/layout/MainLayout';
+import DashboardLayout from '../components/layout/DashboardLayout';
+
+const MainLayoutOutlet = () => (
+  <MainLayout>
+    <Outlet />
+  </MainLayout>
+);
+
+const DashboardLayoutOutlet = () => (
+  <DashboardLayout>
+    <Outlet />
+  </DashboardLayout>
+);
+
 export default function AppRouter() {
   return (
     <Routes>
+<<<<<<< HEAD
       {/* LANDING PAGE - This is the homepage before login */}
       <Route path="/" element={<Landing />} />
 
@@ -88,6 +108,32 @@ export default function AppRouter() {
         <Route path="/my-events" element={<MyEvents />} />
         <Route path="/my-registrations" element={<MyRegistrations />} />
         <Route path="/profile" element={<Profile />} />
+=======
+      {/* Public Routes - MainLayout */}
+      <Route element={<MainLayoutOutlet />}>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/events/browse" element={<EventsBrowse />} />
+        <Route path="/events/calendar" element={<EventCalendar />} />
+        <Route path="/events/:id" element={<EventDetail />} />
+        <Route path="/loyalty-programs" element={<LoyaltyProgramsBrowse />} />
+        <Route path="/courts" element={<CourtListing />} />
+        <Route path="/gym-schedule" element={<GymSchedule />} />
+        <Route path="/gym-schedule-viewer" element={<GymScheduleViewer />} />
+      </Route>
+
+      {/* Dashboard Routes - DashboardLayout */}
+      <Route element={<DashboardLayoutOutlet />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/my-events" element={<MyEvents />} />
+        <Route path="/my-registrations" element={<MyRegistrations />} />
+        <Route path="/wallet" element={<Wallet />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+
+        {/* Event Management */}
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
         <Route path="/events/create" element={<EventCreate />} />
         <Route path="/events/manage" element={<EventsManage />} />
         <Route path="/events/:id/edit" element={<EventEdit />} />
@@ -104,12 +150,19 @@ export default function AppRouter() {
         <Route path="/vendor/profile" element={<VendorProfile />} />
         <Route path="/vendor/loyalty/apply" element={<VendorLoyaltyApply />} />
         <Route path="/vendor/loyalty/status" element={<VendorLoyaltyStatus />} />
+<<<<<<< HEAD
+=======
+        <Route path="/vendor-polls" element={<VendorPolls />} />
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
 
         {/* Admin Routes */}
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
+<<<<<<< HEAD
         <Route path="/wallet" element={<Wallet />} />
+=======
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
         <Route path="/admin/events" element={<AdminEvents />} />
         <Route path="/admin/admins" element={<AdminAccounts />} />
         <Route path="/admin/bazaar/:bazaarId/applications" element={<AdminBazaarApplications />} />
@@ -124,12 +177,19 @@ export default function AppRouter() {
         <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
         <Route path="/events-office/loyalty-applications" element={<EventsOfficeLoyaltyApplications />} />
         <Route path="/events-office/gym-sessions" element={<GymSessionsManage />} />
+<<<<<<< HEAD
 
         {/* Vendor Polls Routes */}
         <Route path="/vendor-polls" element={<VendorPolls />} />
         <Route path="/events-office/vendor-polls" element={<VendorPollsManage />} />
         <Route path="/events-office/vendor-polls/create" element={<VendorPollCreate />} />
 
+=======
+        <Route path="/events-office/vendor-polls" element={<VendorPollsManage />} />
+        <Route path="/events-office/vendor-polls/create" element={<VendorPollCreate />} />
+
+        {/* Reports (Protected) */}
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
         <Route
           path="/admin/attendee-reports"
           element={
@@ -138,7 +198,10 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
+<<<<<<< HEAD
 
+=======
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
         <Route
           path="/events-office/attendee-report"
           element={
@@ -147,7 +210,10 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
+<<<<<<< HEAD
 
+=======
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
         <Route
           path="/admin/revenue-reports"
           element={
@@ -156,7 +222,10 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
+<<<<<<< HEAD
 
+=======
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
         <Route
           path="/events-office/revenue-report"
           element={
@@ -165,8 +234,11 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
+<<<<<<< HEAD
 
         <Route path="/notifications" element={<NotificationsPage />} />
+=======
+>>>>>>> 3f397c2ceb3456b9147ce3c1502b4e2286df905a
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
