@@ -2,7 +2,9 @@ import express from 'express';
 import { 
   createTopUpIntent, 
   confirmTopUp, 
-  getWalletInfo 
+  getWalletInfo,
+  createVendorPaymentIntent,
+  confirmVendorPayment
 } from '../controllers/stripeController.js';
 import { requireAuth } from '../middleware/auth.js';
 
@@ -16,5 +18,11 @@ router.post('/confirm-topup', requireAuth, confirmTopUp);
 
 // Get wallet balance and transactions
 router.get('/wallet', requireAuth, getWalletInfo);
+
+// Create payment intent for vendor payment (booth applications)
+router.post('/create-vendor-payment-intent', requireAuth, createVendorPaymentIntent);
+
+// Confirm vendor payment and update application
+router.post('/confirm-vendor-payment', requireAuth, confirmVendorPayment);
 
 export default router;
