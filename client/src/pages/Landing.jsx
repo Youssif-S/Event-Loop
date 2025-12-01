@@ -1,468 +1,192 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  FaCalendarAlt, 
-  FaUsers, 
-  FaTicketAlt, 
-  FaArrowRight, 
+import {
+  FaCalendarAlt,
+  FaUsers,
+  FaTicketAlt,
+  FaArrowRight,
   FaLaptopCode,
   FaBus,
   FaStore,
   FaChalkboardTeacher,
-  FaBuilding,
   FaUserGraduate,
   FaUserTie,
   FaShoppingBag,
-  FaStar,
   FaCheckCircle,
-  FaClock,
-  FaMapMarkerAlt,
-  FaAward,
-  FaGift,
-  FaTag
+  FaGift
 } from 'react-icons/fa';
 
 export default function Landing() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className="min-h-screen bg-base-100 font-sans">
       {/* Hero Section */}
-      <div className="container mx-auto px-4 py-20">
-        <div className="text-center max-w-4xl mx-auto space-y-8">
-          <h1 className="text-6xl md:text-7xl font-bold text-gray-900 mb-6">
-            Welcome to <span className="text-primary">Event Loop</span>
-          </h1>
-          <p className="text-xl md:text-2xl text-gray-600 mb-12">
-            Your gateway to discovering, creating, and participating in campus events at GUC
-          </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <button
-              onClick={() => navigate('/register')}
-              className="btn bg-primary hover:bg-primary-dark text-white border-primary hover:border-primary-dark text-lg group w-full sm:w-52 h-14 flex items-center justify-center"
-            >
-              <span className="flex items-center gap-2">
+      <div className="hero min-h-[85vh] relative overflow-hidden bg-base-100">
+        {/* Background Blobs */}
+        <div className="absolute top-[-20%] right-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-secondary/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+
+        <div className="hero-content text-center relative z-10">
+          <div className="max-w-4xl">
+            <div className="badge badge-secondary badge-outline mb-6 px-4 py-3 text-sm font-bold rounded-full uppercase tracking-wider">
+              The Official Campus Event Platform
+            </div>
+            <h1 className="text-6xl md:text-8xl font-black mb-8 text-base-content tracking-tight leading-none">
+              Discover. <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">Connect.</span> Experience.
+            </h1>
+            <p className="py-6 text-xl md:text-2xl text-base-content/60 mb-10 max-w-2xl mx-auto leading-relaxed">
+              Your gateway to discovering, creating, and participating in campus events at GUC.
+              Join the community today!
+            </p>
+            <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
+              <button
+                onClick={() => navigate('/register')}
+                className="btn btn-primary btn-lg h-16 px-10 rounded-full text-lg font-bold shadow-xl shadow-primary/30 hover:scale-105 hover:shadow-2xl transition-all duration-300"
+              >
                 Get Started
-                <FaArrowRight className="group-hover:translate-x-1 transition-transform" />
-              </span>
-            </button>
-            <button
-              onClick={() => navigate('/login')}
-              className="btn btn-outline border-2 border-primary text-primary hover:bg-primary hover:text-white text-lg w-full sm:w-52 h-14 flex items-center justify-center"
-            >
-              Sign In
-            </button>
-          </div>
-        </div>
-
-        {/* Features Section */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-24 max-w-6xl mx-auto">
-          <div className="bg-white rounded-2xl shadow-lg p-8 text-center transform hover:scale-105 transition-all duration-300">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FaCalendarAlt className="text-3xl text-primary" />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-3">Discover Events</h3>
-            <p className="text-gray-600">
-              Browse workshops, conferences, trips, and bazaars happening on campus
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-lg p-8 text-center transform hover:scale-105 transition-all duration-300">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FaTicketAlt className="text-3xl text-primary" />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-3">Easy Registration</h3>
-            <p className="text-gray-600">
-              Register for events seamlessly with integrated payment and confirmation
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-lg p-8 text-center transform hover:scale-105 transition-all duration-300">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FaUsers className="text-3xl text-primary" />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-3">Connect & Engage</h3>
-            <p className="text-gray-600">
-              Rate events, leave comments, and stay connected with the campus community
-            </p>
-          </div>
-        </div>
-
-        {/* Event Types Section */}
-        <div className="mt-24">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              Explore Event Types
-            </h2>
-            <p className="text-xl text-gray-600">
-              Find the perfect event for your interests
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-6xl mx-auto">
-            <div className="bg-white rounded-xl shadow-md p-6 text-center hover:shadow-xl transition-all duration-300 cursor-pointer group">
-              <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-blue-200 transition-colors">
-                <FaLaptopCode className="text-2xl text-blue-600" />
-              </div>
-              <h4 className="font-bold text-gray-900 mb-1">Workshops</h4>
-              <p className="text-sm text-gray-600">Hands-on learning</p>
-            </div>
-
-            <div className="bg-white rounded-xl shadow-md p-6 text-center hover:shadow-xl transition-all duration-300 cursor-pointer group">
-              <div className="w-14 h-14 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-purple-200 transition-colors">
-                <FaChalkboardTeacher className="text-2xl text-purple-600" />
-              </div>
-              <h4 className="font-bold text-gray-900 mb-1">Conferences</h4>
-              <p className="text-sm text-gray-600">Academic events</p>
-            </div>
-
-            <div className="bg-white rounded-xl shadow-md p-6 text-center hover:shadow-xl transition-all duration-300 cursor-pointer group">
-              <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-green-200 transition-colors">
-                <FaBus className="text-2xl text-green-600" />
-              </div>
-              <h4 className="font-bold text-gray-900 mb-1">Trips</h4>
-              <p className="text-sm text-gray-600">Campus adventures</p>
-            </div>
-
-            <div className="bg-white rounded-xl shadow-md p-6 text-center hover:shadow-xl transition-all duration-300 cursor-pointer group">
-              <div className="w-14 h-14 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-orange-200 transition-colors">
-                <FaStore className="text-2xl text-orange-600" />
-              </div>
-              <h4 className="font-bold text-gray-900 mb-1">Bazaars</h4>
-              <p className="text-sm text-gray-600">Shop & discover</p>
+                <FaArrowRight />
+              </button>
+              <button
+                onClick={() => navigate('/login')}
+                className="btn btn-outline btn-lg h-16 px-10 rounded-full text-lg font-bold border-2 hover:bg-base-content hover:text-base-100 hover:border-base-content hover:scale-105 transition-all duration-300"
+              >
+                Sign In
+              </button>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* GUC Loyalty Program Section */}
-        <div className="mt-24 bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl shadow-2xl p-12 max-w-6xl mx-auto text-white">
-          <div className="text-center mb-8">
-            <div className="flex justify-center items-center gap-4 mb-4">
-              <FaGift className="text-6xl" />
-              <h2 className="text-4xl md:text-5xl font-bold">
-                GUC Loyalty Program
-              </h2>
-            </div>
-            <p className="text-xl opacity-90 max-w-3xl mx-auto">
-              Exclusive discounts from our partner vendors! Enjoy special offers at local businesses near campus.
-            </p>
+      {/* Features Grid */}
+      <div className="py-32 bg-base-100 relative">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-20">
+            <h2 className="text-5xl font-black mb-6 tracking-tight">Everything You Need</h2>
+            <p className="text-xl text-base-content/60">Manage your campus life with ease</p>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="bg-white/10 backdrop-blur rounded-xl p-6 text-center">
-              <FaStore className="text-4xl mx-auto mb-3" />
-              <h4 className="text-xl font-bold mb-2">50+ Partners</h4>
-              <p className="opacity-90">Local vendors offering exclusive deals</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur rounded-xl p-6 text-center">
-              <FaTag className="text-4xl mx-auto mb-3" />
-              <h4 className="text-xl font-bold mb-2">Up to 50% Off</h4>
-              <p className="opacity-90">Amazing discounts on products & services</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur rounded-xl p-6 text-center">
-              <FaCheckCircle className="text-4xl mx-auto mb-3" />
-              <h4 className="text-xl font-bold mb-2">Easy to Use</h4>
-              <p className="opacity-90">Just show your promo code at checkout</p>
-            </div>
-          </div>
-          
-          <div className="text-center">
-            <button
-              onClick={() => navigate('/loyalty-programs')}
-              className="btn bg-white text-amber-600 hover:bg-amber-50 border-none text-lg px-8 py-4 shadow-lg"
-            >
-              <FaGift className="mr-2" />
-              Browse Loyalty Discounts
-            </button>
-          </div>
-        </div>
 
-        {/* Statistics Section */}
-        <div className="mt-24 bg-gradient-to-r from-primary to-primary-dark rounded-3xl shadow-2xl p-12 max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
-            <div className="space-y-2">
-              <div className="text-5xl font-bold">500+</div>
-              <div className="text-lg opacity-90">Events Hosted</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-5xl font-bold">10K+</div>
-              <div className="text-lg opacity-90">Active Users</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-5xl font-bold">50+</div>
-              <div className="text-lg opacity-90">Vendors</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-5xl font-bold">4.9</div>
-              <div className="text-lg opacity-90">Average Rating</div>
-            </div>
-          </div>
-        </div>
-
-        {/* User Roles Section */}
-        <div className="mt-24">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              Built for Everyone
-            </h2>
-            <p className="text-xl text-gray-600">
-              Tailored experiences for each member of the GUC community
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300">
-              <div className="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center mb-4">
-                <FaUserGraduate className="text-3xl text-white" />
-              </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">Students</h3>
-              <ul className="space-y-2 text-gray-700">
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-blue-600 mt-1 flex-shrink-0" />
-                  <span>Browse and register for events</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-blue-600 mt-1 flex-shrink-0" />
-                  <span>Track your event history</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-blue-600 mt-1 flex-shrink-0" />
-                  <span>Rate and review events</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300">
-              <div className="w-16 h-16 bg-purple-600 rounded-xl flex items-center justify-center mb-4">
-                <FaUserTie className="text-3xl text-white" />
-              </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">Faculty & Staff</h3>
-              <ul className="space-y-2 text-gray-700">
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-purple-600 mt-1 flex-shrink-0" />
-                  <span>Create and manage events</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-purple-600 mt-1 flex-shrink-0" />
-                  <span>Track attendance and analytics</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-purple-600 mt-1 flex-shrink-0" />
-                  <span>Engage with participants</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300">
-              <div className="w-16 h-16 bg-green-600 rounded-xl flex items-center justify-center mb-4">
-                <FaShoppingBag className="text-3xl text-white" />
-              </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">Vendors</h3>
-              <ul className="space-y-2 text-gray-700">
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-green-600 mt-1 flex-shrink-0" />
-                  <span>Showcase products at bazaars</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-green-600 mt-1 flex-shrink-0" />
-                  <span>Manage booth applications</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheckCircle className="text-green-600 mt-1 flex-shrink-0" />
-                  <span>Connect with students</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* How It Works Section */}
-        <div className="mt-24 max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              How It Works
-            </h2>
-            <p className="text-xl text-gray-600">
-              Get started in three simple steps
-            </p>
-          </div>
-          
-          <div className="relative">
-      {/* Connection Line removed */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-              <div className="text-center relative">
-                <div className="w-20 h-20 bg-primary text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-4 shadow-lg relative z-10">
-                  1
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            {[
+              { icon: FaCalendarAlt, title: 'Discover Events', desc: 'Browse workshops, conferences, trips, and bazaars happening on campus.', color: 'text-primary', bg: 'bg-primary/10' },
+              { icon: FaTicketAlt, title: 'Easy Registration', desc: 'Register for events seamlessly with integrated payment and confirmation.', color: 'text-secondary', bg: 'bg-secondary/10' },
+              { icon: FaUsers, title: 'Connect & Engage', desc: 'Rate events, leave comments, and stay connected with the campus community.', color: 'text-accent', bg: 'bg-accent/10' }
+            ].map((feature, idx) => (
+              <div key={idx} className="card bg-base-100 shadow-2xl hover:shadow-3xl transition-all duration-300 hover:-translate-y-2 border border-base-200 rounded-[2.5rem]">
+                <div className="card-body items-center text-center p-10">
+                  <div className={`w-20 h-20 rounded-[2rem] ${feature.bg} flex items-center justify-center mb-6 rotate-3 group-hover:rotate-6 transition-transform`}>
+                    <feature.icon className={`text-4xl ${feature.color}`} />
+                  </div>
+                  <h2 className="card-title text-2xl font-bold mb-4">{feature.title}</h2>
+                  <p className="text-base-content/60 text-lg leading-relaxed">{feature.desc}</p>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Create Account</h3>
-                <p className="text-gray-600">
-                  Sign up with your GUC email and choose your role
-                </p>
               </div>
-
-              <div className="text-center relative">
-                <div className="w-20 h-20 bg-primary text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-4 shadow-lg relative z-10">
-                  2
-                </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Explore Events</h3>
-                <p className="text-gray-600">
-                  Browse upcoming events and find what interests you
-                </p>
-              </div>
-
-              <div className="text-center relative">
-                <div className="w-20 h-20 bg-primary text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-4 shadow-lg relative z-10">
-                  3
-                </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Join & Engage</h3>
-                <p className="text-gray-600">
-                  Register for events and participate in campus life
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
+      </div>
 
-        {/* Testimonials Section */}
-        <div className="mt-24">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              What Our Users Say
-            </h2>
-            <p className="text-xl text-gray-600">
-              Hear from the GUC community
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center gap-1 mb-4">
-                {[...Array(5)].map((_, i) => (
-                  <FaStar key={i} className="text-yellow-400" />
-                ))}
+      {/* Event Types */}
+      <div className="py-32 bg-base-200/50">
+        <div className="container mx-auto px-4">
+          <h2 className="text-4xl font-black text-center mb-16 tracking-tight">Explore Event Types</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {[
+              { icon: FaLaptopCode, label: 'Workshops', color: 'text-blue-600', bg: 'bg-blue-100' },
+              { icon: FaChalkboardTeacher, label: 'Conferences', color: 'text-purple-600', bg: 'bg-purple-100' },
+              { icon: FaBus, label: 'Trips', color: 'text-green-600', bg: 'bg-green-100' },
+              { icon: FaStore, label: 'Bazaars', color: 'text-orange-600', bg: 'bg-orange-100' },
+            ].map((item, index) => (
+              <div key={index} className="card bg-base-100 border-2 border-transparent hover:border-primary hover:shadow-xl cursor-pointer transition-all duration-300 group rounded-[2rem]">
+                <div className="card-body items-center text-center p-8">
+                  <div className={`w-16 h-16 ${item.bg} rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300`}>
+                    <item.icon className={`text-3xl ${item.color}`} />
+                  </div>
+                  <h3 className="font-bold text-xl">{item.label}</h3>
+                </div>
               </div>
-              <p className="text-gray-700 mb-4 italic">
-                "Event Loop made it so easy to find and register for workshops. I've attended 5 events this semester!"
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Loyalty Program Section */}
+      <div className="py-32 bg-neutral text-neutral-content relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-full h-full opacity-10 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-secondary via-primary to-transparent"></div>
+
+        <div className="container mx-auto px-4 relative z-10">
+          <div className="flex flex-col md:flex-row items-center gap-16">
+            <div className="flex-1 space-y-8">
+              <div className="flex items-center gap-6">
+                <div className="p-4 bg-secondary/20 rounded-2xl">
+                  <FaGift className="text-5xl text-secondary" />
+                </div>
+                <h2 className="text-5xl font-black tracking-tight">Loyalty Program</h2>
+              </div>
+              <p className="text-2xl opacity-80 leading-relaxed font-light">
+                Exclusive discounts from our partner vendors! Enjoy special offers at local businesses near campus.
+                Just show your promo code at checkout.
               </p>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                  <FaUserGraduate className="text-blue-600 text-xl" />
+              <div className="flex gap-12 pt-4">
+                <div>
+                  <div className="text-5xl font-black text-secondary mb-1">50+</div>
+                  <div className="text-lg opacity-60 font-medium uppercase tracking-wider">Partners</div>
                 </div>
                 <div>
-                  <div className="font-bold text-gray-900">Sarah Ahmed</div>
-                  <div className="text-sm text-gray-600">Computer Science Student</div>
+                  <div className="text-5xl font-black text-secondary mb-1">50%</div>
+                  <div className="text-lg opacity-60 font-medium uppercase tracking-wider">Up to Off</div>
                 </div>
               </div>
+              <button
+                onClick={() => navigate('/loyalty-programs')}
+                className="btn btn-secondary btn-lg h-16 px-10 rounded-full text-lg font-bold mt-6 shadow-lg shadow-secondary/20 hover:scale-105 transition-transform"
+              >
+                Browse Discounts
+              </button>
             </div>
-
-            <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center gap-1 mb-4">
-                {[...Array(5)].map((_, i) => (
-                  <FaStar key={i} className="text-yellow-400" />
-                ))}
+            <div className="flex-1 grid grid-cols-2 gap-6">
+              <div className="card bg-base-100 text-base-content p-8 rotate-6 hover:rotate-0 transition-all duration-500 shadow-2xl rounded-[2rem]">
+                <FaStore className="text-5xl text-primary mb-4" />
+                <div className="text-xl font-bold">Local Vendors</div>
               </div>
-              <p className="text-gray-700 mb-4 italic">
-                "As a professor, I can now easily organize conferences and track attendees. The platform is intuitive!"
-              </p>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                  <FaUserTie className="text-purple-600 text-xl" />
-                </div>
-                <div>
-                  <div className="font-bold text-gray-900">Dr. Omar Safwat</div>
-                  <div className="text-sm text-gray-600">Engineering Faculty</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center gap-1 mb-4">
-                {[...Array(5)].map((_, i) => (
-                  <FaStar key={i} className="text-yellow-400" />
-                ))}
-              </div>
-              <p className="text-gray-700 mb-4 italic">
-                "Perfect for vendors! I get great exposure at campus bazaars and the booth application process is smooth."
-              </p>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                  <FaShoppingBag className="text-green-600 text-xl" />
-                </div>
-                <div>
-                  <div className="font-bold text-gray-900">Layla Mahmoud</div>
-                  <div className="text-sm text-gray-600">Local Vendor</div>
-                </div>
+              <div className="card bg-base-100 text-base-content p-8 -rotate-6 hover:rotate-0 transition-all duration-500 mt-12 shadow-2xl rounded-[2rem]">
+                <FaShoppingBag className="text-5xl text-secondary mb-4" />
+                <div className="text-xl font-bold">Exclusive Deals</div>
               </div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Key Features Highlight */}
-        <div className="mt-24 bg-white rounded-3xl shadow-xl p-12 max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              Why Choose Event Loop?
-            </h2>
+      {/* Roles Section */}
+      <div className="py-32 bg-base-100">
+        <div className="container mx-auto px-4">
+          <h2 className="text-4xl font-black text-center mb-20 tracking-tight">Built for Everyone</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            {[
+              { title: 'Students', icon: FaUserGraduate, color: 'text-blue-600', bg: 'bg-blue-100', items: ['Browse events', 'Track history', 'Rate & Review'] },
+              { title: 'Faculty & Staff', icon: FaUserTie, color: 'text-purple-600', bg: 'bg-purple-100', items: ['Create events', 'Track attendance', 'Analytics'] },
+              { title: 'Vendors', icon: FaShoppingBag, color: 'text-green-600', bg: 'bg-green-100', items: ['Showcase products', 'Manage booths', 'Connect'] }
+            ].map((role, idx) => (
+              <div key={idx} className="card bg-base-100 shadow-xl hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-base-200 rounded-[2rem]">
+                <div className="card-body p-8">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className={`p-4 ${role.bg} rounded-2xl`}>
+                      <role.icon className={`text-3xl ${role.color}`} />
+                    </div>
+                    <h3 className="card-title text-2xl font-bold">{role.title}</h3>
+                  </div>
+                  <ul className="space-y-4">
+                    {role.items.map(item => (
+                      <li key={item} className="flex items-center gap-3 text-base-content/70 font-medium text-lg">
+                        <FaCheckCircle className="text-success text-xl" /> {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <FaClock className="text-blue-600 text-xl" />
-              </div>
-              <div>
-                <h4 className="text-xl font-bold text-gray-900 mb-2">Real-Time Updates</h4>
-                <p className="text-gray-600">Get instant notifications about event changes, registrations, and reminders</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <FaMapMarkerAlt className="text-purple-600 text-xl" />
-              </div>
-              <div>
-                <h4 className="text-xl font-bold text-gray-900 mb-2">Location Tracking</h4>
-                <p className="text-gray-600">Find events by location on campus with detailed venue information</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <FaTicketAlt className="text-green-600 text-xl" />
-              </div>
-              <div>
-                <h4 className="text-xl font-bold text-gray-900 mb-2">Easy Registration</h4>
-                <p className="text-gray-600">One-click registration with capacity management and waitlist support</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <FaAward className="text-orange-600 text-xl" />
-              </div>
-              <div>
-                <h4 className="text-xl font-bold text-gray-900 mb-2">Rating System</h4>
-                <p className="text-gray-600">Share your experience and help others find the best events</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* CTA Section */}
-        <div className="mt-24 bg-white rounded-3xl shadow-xl p-12 text-center max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold text-gray-900 mb-4">
-            Ready to Join?
-          </h2>
-          <p className="text-xl text-gray-600 mb-8">
-            Whether you're a student, faculty member, or vendor, Event Loop has something for everyone
-          </p>
-          <button
-            onClick={() => navigate('/register')}
-            className="btn bg-primary hover:bg-primary-dark text-white border-primary hover:border-primary-dark px-10 py-4 text-lg"
-          >
-            Create Your Account
-          </button>
         </div>
       </div>
     </div>

@@ -49,14 +49,14 @@ export default function EventsBrowse() {
       const params = new URLSearchParams();
       if (viewMode === 'upcoming') params.append('upcoming', 'true');
       else if (viewMode === 'past') params.append('upcoming', 'false');
-      
+
       if (searchQuery) params.append("q", searchQuery);
       if (typeFilter) params.append("type", typeFilter);
       if (creatorNameFilter) params.append("creatorName", creatorNameFilter);
       if (locationFilter) params.append("location", locationFilter);
       if (startDateFilter) params.append("startDate", startDateFilter);
       if (endDateFilter) params.append("endDate", endDateFilter);
-      
+
       if (sortOption.startsWith('date')) {
         params.append("sortBy", "startAt");
         params.append("order", sortOption === 'date-asc' ? 'asc' : 'desc');
@@ -76,7 +76,7 @@ export default function EventsBrowse() {
     try {
       const token = localStorage.getItem('token');
       if (!token) return;
-      const res = await fetch(`${API_BASE}/users/favorites`, { headers: { 'Authorization': `Bearer ${token}` }});
+      const res = await fetch(`${API_BASE}/users/favorites`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) {
         const data = await res.json();
         setFavorites(data.favorites.map(e => e._id));
@@ -89,22 +89,20 @@ export default function EventsBrowse() {
     try {
       const token = localStorage.getItem('token');
       if (!token) { setError('Please login to view favorites'); setEvents([]); return; }
-      
-      const res = await fetch(`${API_BASE}/users/favorites`, { headers: { 'Authorization': `Bearer ${token}` }});
+
+      const res = await fetch(`${API_BASE}/users/favorites`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) {
         const data = await res.json();
         setFavorites(data.favorites.map(e => e._id));
         let filtered = data.favorites || [];
         if (searchQuery) {
-             const q = searchQuery.toLowerCase();
-             filtered = filtered.filter(e => e.title?.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q));
+          const q = searchQuery.toLowerCase();
+          filtered = filtered.filter(e => e.title?.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q));
         }
         if (typeFilter) filtered = filtered.filter(e => e.type === typeFilter);
-        // Note: Full advanced filtering for favorites would ideally happen on backend, 
-        // or requires more complex client-side logic here if the API doesn't support it yet.
         setEvents(filtered);
       } else { setError('Failed to fetch favorites'); }
-    } catch (err) { setError(err.message); } 
+    } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   };
 
@@ -122,7 +120,7 @@ export default function EventsBrowse() {
       if (res.ok) {
         setFavorites(prev => isFav ? prev.filter(id => id !== eventId) : [...prev, eventId]);
         if (viewMode === 'favorites' && isFav) {
-           setEvents(prev => prev.filter(e => e._id !== eventId));
+          setEvents(prev => prev.filter(e => e._id !== eventId));
         }
       }
     } catch (err) { alert('Action failed'); }
@@ -134,64 +132,60 @@ export default function EventsBrowse() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
+    <div className="min-h-screen bg-base-200 py-8">
+      <div className="container mx-auto px-4 max-w-7xl">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
           <div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">Explore Events</h1>
-            <p className="text-gray-600 text-lg">Discover what's happening on campus</p>
+            <h1 className="text-4xl font-bold text-base-content">Explore Events</h1>
+            <p className="text-base-content/60 text-lg">Discover what's happening on campus</p>
           </div>
           <button
             onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 px-4 py-2 text-gray-600 bg-white rounded-xl shadow-sm hover:bg-gray-50 hover:shadow-md transition-all"
+            className="btn btn-ghost gap-2"
           >
             <FaArrowLeft /> Back to Dashboard
           </button>
         </div>
 
         {/* View Toggles */}
-        <div className="flex justify-center mb-8">
-          <div className="bg-white p-2 rounded-2xl shadow-md inline-flex gap-2">
-            {['upcoming', 'all', 'past', 'favorites'].map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={`px-5 py-2.5 rounded-xl font-semibold transition-all duration-200 capitalize ${
-                  viewMode === mode
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-primary'
-                }`}
-              >
-                {mode === 'favorites' ? 'My Favorites' : `${mode} Events`}
-              </button>
-            ))}
-          </div>
+        <div className="tabs tabs-boxed justify-center bg-base-100 p-2 mb-8 shadow-sm rounded-xl">
+          {['upcoming', 'all', 'past', 'favorites'].map((mode) => (
+            <a
+              key={mode}
+              onClick={() => setViewMode(mode)}
+              className={`tab tab-lg ${viewMode === mode ? 'tab-active' : ''} capitalize`}
+            >
+              {mode === 'favorites' ? 'My Favorites' : `${mode} Events`}
+            </a>
+          ))}
         </div>
 
         {/* Filters */}
         <EventFilters
-          {...{ searchQuery, setSearchQuery, typeFilter, setTypeFilter, sortOption, setSortOption, 
-               creatorNameFilter, setCreatorNameFilter, locationFilter, setLocationFilter, 
-               startDateFilter, setStartDateFilter, endDateFilter, setEndDateFilter }}
+          {...{
+            searchQuery, setSearchQuery, typeFilter, setTypeFilter, sortOption, setSortOption,
+            creatorNameFilter, setCreatorNameFilter, locationFilter, setLocationFilter,
+            startDateFilter, setStartDateFilter, endDateFilter, setEndDateFilter
+          }}
           onClearFilters={clearAllFilters}
         />
 
         {/* Content Area */}
         {loading ? (
           <div className="min-h-[400px] flex justify-center items-center">
-            <div className="loading loading-spinner loading-lg text-primary"></div>
+            <span className="loading loading-spinner loading-lg text-primary"></span>
           </div>
         ) : error ? (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl text-red-700">
-            <p className="font-bold">Error loading events</p>
-            <p>{error}</p>
+          <div className="alert alert-error">
+            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <span>{error}</span>
           </div>
         ) : events.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-3xl shadow-xl">
-            <FaInbox className="mx-auto text-6xl text-gray-200 mb-4" />
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">No events found</h3>
-            <p className="text-gray-500">Try adjusting your filters or search query</p>
+          <div className="text-center py-20 bg-base-100 rounded-3xl shadow-xl">
+            <FaInbox className="mx-auto text-6xl text-base-content/20 mb-4" />
+            <h3 className="text-2xl font-bold mb-2">No events found</h3>
+            <p className="text-base-content/60">Try adjusting your filters or search query</p>
             <button onClick={clearAllFilters} className="mt-6 btn btn-primary btn-outline">
               Clear Filters
             </button>

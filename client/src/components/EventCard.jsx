@@ -1,6 +1,6 @@
 import React from 'react';
-import { 
-  FaCalendarAlt, FaMapMarkerAlt, FaClock, FaStar, FaHeart, FaRegHeart, FaUser
+import {
+  FaCalendarAlt, FaMapMarkerAlt, FaStar, FaHeart, FaRegHeart, FaUser
 } from 'react-icons/fa';
 
 export default function EventCard({ event, isFavorite, onToggleFavorite, onClick }) {
@@ -12,85 +12,70 @@ export default function EventCard({ event, isFavorite, onToggleFavorite, onClick
     hour: "2-digit", minute: "2-digit"
   });
 
-  const getTypeStyle = (type) => {
-    const styles = {
-      bazaar: "bg-orange-100 text-orange-800",
-      conference: "bg-purple-100 text-purple-800",
-      trip: "bg-green-100 text-green-800",
-      workshop: "bg-blue-100 text-blue-800",
-      booth: "bg-teal-100 text-teal-800",
+  const getBadgeClass = (type) => {
+    const classes = {
+      bazaar: "badge-warning",
+      conference: "badge-primary",
+      trip: "badge-success",
+      workshop: "badge-info",
+      booth: "badge-accent",
     };
-    return styles[type] || "bg-gray-100 text-gray-800";
+    return classes[type] || "badge-ghost";
   };
 
   return (
-    <div 
+    <div
       onClick={onClick}
-      className="group bg-white rounded-2xl shadow-md hover:shadow-xl transform hover:-translate-y-1 border border-gray-200 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col h-full"
+      className="card bg-base-100 shadow-xl hover:shadow-2xl transition-all duration-300 cursor-pointer hover:-translate-y-2 h-full border border-base-200 rounded-[2rem] overflow-hidden group"
     >
-      {/* Top Banner (Color bar based on type) */}
-      <div className={`h-2 ${getTypeStyle(event.type).split(' ')[0].replace('100', '500')}`} />
-      
-      <div className="p-6 flex-1 flex flex-col">
-        {/* Header: Type Badge & Favorite */}
-        <div className="flex justify-between items-start mb-4">
-          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${getTypeStyle(event.type)}`}>
+      <div className="card-body p-6">
+        <div className="flex justify-between items-start mb-3">
+          <div className={`badge ${getBadgeClass(event.type)} badge-outline font-bold uppercase tracking-wider px-3 py-3`}>
             {event.type}
-          </span>
+          </div>
           <button
             onClick={(e) => onToggleFavorite(event._id, e)}
-            className="text-gray-400 hover:text-red-500 transition-colors p-1"
+            className="btn btn-ghost btn-circle btn-sm text-error hover:bg-error/10 transition-colors"
           >
-            {isFavorite ? <FaHeart className="text-red-500 text-xl" /> : <FaRegHeart className="text-xl" />}
+            {isFavorite ? <FaHeart className="text-xl" /> : <FaRegHeart className="text-xl" />}
           </button>
         </div>
 
-        {/* Title & Description */}
-        <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+        <h3 className="card-title text-xl font-bold mb-2 group-hover:text-primary transition-colors line-clamp-2">
           {event.title}
         </h3>
-        <p className="text-gray-600 text-sm mb-4 line-clamp-2 flex-grow">
+
+        <p className="text-base-content/70 text-sm line-clamp-2 mb-4 flex-grow leading-relaxed">
           {event.description || 'No description provided.'}
         </p>
 
-        {/* Info Rows */}
-        <div className="space-y-2 text-sm text-gray-500 mt-auto">
-          <div className="flex items-center gap-2">
-            <FaCalendarAlt className="text-primary opacity-75" />
-            <span className="font-medium text-gray-700">
-              {formatDate(event.startAt)} • {formatTime(event.startAt)}
-            </span>
+        <div className="space-y-3 text-sm text-base-content/60 mt-auto">
+          <div className="flex items-center gap-3 p-2 bg-base-200/50 rounded-xl">
+            <FaCalendarAlt className="text-primary text-lg" />
+            <span className="font-medium">{formatDate(event.startAt)} • {formatTime(event.startAt)}</span>
           </div>
-          
+
           {event.location && (
-            <div className="flex items-center gap-2">
-              <FaMapMarkerAlt className="text-red-400" />
-              <span>{event.location}</span>
+            <div className="flex items-center gap-3 px-2">
+              <FaMapMarkerAlt className="text-error text-lg" />
+              <span className="font-medium">{event.location}</span>
             </div>
           )}
 
-          {event.createdBy && (
-            <div className="flex items-center gap-2">
-              <FaUser className="text-gray-400" />
-              <span>{event.createdBy.firstName} {event.createdBy.lastName}</span>
-            </div>
-          )}
+          <div className="divider my-2"></div>
 
-          {/* Rating & Capacity Footer */}
-          <div className="flex items-center justify-between pt-4 mt-2 border-t border-gray-100">
-            <div className="flex items-center gap-1 text-amber-500">
-              <FaStar />
-              <span className="font-semibold text-gray-700">
-                {event.averageRating?.toFixed(1) || 'New'}
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-1.5 bg-warning/10 px-3 py-1 rounded-full">
+              <FaStar className="text-warning" />
+              <span className="font-bold text-base-content">{event.averageRating?.toFixed(1) || 'New'}</span>
+              <span className="text-xs text-base-content/50">
+                ({event.ratings?.length || 0})
               </span>
-              {event.ratings?.length > 0 && (
-                <span className="text-gray-400 text-xs">({event.ratings.length})</span>
-              )}
             </div>
 
             {event.capacity && (
-              <div className="text-xs font-medium px-2 py-1 bg-gray-100 text-gray-600 rounded-lg">
-                {event.attendees?.length || 0} / {event.capacity} spots
+              <div className="badge badge-ghost text-xs font-medium py-3">
+                {event.attendees?.length || 0} / {event.capacity}
               </div>
             )}
           </div>
