@@ -734,6 +734,7 @@ export async function createWorkshop(req, res, next) {
       fundingSource: Joi.string().valid("external", "GUC").required(),
       extraResources: Joi.array().items(Joi.string().max(200)).optional(),
       capacity: Joi.number().integer().min(1).required(),
+      price: Joi.number().min(0).optional(),
     });
 
     const { value, error } = schema.validate(req.body);
@@ -767,6 +768,7 @@ export async function createWorkshop(req, res, next) {
       fundingSource: value.fundingSource,
       extraResources: value.extraResources || [],
       capacity: value.capacity,
+      price: value.price || 0,
       // record creator (req.user.id is set by auth middleware)
       createdBy: req.user.id,
       pendingApproval: "Pending",

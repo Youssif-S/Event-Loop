@@ -86,6 +86,7 @@ export default function WorkshopCreate() {
   const [fundingSource, setFundingSource] = useState('GUC');
   const [extraResources, setExtraResources] = useState(['']);
   const [capacity, setCapacity] = useState('');
+  const [price, setPrice] = useState('');
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -167,7 +168,8 @@ export default function WorkshopCreate() {
         requiredBudget: Number(requiredBudget),
         fundingSource: fundingSource,
         extraResources: extraResources.filter(r => r && r.trim()),
-        capacity: Number(capacity)
+        capacity: Number(capacity),
+        price: Number(price)
       };
 
       const res = await fetch(`${API_BASE}/events/workshop`, {
@@ -341,6 +343,18 @@ export default function WorkshopCreate() {
                   onChange={e => setCapacity(e.target.value)}
                   required={true}
                   placeholder="Max attendees"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <InputField 
+                  label="Price (EGP)"
+                  icon={FaMoneyBillWave}
+                  type="number"
+                  min="0"
+                  value={price}
+                  onChange={e => setPrice(e.target.value)}
+                  placeholder="0 for free"
                 />
               </div>
             </div>
