@@ -5,6 +5,7 @@ import {
   FaCheckCircle, FaEdit, FaMoneyBillWave, FaInfoCircle, FaTimesCircle,
   FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate, FaFileExcel
 } from 'react-icons/fa';
+import EventPaymentModal from '../components/EventPaymentModal';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -34,6 +35,9 @@ export default function EventDetail() {
   
   // Export State
   const [isExporting, setIsExporting] = useState(false);
+
+  // Payment Modal State
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
 
   // User Helpers - memoized to prevent infinite effect loops
   const user = useMemo(() => {
@@ -136,13 +140,13 @@ export default function EventDetail() {
   const handleRegister = async () => {
     if (!user) return navigate('/login');
 
+    // For paid events, open the Stripe payment modal
     if (event.price > 0) {
-      const confirmed = window.confirm(
-        `This event costs ${event.price.toFixed(2)} EGP.\n\nThe amount will be deducted from your wallet. Proceed?`
-      );
-      if (!confirmed) return;
+      setShowPaymentModal(true);
+      return;
     }
 
+    // For free events, register directly
     setProcessing(true);
     try {
       const res = await fetch(`${API_BASE}/registrations/event/${id}`, {
@@ -168,17 +172,26 @@ export default function EventDetail() {
         const eventRes = await fetch(`${API_BASE}/events/${id}`);
         if (eventRes.ok) setEvent(await eventRes.json());
       } else {
-        if (data.required !== undefined) {
-           alert(`Insufficient Funds!\nRequired: ${data.required} EGP\nAvailable: ${data.available} EGP`);
-        } else {
-           alert(data.message || 'Registration failed');
-        }
+        alert(data.message || 'Registration failed');
       }
     } catch (err) {
       alert(err.message);
     } finally {
       setProcessing(false);
     }
+  };
+
+  const handlePaymentSuccess = async (data) => {
+    setShowPaymentModal(false);
+    alert('Successfully registered!');
+    await checkRegistrationStatus();
+    // Re-fetch event to update attendee count
+    const eventRes = await fetch(`${API_BASE}/events/${id}`);
+    if (eventRes.ok) setEvent(await eventRes.json());
+  };
+
+  const handlePaymentCancel = () => {
+    setShowPaymentModal(false);
   };
 
   const handleUnregister = async () => {
@@ -748,6 +761,17 @@ export default function EventDetail() {
           </div>
         </div>
       </div>
+
+      {/* Stripe Payment Modal for Paid Events */}
+      {showPaymentModal && event && user && (
+        <EventPaymentModal
+          event={event}
+          user={user}
+          onSuccess={handlePaymentSuccess}
+          onCancel={handlePaymentCancel}
+          token={token}
+        />
+      )}
     </div>
   );
 }
