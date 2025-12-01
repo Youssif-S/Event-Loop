@@ -1,12 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  FaCalendarAlt, FaClipboardList, FaMapMarkedAlt, FaPlane, FaBuilding, 
-  FaChartLine, FaChalkboardTeacher, FaDumbbell, FaGift, FaPoll
+  FaClipboardList, FaChartLine, FaChalkboardTeacher, FaCalendarAlt
 } from 'react-icons/fa';
 import NotificationBell from '../components/NotificationBell';
-import DashboardHero from '../components/DashboardHero';
-import ActionCard from '../components/ActionCard';
 import StatCard from '../components/StatCard';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -86,12 +83,6 @@ export default function EventsOfficeDashboard() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    sessionStorage.clear();
-    navigate('/login');
-  };
-
   if (loading || !user) {
     return <div className="min-h-screen flex items-center justify-center"><div className="loading loading-spinner loading-lg text-primary"></div></div>;
   }
@@ -106,7 +97,30 @@ export default function EventsOfficeDashboard() {
           <NotificationBell />
         </div>
 
-        <DashboardHero user={user} onLogout={handleLogout} />
+        {/* Hero Section (Replaces DashboardHero) */}
+        <div className="bg-gradient-to-br from-primary to-emerald-600 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden mb-8">
+           <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-16 -mt-16 pointer-events-none"></div>
+           <div className="relative z-10">
+             <h1 className="text-3xl md:text-4xl font-bold mb-2">Welcome back, {user.firstName || user.username || 'Events Office'}!</h1>
+             <p className="text-emerald-100 text-lg mb-8 max-w-xl">
+               Manage campus events, review booth applications, and oversee workshop approvals.
+             </p>
+             <div className="flex gap-3">
+               <button 
+                 onClick={() => navigate('/events/create')}
+                 className="px-6 py-3 bg-white text-primary rounded-xl font-bold shadow-sm hover:bg-gray-50 transition-colors"
+               >
+                 Create Event
+               </button>
+               <button 
+                 onClick={() => navigate('/events-office/pending-workshops')}
+                 className="px-6 py-3 bg-primary-dark/30 text-white border border-white/20 rounded-xl font-bold hover:bg-primary-dark/50 transition-colors"
+               >
+                 Pending Workshops
+               </button>
+             </div>
+           </div>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <StatCard label="Upcoming Events" value={stats.upcomingEvents} icon={FaChartLine} color="green" link="/events-office/events" />

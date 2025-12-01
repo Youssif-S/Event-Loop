@@ -1,7 +1,83 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { 
+  FaStore, FaMicrophone, FaBus, FaDumbbell, FaArrowLeft, 
+  FaEdit, FaMapMarkerAlt, FaCalendarAlt, FaUsers, FaMoneyBillWave, 
+  FaList, FaGlobe, FaUniversity, FaTools, FaPlus, FaTrash, 
+  FaCheck, FaUserShield, FaClock
+} from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
+
+// --- HELPER COMPONENTS (Defined outside to fix focus issues) ---
+
+const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, required = false, min, step }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
+        {label} {required && <span className="text-red-500">*</span>}
+      </span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors z-10">
+        <Icon size={18} />
+      </div>
+      <input
+        type={type}
+        placeholder={placeholder}
+        className="input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300 bg-white"
+        value={value}
+        onChange={onChange}
+        required={required}
+        min={min}
+        step={step}
+      />
+    </div>
+  </div>
+);
+
+const TextAreaField = ({ label, icon: Icon, value, onChange, placeholder, rows = 3 }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label}</span>
+    </label>
+    <div className="relative">
+      <Icon className="absolute left-4 top-6 text-gray-400 group-focus-within:text-primary transition-colors z-10" size={18} />
+      <textarea 
+        className="textarea textarea-bordered w-full pl-12 pr-4 py-4 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 min-h-[100px] bg-white"
+        rows={rows}
+        value={value} 
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+    </div>
+  </div>
+);
+
+const SelectField = ({ label, icon: Icon, value, onChange, options, required = false }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
+        {label} {required && <span className="text-red-500">*</span>}
+      </span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors z-10">
+        <Icon size={18} />
+      </div>
+      <select
+        className="select select-bordered w-full pl-12 pr-4 py-4 h-auto min-h-[3.5rem] text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 bg-white"
+        value={value}
+        onChange={onChange}
+        required={required}
+      >
+        {options.map(opt => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+    </div>
+  </div>
+);
 
 export default function EventCreate() {
   const navigate = useNavigate();
@@ -19,7 +95,7 @@ export default function EventCreate() {
   const [endAt, setEndAt] = useState('');
   const [capacity, setCapacity] = useState('');
   const [registrationDeadline, setRegistrationDeadline] = useState('');
-  const [allowedRoles, setAllowedRoles] = useState([]); // Role-based restrictions
+  const [allowedRoles, setAllowedRoles] = useState([]); 
   
   // Trip-specific field
   const [price, setPrice] = useState('');
@@ -35,9 +111,9 @@ export default function EventCreate() {
   const [extraResources, setExtraResources] = useState(['']);
 
   // Gym-specific fields
-  const [gymType, setGymType] = useState('');            // Yoga, Pilates, ...
-  const [gymDate, setGymDate] = useState('');            // YYYY-MM-DD
-  const [gymStartTime, setGymStartTime] = useState('');  // HH:mm
+  const [gymType, setGymType] = useState('');            
+  const [gymDate, setGymDate] = useState('');            
+  const [gymStartTime, setGymStartTime] = useState('');  
   const [gymDuration, setGymDuration] = useState(60);
   const [gymMaxParticipants, setGymMaxParticipants] = useState(20);
 
@@ -118,7 +194,7 @@ export default function EventCreate() {
         }
         const payload = {
           name: gymType,
-          type: gymType, // aligns with backend required string
+          type: gymType, 
           date: gymDate,
           startTime: gymStartTime,
           durationMinutes: Number(gymDuration),
@@ -149,12 +225,11 @@ export default function EventCreate() {
           throw new Error(data.message || `Failed (${res.status})`);
         }
 
-        // Success: redirect to gym schedule for easier testing
         navigate('/gym-schedule');
         return;
       }
 
-      // Original events creation flow (bazaar/trip/conference)
+      // Original events creation flow
       const eventData = {
         title,
         description,
@@ -163,12 +238,12 @@ export default function EventCreate() {
         endAt,
         type: eventType,
         registrationDeadline: registrationDeadline || undefined,
-        allowedRoles: allowedRoles.length > 0 ? allowedRoles : undefined // Include role restrictions
+        allowedRoles: allowedRoles.length > 0 ? allowedRoles : undefined 
       };
 
       if (eventType === 'trip') {
         eventData.price = price ? parseFloat(price) : undefined;
-        eventData.capacity = capacity ? parseInt(capacity) : undefined; // Only trips have capacity
+        eventData.capacity = capacity ? parseInt(capacity) : undefined; 
       } else if (eventType === 'bazaar') {
         eventData.vendors = vendors.filter(v => v.name.trim());
       } else if (eventType === 'conference') {
@@ -208,612 +283,472 @@ export default function EventCreate() {
     }
   };
 
+  // --- SELECTION MODE RENDER ---
   if (!eventType) {
     return (
-      <div className="min-h-screen bg-base-200">
-        <div className="container mx-auto px-4 py-8">
-          <div className="max-w-2xl mx-auto">
-            {/* Event Office Badge */}
-            {userRole === 'event_office' && (
-              <div className="alert alert-info mb-6">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <span>You are authorized as <strong>Event Office</strong> to create campus events</span>
-              </div>
-            )}
-
-            <h1 className="text-4xl font-bold mb-2 text-base-content">Create New Event</h1>
-            <p className="text-base-content opacity-70 mb-8">Choose the type of event you want to create</p>
-
-            {error && (
-              <div className="alert alert-error mb-6">
-                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div 
-                className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer border-2 border-transparent hover:border-primary"
-                onClick={() => setEventType('bazaar')}
-              >
-                <div className="card-body items-center text-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-primary mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                  <h2 className="card-title text-base-content">Bazaar</h2>
-                  <p className="text-sm text-base-content opacity-70">Marketplace event with vendors</p>
-                </div>
-              </div>
-
-              <div 
-                className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer border-2 border-transparent hover:border-secondary"
-                onClick={() => setEventType('conference')}
-              >
-                <div className="card-body items-center text-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-secondary mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-                <h2 className="card-title text-base-content">Conference</h2>
-                <p className="text-sm text-base-content opacity-70">Professional conference with agenda</p>
-                </div>
-              </div>
-
-              <div 
-                className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer border-2 border-transparent hover:border-accent"
-                onClick={() => setEventType('trip')}
-              >
-                <div className="card-body items-center text-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-accent mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
-                  <h2 className="card-title text-base-content">Trip</h2>
-                  <p className="text-sm text-base-content opacity-70">Organized trip with pricing</p>
-              </div>
-            </div>
-
-            <div 
-              className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer border-2 border-transparent hover:border-success"
-              onClick={() => setEventType('Gym')}
-            >
-              <div className="card-body items-center text-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-success mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-                <h2 className="card-title text-base-content">Gym Session</h2>
-                <p className="text-sm text-base-content opacity-70">Fitness session with scheduling</p>
-            </div>
-          </div>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 py-12 px-4 sm:px-6 relative overflow-hidden">
+        {/* Animated Background */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-20 left-10 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+          <div className="absolute bottom-40 right-20 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
         </div>
 
-        <button 
-          className="btn btn-ghost mt-8"
-          onClick={() => navigate('/events')}
-        >
-          Cancel
-        </button>
-        </div>
-      </div>
-    </div>
-  );
-  }
-
-  return (
-    <div className="min-h-screen bg-base-200">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-4 mb-8">
-            <button 
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                // If user came from a direct link with type parameter, go back to their dashboard
-                // Otherwise, clear the type to show selection
-                const typeParam = searchParams.get('type');
-                if (typeParam) {
-                  // They came from a direct link, go to dashboard
-                  if (userRole === 'event_office') {
-                    navigate('/events-office/dashboard');
-                  } else if (userRole === 'admin') {
-                    navigate('/admin/dashboard');
-                  } else {
-                    navigate('/dashboard');
-                  }
-                } else {
-                  // They selected from this page, go back to selection
-                  setEventType('');
-                }
-              }}
-            >
-              ← Back
-            </button>
-            <div>
-              <h1 className="text-4xl font-bold text-base-content">
-                {eventType === 'bazaar' ? 'Create Bazaar' 
-                  : eventType === 'conference' ? 'Create Conference' 
-                  : eventType === 'trip' ? 'Create Trip'
-                  : eventType === 'Gym' ? 'Create Gym Session'
-                  : 'Create Event'}
-              </h1>
-              <p className="text-base-content opacity-70">Fill in the details below</p>
-            </div>
+        <div className="max-w-5xl mx-auto relative z-10">
+          <div className="text-center mb-12 animate-fadeIn">
+            <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark pb-2">
+              Create New Event
+            </h1>
+            <p className="text-lg text-gray-600 font-medium">Choose the type of event you want to organize</p>
           </div>
 
           {userRole === 'event_office' && (
-            <div className="alert alert-success mb-6">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-              <span>Creating as <strong>Event Office</strong></span>
+            <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-xl mb-8 max-w-3xl mx-auto shadow-sm">
+              <div className="flex items-center gap-3">
+                <FaUserShield className="text-blue-600 text-xl" />
+                <span className="text-blue-800 font-medium">You are authorized as <strong>Event Office</strong> to create campus events</span>
+              </div>
             </div>
           )}
 
           {error && (
-            <div className="alert alert-error mb-6">
-              <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>{error}</span>
-            </div>
-          )}
-
-        <form onSubmit={handleSubmit}>
-          {/* Gym-specific form */}
-          {eventType === 'Gym' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <h2 className="card-title mb-4">Gym Session Details</h2>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="form-control">
-                    <label className="label"><span className="label-text font-semibold">Type *</span></label>
-                    <select
-                      className="select select-bordered"
-                      value={gymType}
-                      onChange={(e) => setGymType(e.target.value)}
-                      required
-                    >
-                      <option value="">Select...</option>
-                      <option value="Yoga">Yoga</option>
-                      <option value="Pilates">Pilates</option>
-                      <option value="Aerobics">Aerobics</option>
-                      <option value="Zumba">Zumba</option>
-                      <option value="Cross Circuit">Cross Circuit</option>
-                      <option value="Kick-boxing">Kick-boxing</option>
-                    </select>
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label"><span className="label-text font-semibold">Date *</span></label>
-                    <input
-                      type="date"
-                      className="input input-bordered"
-                      value={gymDate}
-                      onChange={(e) => setGymDate(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label"><span className="label-text font-semibold">Start Time *</span></label>
-                    <input
-                      type="time"
-                      className="input input-bordered"
-                      value={gymStartTime}
-                      onChange={(e) => setGymStartTime(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label"><span className="label-text font-semibold">Duration (minutes) *</span></label>
-                    <input
-                      type="number"
-                      min="15"
-                      className="input input-bordered"
-                      value={gymDuration}
-                      onChange={(e) => setGymDuration(parseInt(e.target.value || '0', 10))}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-control md:col-span-2">
-                    <label className="label"><span className="label-text font-semibold">Max Participants *</span></label>
-                    <input
-                      type="number"
-                      min="1"
-                      className="input input-bordered"
-                      value={gymMaxParticipants}
-                      onChange={(e) => setGymMaxParticipants(parseInt(e.target.value || '0', 10))}
-                      required
-                    />
-                  </div>
-                </div>
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-8 max-w-3xl mx-auto animate-shake">
+              <div className="flex items-center gap-3">
+                <span className="text-red-700 font-bold">{error}</span>
               </div>
             </div>
           )}
 
-          {/* Common Fields for other event types */}
-          {eventType !== 'Gym' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <h2 className="card-title mb-4">Basic Information</h2>
-                
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Event Title *</span>
-                  </label>
-                  <input
-                    type="text"
-                    className="input input-bordered"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    required
-                  />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-slideInUp">
+            {[
+              { id: 'bazaar', label: 'Bazaar', icon: FaStore, desc: 'Marketplace with vendors', color: 'text-orange-500', bg: 'bg-orange-50' },
+              { id: 'conference', label: 'Conference', icon: FaMicrophone, desc: 'Professional talks & agenda', color: 'text-purple-500', bg: 'bg-purple-50' },
+              { id: 'trip', label: 'Trip', icon: FaBus, desc: 'Organized travel & pricing', color: 'text-green-500', bg: 'bg-green-50' },
+              { id: 'Gym', label: 'Gym Session', icon: FaDumbbell, desc: 'Fitness class scheduling', color: 'text-red-500', bg: 'bg-red-50' }
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setEventType(item.id)}
+                className="group bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-gray-100 flex flex-col items-center text-center"
+              >
+                <div className={`w-20 h-20 rounded-2xl ${item.bg} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300`}>
+                  <item.icon className={`text-4xl ${item.color}`} />
                 </div>
+                <h3 className="text-2xl font-bold text-gray-800 mb-2">{item.label}</h3>
+                <p className="text-gray-500 font-medium">{item.desc}</p>
+              </button>
+            ))}
+          </div>
 
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Description</span>
-                  </label>
-                  <textarea
-                    className="textarea textarea-bordered h-24"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Location</span>
-                  </label>
-                  <input
-                    type="text"
-                    className="input input-bordered"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                  />
-                </div>
-
-                {/* Role-based Restrictions */}
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Restrict to Specific Roles (Optional)</span>
-                  </label>
-                  <div className="space-y-2">
-                    <div className="text-sm text-base-content opacity-70 mb-2">
-                      Select which user roles can register for this event. Leave empty to allow all users.
-                      <br />
-                      <span className="text-xs italic">Note: Admin and Event Office always have access to all events.</span>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                      {['student', 'professor', 'ta', 'staff', 'vendor'].map((role) => (
-                        <label key={role} className="cursor-pointer flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            className="checkbox checkbox-primary checkbox-sm"
-                            checked={allowedRoles.includes(role)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setAllowedRoles([...allowedRoles, role]);
-                              } else {
-                                setAllowedRoles(allowedRoles.filter(r => r !== role));
-                              }
-                            }}
-                          />
-                          <span className="label-text capitalize">{role.replace('_', ' ').toUpperCase()}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {allowedRoles.length > 0 && (
-                      <div className="alert alert-info mt-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-5 h-5">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span className="text-sm">Only users with roles: {allowedRoles.map(r => r.replace('_', ' ').toUpperCase()).join(', ')} can register</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Start Date & Time *</span>
-                    </label>
-                    <input
-                      type="datetime-local"
-                      className="input input-bordered"
-                      value={startAt}
-                      onChange={(e) => setStartAt(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">End Date & Time</span>
-                    </label>
-                    <input
-                      type="datetime-local"
-                      className="input input-bordered"
-                      value={endAt}
-                      onChange={(e) => setEndAt(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {/* Capacity only for trips */}
-                {eventType === 'trip' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="form-control">
-                      <label className="label">
-                        <span className="label-text font-semibold">Capacity *</span>
-                      </label>
-                      <input
-                        type="number"
-                        className="input input-bordered"
-                        value={capacity}
-                        onChange={(e) => setCapacity(e.target.value)}
-                        min="1"
-                        required
-                        placeholder="Maximum number of participants"
-                      />
-                      <label className="label">
-                        <span className="label-text-alt">Maximum number of people who can register</span>
-                      </label>
-                    </div>
-
-                    <div className="form-control">
-                      <label className="label">
-                        <span className="label-text font-semibold">Registration Deadline</span>
-                      </label>
-                      <input
-                        type="datetime-local"
-                        className="input input-bordered"
-                        value={registrationDeadline}
-                        onChange={(e) => setRegistrationDeadline(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Registration Deadline</span>
-                    </label>
-                    <input
-                      type="datetime-local"
-                      className="input input-bordered"
-                      value={registrationDeadline}
-                      onChange={(e) => setRegistrationDeadline(e.target.value)}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Trip-specific Fields */}
-          {eventType === 'trip' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <h2 className="card-title mb-4">Trip Details</h2>
-                
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Price (EGP)</span>
-                  </label>
-                  <input
-                    type="number"
-                    className="input input-bordered"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    min="0"
-                    step="0.01"
-                    placeholder="Enter trip price"
-                  />
-                  <label className="label">
-                    <span className="label-text-alt">Leave empty for free trips</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Bazaar-specific Fields */}
-          {eventType === 'bazaar' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <div className="flex justify-between items-center mb-4">
-                  <h2 className="card-title">Vendors</h2>
-                  <button 
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={handleAddVendor}
-                  >
-                    Add Vendor
-                  </button>
-                </div>
-
-                {vendors.map((vendor, index) => (
-                  <div key={index} className="border rounded-lg p-4 mb-4">
-                    <div className="flex justify-between items-center mb-3">
-                      <h3 className="font-semibold">Vendor {index + 1}</h3>
-                      {vendors.length > 1 && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-xs text-error"
-                          onClick={() => handleRemoveVendor(index)}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Vendor Name *</span>
-                        </label>
-                        <input
-                          type="text"
-                          className="input input-bordered input-sm"
-                          value={vendor.name}
-                          onChange={(e) => handleVendorChange(index, 'name', e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Description</span>
-                        </label>
-                        <textarea
-                          className="textarea textarea-bordered textarea-sm"
-                          value={vendor.description}
-                          onChange={(e) => handleVendorChange(index, 'description', e.target.value)}
-                        />
-                      </div>
-
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Contact</span>
-                        </label>
-                        <input
-                          type="text"
-                          className="input input-bordered input-sm"
-                          value={vendor.contact}
-                          onChange={(e) => handleVendorChange(index, 'contact', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Conference-specific Fields */}
-          {eventType === 'conference' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <h2 className="card-title mb-4">Conference Details</h2>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Full Agenda</span>
-                  </label>
-                  <textarea
-                    className="textarea textarea-bordered h-32"
-                    value={fullAgenda}
-                    onChange={(e) => setFullAgenda(e.target.value)}
-                    placeholder="Detailed agenda of the conference..."
-                  />
-                </div>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Website</span>
-                  </label>
-                  <input
-                    type="url"
-                    className="input input-bordered"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                    placeholder="https://..."
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Required Budget</span>
-                    </label>
-                    <input
-                      type="number"
-                      className="input input-bordered"
-                      value={requiredBudget}
-                      onChange={(e) => setRequiredBudget(e.target.value)}
-                      min="0"
-                      step="0.01"
-                    />
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Funding Source</span>
-                    </label>
-                    <select
-                      className="select select-bordered"
-                      value={fundingSource}
-                      onChange={(e) => setFundingSource(e.target.value)}
-                    >
-                      <option value="">Select source...</option>
-                      <option value="GUC">GUC</option>
-                      <option value="external">External</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="form-control">
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="label">
-                      <span className="label-text font-semibold">Extra Resources</span>
-                    </label>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-xs"
-                      onClick={handleAddResource}
-                    >
-                      Add Resource
-                    </button>
-                  </div>
-
-                  {extraResources.map((resource, index) => (
-                    <div key={index} className="flex gap-2 mb-2">
-                      <input
-                        type="text"
-                        className="input input-bordered input-sm flex-1"
-                        value={resource}
-                        onChange={(e) => handleResourceChange(index, e.target.value)}
-                        placeholder="Resource description..."
-                      />
-                      {extraResources.length > 1 && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm text-error"
-                          onClick={() => handleRemoveResource(index)}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Form Actions */}
-          <div className="flex justify-end gap-4">
-            <button
-              type="button"
-              className="btn btn-ghost"
+          <div className="text-center mt-12">
+            <button 
               onClick={() => navigate('/events')}
+              className="btn btn-ghost text-gray-500 hover:bg-white/50"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading}
-            >
-              {loading ? <span className="loading loading-spinner"></span> : 'Create Event'}
-            </button>
           </div>
-        </form>
+        </div>
+      </div>
+    );
+  }
+
+  // --- FORM MODE RENDER ---
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 py-12 px-4 sm:px-6 relative overflow-hidden">
+      {/* Background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+      </div>
+
+      <div className="max-w-4xl mx-auto relative z-10">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8 animate-fadeIn">
+          <div>
+            <h1 className="text-4xl font-black text-gray-900 mb-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark pb-2">
+              {eventType === 'bazaar' ? 'Create Bazaar' 
+               : eventType === 'conference' ? 'Create Conference' 
+               : eventType === 'trip' ? 'Create Trip'
+               : eventType === 'Gym' ? 'Schedule Gym Class'
+               : 'Create Event'}
+            </h1>
+            <p className="text-lg text-gray-600 font-medium">Fill in the details below</p>
+          </div>
+          <button 
+            onClick={() => {
+              const typeParam = searchParams.get('type');
+              if (typeParam) {
+                if (userRole === 'event_office') navigate('/events-office/dashboard');
+                else if (userRole === 'admin') navigate('/admin/dashboard');
+                else navigate('/dashboard');
+              } else {
+                setEventType('');
+              }
+            }}
+            className="btn btn-ghost bg-white/50 backdrop-blur-sm shadow-sm hover:shadow-md rounded-xl"
+          >
+            <FaArrowLeft className="mr-2" /> Back
+          </button>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-8 animate-shake text-red-700 font-bold">
+            {error}
+          </div>
+        )}
+
+        {/* Main Form Card */}
+        <div className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-8 md:p-10 border border-white/20 animate-slideInUp">
+          <form onSubmit={handleSubmit} className="space-y-8">
+            
+            {/* --- GYM FORM --- */}
+            {eventType === 'Gym' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <SelectField 
+                    label="Class Type"
+                    icon={FaDumbbell}
+                    value={gymType}
+                    onChange={(e) => setGymType(e.target.value)}
+                    required={true}
+                    options={[
+                      { value: '', label: 'Select Type...' },
+                      { value: 'Yoga', label: 'Yoga' },
+                      { value: 'Pilates', label: 'Pilates' },
+                      { value: 'Aerobics', label: 'Aerobics' },
+                      { value: 'Zumba', label: 'Zumba' },
+                      { value: 'Cross Circuit', label: 'Cross Circuit' },
+                      { value: 'Kick-boxing', label: 'Kick-boxing' }
+                    ]}
+                  />
+                  <InputField 
+                    label="Date"
+                    icon={FaCalendarAlt}
+                    type="date"
+                    value={gymDate}
+                    onChange={(e) => setGymDate(e.target.value)}
+                    required={true}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <InputField 
+                    label="Start Time"
+                    icon={FaClock}
+                    type="time"
+                    value={gymStartTime}
+                    onChange={(e) => setGymStartTime(e.target.value)}
+                    required={true}
+                  />
+                  <InputField 
+                    label="Duration (minutes)"
+                    icon={FaClock}
+                    type="number"
+                    min="15"
+                    value={gymDuration}
+                    onChange={(e) => setGymDuration(parseInt(e.target.value || '0', 10))}
+                    required={true}
+                  />
+                </div>
+
+                <InputField 
+                  label="Max Participants"
+                  icon={FaUsers}
+                  type="number"
+                  min="1"
+                  value={gymMaxParticipants}
+                  onChange={(e) => setGymMaxParticipants(parseInt(e.target.value || '0', 10))}
+                  required={true}
+                />
+              </div>
+            )}
+
+            {/* --- STANDARD EVENT FORM --- */}
+            {eventType !== 'Gym' && (
+              <div className="space-y-8">
+                
+                {/* Basic Info */}
+                <div className="space-y-6">
+                  <h3 className="text-xl font-bold text-gray-800 border-b pb-2">Basic Information</h3>
+                  
+                  <InputField 
+                    label="Event Title"
+                    icon={FaEdit}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required={true}
+                    placeholder="Enter event title"
+                  />
+
+                  <TextAreaField 
+                    label="Description"
+                    icon={FaList}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe your event..."
+                  />
+
+                  <InputField 
+                    label="Location"
+                    icon={FaMapMarkerAlt}
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="e.g. Building C, Hall 5"
+                  />
+                </div>
+
+                {/* Role Restrictions */}
+                <div className="bg-blue-50/50 p-6 rounded-2xl border border-blue-100">
+                  <h4 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 flex items-center gap-2">
+                    <FaUserShield /> Role Restrictions (Optional)
+                  </h4>
+                  <div className="flex flex-wrap gap-4">
+                    {['student', 'professor', 'ta', 'staff', 'vendor'].map((role) => (
+                      <label key={role} className="cursor-pointer flex items-center gap-2 bg-white px-4 py-2 rounded-lg border border-gray-200 shadow-sm hover:border-primary transition-colors">
+                        <input
+                          type="checkbox"
+                          className="checkbox checkbox-primary checkbox-sm"
+                          checked={allowedRoles.includes(role)}
+                          onChange={(e) => {
+                            if (e.target.checked) setAllowedRoles([...allowedRoles, role]);
+                            else setAllowedRoles(allowedRoles.filter(r => r !== role));
+                          }}
+                        />
+                        <span className="label-text capitalize font-semibold">{role.replace('_', ' ')}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-gray-500 mt-3 ml-1">
+                    * Admin and Event Office always have access. Leave unchecked to allow everyone.
+                  </p>
+                </div>
+
+                {/* Timing */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <InputField 
+                    label="Start Date & Time"
+                    icon={FaCalendarAlt}
+                    type="datetime-local"
+                    value={startAt}
+                    onChange={(e) => setStartAt(e.target.value)}
+                    required={true}
+                  />
+                  <InputField 
+                    label="End Date & Time"
+                    icon={FaClock}
+                    type="datetime-local"
+                    value={endAt}
+                    onChange={(e) => setEndAt(e.target.value)}
+                  />
+                </div>
+
+                {/* Trip Specifics */}
+                {eventType === 'trip' && (
+                  <div className="space-y-6 pt-4 border-t border-gray-100">
+                    <h3 className="text-xl font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
+                      <FaBus className="text-green-500" /> Trip Details
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <InputField 
+                        label="Capacity"
+                        icon={FaUsers}
+                        type="number"
+                        min="1"
+                        value={capacity}
+                        onChange={(e) => setCapacity(e.target.value)}
+                        required={true}
+                      />
+                      <InputField 
+                        label="Price (EGP)"
+                        icon={FaMoneyBillWave}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={price}
+                        onChange={(e) => setPrice(e.target.value)}
+                        placeholder="0 for free"
+                      />
+                    </div>
+                    <InputField 
+                        label="Registration Deadline"
+                        icon={FaCalendarAlt}
+                        type="datetime-local"
+                        value={registrationDeadline}
+                        onChange={(e) => setRegistrationDeadline(e.target.value)}
+                      />
+                  </div>
+                )}
+
+                {/* General Deadline (Non-Trip) */}
+                {eventType !== 'trip' && (
+                   <InputField 
+                      label="Registration Deadline"
+                      icon={FaCalendarAlt}
+                      type="datetime-local"
+                      value={registrationDeadline}
+                      onChange={(e) => setRegistrationDeadline(e.target.value)}
+                    />
+                )}
+
+                {/* Bazaar Vendors */}
+                {eventType === 'bazaar' && (
+                  <div className="space-y-6 pt-4 border-t border-gray-100">
+                    <div className="flex justify-between items-center border-b pb-2">
+                      <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        <FaStore className="text-orange-500" /> Vendors
+                      </h3>
+                      <button type="button" onClick={handleAddVendor} className="btn btn-sm btn-primary rounded-lg gap-2">
+                        <FaPlus /> Add Vendor
+                      </button>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      {vendors.map((vendor, index) => (
+                        <div key={index} className="bg-gray-50 rounded-xl p-6 border-2 border-dashed border-gray-200">
+                          <div className="flex justify-between items-center mb-4">
+                            <span className="font-bold text-gray-500 uppercase text-xs tracking-wider">Vendor #{index + 1}</span>
+                            {vendors.length > 1 && (
+                              <button type="button" onClick={() => handleRemoveVendor(index)} className="btn btn-xs btn-circle btn-error btn-outline">
+                                <FaTrash size={12} />
+                              </button>
+                            )}
+                          </div>
+                          <div className="space-y-4">
+                            <InputField 
+                              label="Vendor Name"
+                              icon={FaStore}
+                              value={vendor.name}
+                              onChange={(e) => handleVendorChange(index, 'name', e.target.value)}
+                              required={true}
+                            />
+                            <TextAreaField 
+                              label="Description"
+                              icon={FaList}
+                              value={vendor.description}
+                              onChange={(e) => handleVendorChange(index, 'description', e.target.value)}
+                              rows={2}
+                            />
+                            <InputField 
+                              label="Contact"
+                              icon={FaUsers}
+                              value={vendor.contact}
+                              onChange={(e) => handleVendorChange(index, 'contact', e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Conference Details */}
+                {eventType === 'conference' && (
+                  <div className="space-y-6 pt-4 border-t border-gray-100">
+                    <h3 className="text-xl font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
+                      <FaMicrophone className="text-purple-500" /> Conference Details
+                    </h3>
+                    
+                    <TextAreaField 
+                      label="Full Agenda"
+                      icon={FaList}
+                      value={fullAgenda}
+                      onChange={(e) => setFullAgenda(e.target.value)}
+                      rows={5}
+                      placeholder="Detailed schedule..."
+                    />
+                    
+                    <InputField 
+                      label="Website URL"
+                      icon={FaGlobe}
+                      value={website}
+                      onChange={(e) => setWebsite(e.target.value)}
+                      placeholder="https://..."
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <InputField 
+                        label="Required Budget"
+                        icon={FaMoneyBillWave}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={requiredBudget}
+                        onChange={(e) => setRequiredBudget(e.target.value)}
+                      />
+                      <SelectField 
+                        label="Funding Source"
+                        icon={FaUniversity}
+                        value={fundingSource}
+                        onChange={(e) => setFundingSource(e.target.value)}
+                        options={[
+                          { value: '', label: 'Select source...' },
+                          { value: 'GUC', label: 'GUC' },
+                          { value: 'external', label: 'External' }
+                        ]}
+                      />
+                    </div>
+
+                    <div className="form-control">
+                      <label className="label flex justify-between items-center">
+                        <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">Extra Resources</span>
+                        <button type="button" onClick={handleAddResource} className="btn btn-xs btn-primary gap-1">
+                          <FaPlus size={10} /> Add
+                        </button>
+                      </label>
+                      <div className="space-y-3 bg-gray-50 p-4 rounded-xl border-2 border-dashed border-gray-200">
+                        {extraResources.map((r, idx) => (
+                          <div key={idx} className="flex gap-2 items-center">
+                            <div className="relative flex-1">
+                              <FaTools className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                              <input 
+                                className="input input-bordered w-full pl-10 pr-4 py-2 rounded-lg text-sm border-gray-200 focus:border-primary"
+                                value={r} 
+                                onChange={e => handleResourceChange(idx, e.target.value)} 
+                                placeholder="Resource description..." 
+                              />
+                            </div>
+                            {extraResources.length > 1 && (
+                              <button type="button" onClick={() => handleRemoveResource(idx)} className="btn btn-square btn-ghost btn-sm text-red-500 hover:bg-red-50">
+                                <FaTrash size={14} />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex flex-col md:flex-row gap-4 pt-8 border-t border-gray-100">
+              <button 
+                type="button" 
+                className="btn btn-ghost text-gray-600 hover:bg-gray-100 text-lg h-auto py-4 rounded-xl flex-1 font-bold order-2 md:order-1"
+                onClick={() => navigate('/events')}
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                disabled={loading}
+                className={`btn text-white text-lg h-auto py-4 rounded-xl flex-[2] font-bold shadow-lg transition-all duration-300 group relative overflow-hidden order-1 md:order-2 ${
+                  loading ? 'bg-gray-300' : 'bg-gradient-to-r from-primary to-primary-dark hover:shadow-2xl hover:shadow-primary/50 hover:-translate-y-1 border-0'
+                }`}
+              >
+                <span className="relative z-10 flex items-center justify-center gap-2">
+                  {loading ? <span className="loading loading-spinner"></span> : <><FaCheck /> Create Event</>}
+                </span>
+                {!loading && (
+                   <div className="absolute inset-0 bg-gradient-to-r from-primary-dark to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                )}
+              </button>
+            </div>
+
+          </form>
         </div>
       </div>
     </div>

@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaUsers, FaCalendarAlt, FaUserShield, FaClipboardList, FaChartLine, FaGift, FaStore, FaCheckDouble } from 'react-icons/fa';
+import { FaUsers, FaCalendarAlt, FaUserShield, FaClipboardList, FaCheckDouble, FaArrowRight } from 'react-icons/fa';
 import { API } from '../utils/api';
 import NotificationBell from '../components/NotificationBell';
-import DashboardHero from '../components/DashboardHero';
-import ActionCard from '../components/ActionCard';
 import StatCard from '../components/StatCard';
 
 const API_BASE = 'http://localhost:4000/api';
@@ -80,24 +78,8 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      if (token) {
-        await fetch(`${API}/logout`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` }
-        });
-      }
-    } catch (_) { /* ignore */ } 
-    finally {
-      localStorage.clear(); sessionStorage.clear();
-      navigate('/login');
-    }
-  };
-
   if (loading) return <div className="min-h-screen flex justify-center items-center"><div className="loading loading-spinner"></div></div>;
-  if (!user || user.role !== 'admin') return null; // Final render guard
+  if (!user || user.role !== 'admin') return null; 
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -106,8 +88,32 @@ export default function AdminDashboard() {
           <NotificationBell />
         </div>
 
-        <DashboardHero user={user} onLogout={handleLogout} />
+        {/* Hero Section (Replaces DashboardHero) */}
+        <div className="bg-gradient-to-br from-primary to-emerald-600 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden mb-8">
+           <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-16 -mt-16 pointer-events-none"></div>
+           <div className="relative z-10">
+             <h1 className="text-3xl md:text-4xl font-bold mb-2">Welcome back, {user.firstName || user.username || 'Admin'}!</h1>
+             <p className="text-emerald-100 text-lg mb-8 max-w-xl">
+               Overview of system performance, user management, and platform statistics.
+             </p>
+             <div className="flex gap-3">
+               <button 
+                 onClick={() => navigate('/admin/users')}
+                 className="px-6 py-3 bg-white text-primary rounded-xl font-bold shadow-sm hover:bg-gray-50 transition-colors"
+               >
+                 Manage Users
+               </button>
+               <button 
+                 onClick={() => navigate('/admin/role-requests')}
+                 className="px-6 py-3 bg-primary-dark/30 text-white border border-white/20 rounded-xl font-bold hover:bg-primary-dark/50 transition-colors"
+               >
+                 View Requests
+               </button>
+             </div>
+           </div>
+        </div>
 
+        {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <StatCard label="Total Users" value={stats.totalUsers} icon={FaUsers} color="blue" link="/admin/users" />
             <StatCard label="Total Events" value={stats.totalEvents} icon={FaCalendarAlt} color="purple" link="/admin/events" />
