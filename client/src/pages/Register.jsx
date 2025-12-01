@@ -284,7 +284,7 @@ export default function Register() {
                         placeholder="name@guc.edu.eg"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        error={email && !email.endsWith('guc.edu.eg') ? "Must be a valid GUC email" : ""}
+                        error={email && !email.endsWith('guc.edu.eg') ? "Email must end in guc.edu.eg" : ""}
                       />
                       <InputField 
                         label="GUC ID" 
