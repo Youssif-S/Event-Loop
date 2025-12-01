@@ -331,7 +331,7 @@ export default function EventDetail() {
             {/* About */}
             <section>
               <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary"><FaInfoCircle /></div>
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary"><FaInfoCircle /></div>
                 About Event
               </h2>
               <div className="card bg-base-100 shadow-xl rounded-[2.5rem] border border-base-200">
@@ -347,7 +347,7 @@ export default function EventDetail() {
             {event.type === 'workshop' && (
               <section>
                 <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary"><FaChalkboardTeacher /></div>
+                  <div className="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center text-secondary"><FaChalkboardTeacher /></div>
                   Workshop Details
                 </h2>
                 <div className="card bg-base-100 shadow-xl rounded-[2.5rem] border border-base-200">
@@ -378,7 +378,7 @@ export default function EventDetail() {
             {/* Discussion */}
             <section>
               <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-accent"><FaCommentAlt /></div>
+                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent"><FaCommentAlt /></div>
                 Discussion
               </h2>
               <div className="card bg-base-100 shadow-xl rounded-[2.5rem] border border-base-200">
@@ -457,7 +457,7 @@ export default function EventDetail() {
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between p-4 bg-base-200 rounded-2xl">
+                      <div className="flex items-center justify-between p-4 bg-base-200 rounded-3xl">
                         <span className="text-sm font-bold text-base-content/60">Spots Left</span>
                         <span className="text-xl font-black">{event.capacity ? event.capacity - attendeeCount : '∞'}</span>
                       </div>
