@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaCalendarAlt, FaMapMarkerAlt, FaClock, FaStore, FaListUl, FaBuilding, FaGift, FaExclamationTriangle } from 'react-icons/fa';
+import { 
+  FaCalendarAlt, FaMapMarkerAlt, FaClock, FaStore, FaGift, 
+  FaExclamationTriangle, FaWallet, FaCheckCircle, FaArrowRight 
+} from 'react-icons/fa';
 import { getJson } from '../utils/api';
 import NotificationBell from '../components/NotificationBell';
-import DashboardHero from '../components/DashboardHero';
-import ActionCard from '../components/ActionCard';
+import StatCard from '../components/StatCard';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -13,9 +15,13 @@ export default function VendorDashboard() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [bazaars, setBazaars] = useState([]);
-  const [bazaarsLoading, setBazaarsLoading] = useState(true);
   const [pendingPayments, setPendingPayments] = useState([]);
   const [approvedLoyaltyProgram, setApprovedLoyaltyProgram] = useState(null);
+  const [stats, setStats] = useState({
+    upcomingBazaars: 0,
+    pendingPayments: 0,
+    activeApplications: 0
+  });
 
   useEffect(() => {
     const token = localStorage.getItem('token') || sessionStorage.getItem('token');
@@ -28,17 +34,12 @@ export default function VendorDashboard() {
 
     try {
       const parsedUser = JSON.parse(userData);
-      // SECURITY GUARD: Immediate redirect if role is wrong
       if (parsedUser.role !== 'vendor') {
         navigate('/dashboard');
         return;
       }
       setUser(parsedUser);
-      
-      // Start parallel data fetching
-      loadUpcomingBazaars(token);
-      checkPendingPayments(token);
-      loadLoyaltyProgramStatus(token);
+      fetchDashboardData(token);
     } catch (err) {
       navigate('/login');
     } finally {
@@ -46,58 +47,55 @@ export default function VendorDashboard() {
     }
   }, [navigate]);
 
-  const loadUpcomingBazaars = async (token) => {
-    setBazaarsLoading(true);
+  const fetchDashboardData = async (token) => {
     try {
-      const result = await getJson(`${API_BASE}/events/bazaars/upcoming`, token);
-      if (result.status === 200) {
-        setBazaars(result.body.bazaars || []);
-      }
-    } catch (err) {
-      console.error('Error loading bazaars:', err);
-    } finally {
-      setBazaarsLoading(false);
-    }
-  };
+      // 1. Fetch Upcoming Bazaars
+      const bazaarsRes = await getJson(`${API_BASE}/events/bazaars/upcoming`, token);
+      const bazaarsList = bazaarsRes.status === 200 ? (bazaarsRes.body.bazaars || []) : [];
+      setBazaars(bazaarsList);
 
-  const checkPendingPayments = async (token) => {
-    try {
-      const [bazaarRes, platformRes] = await Promise.all([
+      // 2. Fetch Applications & Payments
+      const [bazaarAppsRes, platformAppsRes] = await Promise.all([
         fetch(`${API_BASE}/bazaars/applications/my`, { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch(`${API_BASE}/platform-booth/applications/my`, { headers: { 'Authorization': `Bearer ${token}` } })
       ]);
 
-      if (bazaarRes.ok && platformRes.ok) {
-        const bazaarData = await bazaarRes.json();
-        const platformData = await platformRes.json();
-        const allApplications = [
-          ...(bazaarData.approved || []).map(app => ({ ...app, type: 'bazaar' })),
-          ...(platformData.approved || []).map(app => ({ ...app, type: 'platform' }))
-        ];
-        setPendingPayments(allApplications.filter(app => 
-          app.status === 'approved' && app.paymentStatus !== 'paid' && app.paymentDeadline
-        ));
+      let pendingPay = [];
+      let activeAppsCount = 0;
+
+      if (bazaarAppsRes.ok && platformAppsRes.ok) {
+        const bazaarData = await bazaarAppsRes.json();
+        const platformData = await platformAppsRes.json();
+        
+        // Count active applications (pending or approved)
+        const allBazaarApps = [...(bazaarData.pending || []), ...(bazaarData.approved || [])];
+        const allPlatformApps = [...(platformData.pending || []), ...(platformData.approved || [])];
+        activeAppsCount = allBazaarApps.length + allPlatformApps.length;
+
+        // Filter pending payments
+        const approvedBazaar = (bazaarData.approved || []).map(app => ({ ...app, type: 'bazaar' }));
+        const approvedPlatform = (platformData.approved || []).map(app => ({ ...app, type: 'platform' }));
+        
+        pendingPay = [...approvedBazaar, ...approvedPlatform].filter(app => 
+          app.paymentStatus !== 'paid' && app.paymentDeadline
+        );
+        setPendingPayments(pendingPay);
       }
-    } catch (err) {
-      console.error('Error checking payments:', err);
-    }
-  };
 
-  const loadLoyaltyProgramStatus = async (token) => {
-    try {
-      const result = await getJson(`${API_BASE}/loyalty-program/status`, token);
-      if (result.status === 200) setApprovedLoyaltyProgram(result.body.approved);
-    } catch (err) {
-      console.error('Load loyalty program status error:', err);
-    }
-  };
+      // 3. Fetch Loyalty Status
+      const loyaltyRes = await getJson(`${API_BASE}/loyalty-program/status`, token);
+      if (loyaltyRes.status === 200) {
+        setApprovedLoyaltyProgram(loyaltyRes.body.approved);
+      }
 
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      if (token) await fetch(`${API_BASE}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }});
-    } catch (_) {} finally {
-      localStorage.clear(); sessionStorage.clear(); navigate('/login');
+      setStats({
+        upcomingBazaars: bazaarsList.length,
+        pendingPayments: pendingPay.length,
+        activeApplications: activeAppsCount
+      });
+
+    } catch (err) {
+      console.error('Error loading dashboard data:', err);
     }
   };
 
@@ -108,20 +106,6 @@ export default function VendorDashboard() {
   if (loading || !user) return <div className="min-h-screen flex items-center justify-center"><div className="loading loading-spinner loading-lg text-primary"></div></div>;
   if (user.role !== 'vendor') return null;
 
-  const vendorActions = [
-    { title: 'My Profile', description: 'Manage company details & documents', icon: FaBuilding, color: 'green', path: '/vendor/profile' },
-    { title: 'My Applications', description: 'Track bazaar & booth applications', icon: FaListUl, color: 'purple', path: '/vendor/applications' },
-    { title: 'Platform Booth', description: 'Apply for a permanent booth', icon: FaStore, color: 'indigo', path: '/vendor/platform/apply' },
-    { 
-      title: approvedLoyaltyProgram ? 'Loyalty Status' : 'Join Loyalty', 
-      description: approvedLoyaltyProgram ? 'View program details' : 'Apply for loyalty program', 
-      icon: FaGift, 
-      color: approvedLoyaltyProgram ? 'teal' : 'amber', 
-      path: approvedLoyaltyProgram ? '/vendor/loyalty/status' : '/vendor/loyalty/apply' 
-    },
-    { title: 'Browse Events', description: 'See all campus events', icon: FaCalendarAlt, color: 'blue', path: '/events/browse' }
-  ];
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -129,66 +113,178 @@ export default function VendorDashboard() {
           <NotificationBell />
         </div>
 
-        <DashboardHero user={user} onLogout={handleLogout} />
-
-        {/* URGENT PAYMENT ALERT */}
-        {pendingPayments.length > 0 && (
-          <div className="mb-8 animate-pulse">
-             <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl flex items-center justify-between shadow-sm">
-               <div className="flex items-center">
-                 <FaExclamationTriangle className="text-red-500 text-3xl mr-4" />
-                 <div>
-                   <h3 className="text-lg font-bold text-red-800">Action Required: Pending Payments</h3>
-                   <p className="text-red-700">
-                     You have {pendingPayments.length} approved application(s) awaiting payment. 
-                     Total due: <strong>{pendingPayments.reduce((sum, app) => sum + (app.paymentAmount || 0), 0)} EGP</strong>.
-                   </p>
-                 </div>
-               </div>
-               <button onClick={() => navigate('/vendor/payments')} className="btn btn-error text-white btn-sm md:btn-md">
-                 Pay Now
+        {/* Hero Section */}
+        <div className="bg-gradient-to-br from-primary to-emerald-600 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden mb-8">
+           <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-16 -mt-16 pointer-events-none"></div>
+           <div className="relative z-10">
+             <h1 className="text-3xl md:text-4xl font-bold mb-2">Welcome back, {user.companyName || user.firstName}!</h1>
+             <p className="text-emerald-100 text-lg mb-8 max-w-xl">
+               Manage your booth applications, track payments, and explore new opportunities on campus.
+             </p>
+             <div className="flex gap-3">
+               <button 
+                 onClick={() => navigate('/vendor/applications')}
+                 className="px-6 py-3 bg-white text-primary rounded-xl font-bold shadow-sm hover:bg-gray-50 transition-colors"
+               >
+                 My Applications
+               </button>
+               <button 
+                 onClick={() => navigate('/vendor/payments')}
+                 className="px-6 py-3 bg-primary-dark/30 text-white border border-white/20 rounded-xl font-bold hover:bg-primary-dark/50 transition-colors"
+               >
+                 View Payments
                </button>
              </div>
-          </div>
-        )}
+           </div>
+        </div>
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Vendor Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-12">
-          {vendorActions.map((card, index) => (
-            <ActionCard key={index} {...card} />
-          ))}
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <StatCard 
+              label="Pending Payments" 
+              value={pendingPayments.length} 
+              icon={FaWallet} 
+              color={pendingPayments.length > 0 ? "red" : "green"} 
+              link="/vendor/payments" 
+            />
+            <StatCard 
+              label="Upcoming Bazaars" 
+              value={bazaars.length} 
+              icon={FaCalendarAlt} 
+              color="purple" 
+              link="#upcoming-bazaars"
+            />
+             <StatCard 
+              label="Loyalty Status" 
+              value={approvedLoyaltyProgram ? "Active" : "Inactive"} 
+              icon={FaGift} 
+              color={approvedLoyaltyProgram ? "pink" : "gray"} 
+              link="/vendor/loyalty/status" 
+            />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+          {/* Pending Payments Widget */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                <FaExclamationTriangle className="text-orange-500" />
+                Action Required
+              </h3>
+              <button onClick={() => navigate('/vendor/payments')} className="btn btn-ghost btn-xs text-primary">View All</button>
+            </div>
+            
+            <div className="space-y-4">
+              {pendingPayments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-6 text-center">
+                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-3">
+                    <FaCheckCircle className="text-green-500 text-xl" />
+                  </div>
+                  <p className="text-gray-500 text-sm">All payments are up to date!</p>
+                </div>
+              ) : (
+                pendingPayments.slice(0, 3).map((payment, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-3 bg-red-50 rounded-xl border border-red-100">
+                    <div>
+                      <p className="font-semibold text-gray-800">{payment.eventName || 'Booth Application'}</p>
+                      <p className="text-xs text-red-600 font-medium">Deadline: {new Date(payment.paymentDeadline).toLocaleDateString()}</p>
+                    </div>
+                    <button 
+                      onClick={() => navigate('/vendor/payments')}
+                      className="btn btn-xs btn-error text-white"
+                    >
+                      Pay Now
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Loyalty Program Widget */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                <FaGift className="text-pink-500" />
+                Loyalty Program
+              </h3>
+              <button onClick={() => navigate('/vendor/loyalty/status')} className="btn btn-ghost btn-xs text-primary">Manage</button>
+            </div>
+            
+            {approvedLoyaltyProgram ? (
+              <div className="bg-pink-50 rounded-xl p-6 text-center">
+                <h4 className="font-bold text-pink-700 text-lg mb-2">Active Program</h4>
+                <p className="text-pink-600/80 mb-4">{approvedLoyaltyProgram.description}</p>
+                <div className="badge badge-secondary badge-outline">
+                  {approvedLoyaltyProgram.discountPercentage}% Discount
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-4">
+                <p className="text-gray-500 mb-4">Join the GUC Loyalty Program to attract more students to your business.</p>
+                <button 
+                  onClick={() => navigate('/vendor/loyalty/apply')}
+                  className="btn btn-outline btn-secondary btn-sm"
+                >
+                  Apply Now
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Upcoming Bazaars Section */}
-        <div className="bg-white rounded-3xl shadow-xl p-8">
+        <div id="upcoming-bazaars">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <FaStore className="text-purple-600" />
+              <FaStore className="text-primary" />
               Upcoming Bazaars
             </h2>
-            {bazaars.length > 0 && <span className="badge badge-primary badge-lg">{bazaars.length} Available</span>}
+            <button onClick={() => navigate('/events/browse')} className="text-primary font-semibold hover:underline">Browse All Events</button>
           </div>
 
-          {bazaarsLoading ? (
-            <div className="flex justify-center py-12"><span className="loading loading-spinner loading-lg text-primary"></span></div>
-          ) : bazaars.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">
-              <FaCalendarAlt className="mx-auto text-5xl text-gray-300 mb-4" />
-              <p>No upcoming bazaars open for applications right now.</p>
+          {bazaars.length === 0 ? (
+            <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-gray-100">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <FaCalendarAlt className="text-gray-400 text-2xl" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">No Upcoming Bazaars</h3>
+              <p className="text-gray-500">There are no bazaars scheduled at the moment. Check back later!</p>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {bazaars.map((bazaar) => (
-                <div key={bazaar._id} className="border border-gray-200 rounded-2xl p-6 hover:shadow-lg transition-all bg-gray-50">
-                  <h3 className="text-xl font-bold text-gray-800 mb-3 truncate">{bazaar.title}</h3>
-                  <div className="space-y-2 mb-6 text-sm text-gray-600">
-                    <div className="flex items-center gap-2"><FaCalendarAlt className="text-purple-500"/> {formatDate(bazaar.startAt)}</div>
-                    <div className="flex items-center gap-2"><FaClock className="text-purple-500"/> {formatTime(bazaar.startAt)} - {formatTime(bazaar.endAt)}</div>
-                    {bazaar.location && <div className="flex items-center gap-2"><FaMapMarkerAlt className="text-purple-500"/> {bazaar.location}</div>}
+                <div key={bazaar._id} className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-all border border-gray-100 overflow-hidden flex flex-col">
+                  <div className="h-32 bg-gray-100 relative">
+                    {bazaar.image ? (
+                      <img src={bazaar.image} alt={bazaar.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-r from-blue-100 to-purple-100">
+                        <FaStore className="text-4xl text-blue-300" />
+                      </div>
+                    )}
+                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-primary shadow-sm">
+                      Bazaar
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => navigate(`/events/${bazaar._id}`)} className="btn btn-outline btn-sm flex-1">Details</button>
-                    <button onClick={() => navigate(`/vendor/bazaar/${bazaar._id}/apply`)} className="btn btn-primary btn-sm flex-1">Apply</button>
+                  <div className="p-5 flex-1 flex flex-col">
+                    <h3 className="font-bold text-lg text-gray-900 mb-2 line-clamp-1">{bazaar.title}</h3>
+                    <div className="space-y-2 mb-4 flex-1">
+                      <div className="flex items-center gap-2 text-sm text-gray-500">
+                        <FaCalendarAlt className="text-gray-400" />
+                        {formatDate(bazaar.startAt)}
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-gray-500">
+                        <FaMapMarkerAlt className="text-gray-400" />
+                        {bazaar.location}
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => navigate(`/vendor/bazaar/${bazaar._id}/apply`)}
+                      className="w-full btn btn-primary btn-sm rounded-lg"
+                    >
+                      Apply for Booth
+                    </button>
                   </div>
                 </div>
               ))}

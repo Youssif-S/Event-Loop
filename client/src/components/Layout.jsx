@@ -55,6 +55,8 @@ export default function Layout() {
             <NavItem to="/admin/dashboard" icon={<FaHome />} label="Admin Dashboard" isCollapsed={isCollapsed} />
           ) : user.role === 'event_office' ? (
             <NavItem to="/events-office/dashboard" icon={<FaHome />} label="Office Dashboard" isCollapsed={isCollapsed} />
+          ) : user.role === 'vendor' ? (
+            <NavItem to="/vendor/dashboard" icon={<FaHome />} label="Vendor Dashboard" isCollapsed={isCollapsed} />
           ) : (
             <NavItem to="/dashboard" icon={<FaHome />} label="Dashboard" isCollapsed={isCollapsed} />
           )}
@@ -99,9 +101,9 @@ export default function Layout() {
           {user.role === 'vendor' && (
              <>
                {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Vendor Portal</div>}
-               <NavItem to="/vendor/dashboard" icon={<FaStore />} label="Vendor Home" isCollapsed={isCollapsed} />
-               <NavItem to="/vendor/booths" icon={<FaStore />} label="My Booths" isCollapsed={isCollapsed} />
-               <NavItem to="/wallet" icon={<FaWallet />} label="Finance" isCollapsed={isCollapsed} />
+               <NavItem to="/vendor/applications" icon={<FaStore />} label="My Applications" isCollapsed={isCollapsed} />
+               <NavItem to="/vendor/payments" icon={<FaWallet />} label="Payments" isCollapsed={isCollapsed} />
+               <NavItem to="/vendor/profile" icon={<FaUserShield />} label="My Profile" isCollapsed={isCollapsed} />
              </>
           )}
           
