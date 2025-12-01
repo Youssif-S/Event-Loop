@@ -4,7 +4,7 @@ import {
   FaHome, FaCalendarAlt, FaWallet, FaStore, 
   FaCheckDouble, FaSignOutAlt, FaChalkboardTeacher, FaTicketAlt,
   FaBasketballBall, FaDumbbell, FaGift, FaPoll, FaChevronLeft, FaChevronRight,
-  FaUsers, FaUserShield, FaChartLine, FaPlusCircle
+  FaUsers, FaUserShield, FaChartLine, FaPlusCircle, FaListUl, FaBuilding
 } from 'react-icons/fa';
 
 export default function Layout() {
@@ -101,9 +101,11 @@ export default function Layout() {
           {user.role === 'vendor' && (
              <>
                {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Vendor Portal</div>}
-               <NavItem to="/vendor/applications" icon={<FaStore />} label="My Applications" isCollapsed={isCollapsed} />
+               <NavItem to="/vendor/applications" icon={<FaListUl />} label="My Applications" isCollapsed={isCollapsed} />
+               <NavItem to="/vendor/platform/apply" icon={<FaStore />} label="Platform Booth" isCollapsed={isCollapsed} />
+               <NavItem to="/vendor/loyalty/status" icon={<FaGift />} label="Loyalty Program" isCollapsed={isCollapsed} />
                <NavItem to="/vendor/payments" icon={<FaWallet />} label="Payments" isCollapsed={isCollapsed} />
-               <NavItem to="/vendor/profile" icon={<FaUserShield />} label="My Profile" isCollapsed={isCollapsed} />
+               <NavItem to="/vendor/profile" icon={<FaBuilding />} label="My Profile" isCollapsed={isCollapsed} />
              </>
           )}
           

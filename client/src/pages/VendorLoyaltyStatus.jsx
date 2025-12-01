@@ -12,6 +12,7 @@ const getToken = () => {
 export default function VendorLoyaltyStatus() {
   const navigate = useNavigate();
   const [loyaltyProgram, setLoyaltyProgram] = useState(null);
+  const [status, setStatus] = useState('loading'); // loading, approved, pending, rejected, none
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -50,18 +51,39 @@ export default function VendorLoyaltyStatus() {
         throw new Error(data.message || 'Failed to load loyalty program');
       }
 
-      // Find the approved application
-      const approved = data.applications?.find(app => app.status === 'approved');
+      const apps = data.applications || [];
       
-      if (!approved) {
-        // No approved program, redirect to dashboard
-        navigate('/vendor/dashboard');
+      // Check for approved first
+      const approved = apps.find(app => app.status === 'approved');
+      if (approved) {
+        setLoyaltyProgram(approved);
+        setStatus('approved');
         return;
       }
 
-      setLoyaltyProgram(approved);
+      // Check for pending
+      const pending = apps.find(app => app.status === 'pending');
+      if (pending) {
+        setLoyaltyProgram(pending);
+        setStatus('pending');
+        return;
+      }
+
+      // Check for rejected (most recent)
+      const rejected = apps.filter(app => app.status === 'rejected').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+      if (rejected) {
+        setLoyaltyProgram(rejected);
+        setStatus('rejected');
+        return;
+      }
+
+      // No applications found
+      setStatus('none');
+      navigate('/vendor/loyalty/apply');
+
     } catch (err) {
       setError(err.message);
+      setStatus('error');
     } finally {
       setIsLoading(false);
     }
@@ -124,7 +146,7 @@ export default function VendorLoyaltyStatus() {
     );
   }
 
-  if (error || !loyaltyProgram) {
+  if (error) {
     return (
       <div className="fixed inset-0 bg-purple-50 overflow-auto">
         <div className="container mx-auto px-6 py-8 max-w-4xl min-h-screen">
@@ -132,9 +154,9 @@ export default function VendorLoyaltyStatus() {
             ← Back to Dashboard
           </button>
           <div className="bg-white rounded-2xl shadow-xl p-12 text-center">
-            <FaExclamationTriangle className="text-6xl text-yellow-500 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">No Active Loyalty Program</h2>
-            <p className="text-gray-600 mb-6">{error || 'You do not have an active loyalty program.'}</p>
+            <FaExclamationTriangle className="text-6xl text-red-500 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Error Loading Program</h2>
+            <p className="text-gray-600 mb-6">{error}</p>
             <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-primary h-12 min-h-12 px-6">
               Go to Dashboard
             </button>
@@ -143,6 +165,88 @@ export default function VendorLoyaltyStatus() {
       </div>
     );
   }
+
+  if (status === 'pending') {
+    return (
+      <div className="fixed inset-0 bg-purple-50 overflow-auto">
+        <div className="container mx-auto px-6 py-8 max-w-4xl min-h-screen">
+          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost mb-4 h-12 min-h-12 px-6">
+            ← Back to Dashboard
+          </button>
+          <div className="bg-white rounded-2xl shadow-xl p-12 text-center">
+            <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <span className="loading loading-dots loading-lg text-yellow-600"></span>
+            </div>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Application Pending</h2>
+            <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+              Your application to the GUC Loyalty Program is currently under review by the Events Office.
+            </p>
+            
+            <div className="bg-gray-50 rounded-xl p-6 max-w-lg mx-auto text-left mb-8">
+              <h3 className="font-bold text-gray-800 mb-4 border-b pb-2">Application Details</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Applied On:</span>
+                  <span className="font-medium">{formatDate(loyaltyProgram.createdAt)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Proposed Discount:</span>
+                  <span className="font-medium">{loyaltyProgram.discountRate}%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Promo Code:</span>
+                  <span className="font-mono font-medium">{loyaltyProgram.promoCode}</span>
+                </div>
+              </div>
+            </div>
+
+            <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-outline">
+              Return to Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'rejected') {
+    return (
+      <div className="fixed inset-0 bg-purple-50 overflow-auto">
+        <div className="container mx-auto px-6 py-8 max-w-4xl min-h-screen">
+          <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost mb-4 h-12 min-h-12 px-6">
+            ← Back to Dashboard
+          </button>
+          <div className="bg-white rounded-2xl shadow-xl p-12 text-center">
+            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <FaExclamationTriangle className="text-4xl text-red-500" />
+            </div>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Application Rejected</h2>
+            <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+              Unfortunately, your application to the GUC Loyalty Program was not approved.
+            </p>
+            
+            {loyaltyProgram.adminFeedback && (
+              <div className="bg-red-50 border border-red-100 rounded-xl p-6 max-w-2xl mx-auto text-left mb-8">
+                <h3 className="font-bold text-red-800 mb-2">Feedback from Events Office:</h3>
+                <p className="text-red-700">{loyaltyProgram.adminFeedback}</p>
+              </div>
+            )}
+
+            <div className="flex gap-4 justify-center">
+              <button onClick={() => navigate('/vendor/dashboard')} className="btn btn-ghost">
+                Return to Dashboard
+              </button>
+              <button onClick={() => navigate('/vendor/loyalty/apply')} className="btn btn-primary">
+                Submit New Application
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!loyaltyProgram) return null; // Should have redirected if none
 
   return (
     <div className="fixed inset-0 bg-purple-50 overflow-auto">
