@@ -153,6 +153,8 @@ export default function AppRouter() {
             </ProtectedRoute>
           } 
         />
+        
+        <Route path="/notifications" element={<NotificationsPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
