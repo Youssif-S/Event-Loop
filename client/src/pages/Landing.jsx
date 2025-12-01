@@ -133,53 +133,58 @@ export default function Landing() {
           </div>
         </div>
 
-        {/* GUC Loyalty Program Section */}
-        <div className="mt-32 relative">
-          <div className="absolute inset-0 bg-gradient-to-r from-amber-500 to-orange-600 transform -skew-y-3 shadow-2xl z-0"></div>
-          <div className="relative z-10 container mx-auto px-4 py-20 text-white">
-            <div className="max-w-6xl mx-auto">
-              <div className="text-center mb-12">
-                <div className="flex justify-center items-center gap-4 mb-6">
-                  <FaGift className="text-6xl animate-bounce" />
-                  <h2 className="text-5xl md:text-6xl font-black tracking-tight">
-                    GUC Loyalty Program
-                  </h2>
-                </div>
-                <p className="text-2xl opacity-90 max-w-3xl mx-auto font-medium">
-                  Exclusive discounts from our partner vendors! Enjoy special offers at local businesses near campus.
-                </p>
-              </div>
+      </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-                <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 text-center border border-white/20 hover:bg-white/20 transition-colors">
-                  <FaStore className="text-5xl mx-auto mb-4 text-amber-200" />
-                  <h4 className="text-2xl font-bold mb-2">50+ Partners</h4>
-                  <p className="opacity-90 text-lg">Local vendors offering exclusive deals</p>
-                </div>
-                <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 text-center border border-white/20 hover:bg-white/20 transition-colors">
-                  <FaTag className="text-5xl mx-auto mb-4 text-amber-200" />
-                  <h4 className="text-2xl font-bold mb-2">Up to 50% Off</h4>
-                  <p className="opacity-90 text-lg">Amazing discounts on products & services</p>
-                </div>
-                <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 text-center border border-white/20 hover:bg-white/20 transition-colors">
-                  <FaCheckCircle className="text-5xl mx-auto mb-4 text-amber-200" />
-                  <h4 className="text-2xl font-bold mb-2">Easy to Use</h4>
-                  <p className="opacity-90 text-lg">Just show your promo code at checkout</p>
-                </div>
+      {/* GUC Loyalty Program Section - Contained width with rounded corners */}
+      <div className="container mx-auto px-4 mt-32">
+        <section className="py-16 shadow-2xl rounded-[3rem]" style={{ background: 'linear-gradient(to right, #f59e0b, #ea580c)' }}>
+          <div className="max-w-5xl mx-auto px-8">
+            <div className="text-center mb-12">
+              <div className="flex justify-center items-center gap-4 mb-6">
+                <FaGift className="text-6xl animate-bounce" style={{ color: 'white' }} />
+                <h2 className="text-5xl md:text-6xl font-black tracking-tight" style={{ color: 'white' }}>
+                  GUC Loyalty Program
+                </h2>
               </div>
+              <p className="text-2xl max-w-3xl mx-auto font-medium" style={{ color: 'rgba(255,255,255,0.9)' }}>
+                Exclusive discounts from our partner vendors! Enjoy special offers at local businesses near campus.
+              </p>
+            </div>
 
-              <div className="text-center">
-                <button
-                  onClick={() => navigate('/loyalty-programs')}
-                  className="btn bg-white text-orange-600 hover:bg-orange-50 border-none text-xl px-10 py-4 h-auto rounded-full shadow-2xl hover:scale-105 transition-transform font-bold"
-                >
-                  <FaGift className="mr-2" />
-                  Browse Loyalty Discounts
-                </button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+              <div className="rounded-3xl p-8 text-center border transition-colors" style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderColor: 'rgba(255,255,255,0.3)' }}>
+                <FaStore className="text-5xl mx-auto mb-4" style={{ color: 'white' }} />
+                <h4 className="text-2xl font-bold mb-2" style={{ color: 'white' }}>50+ Partners</h4>
+                <p className="text-lg" style={{ color: 'rgba(255,255,255,0.9)' }}>Local vendors offering exclusive deals</p>
+              </div>
+              <div className="rounded-3xl p-8 text-center border transition-colors" style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderColor: 'rgba(255,255,255,0.3)' }}>
+                <FaTag className="text-5xl mx-auto mb-4" style={{ color: 'white' }} />
+                <h4 className="text-2xl font-bold mb-2" style={{ color: 'white' }}>Up to 50% Off</h4>
+                <p className="text-lg" style={{ color: 'rgba(255,255,255,0.9)' }}>Amazing discounts on products & services</p>
+              </div>
+              <div className="rounded-3xl p-8 text-center border transition-colors" style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderColor: 'rgba(255,255,255,0.3)' }}>
+                <FaCheckCircle className="text-5xl mx-auto mb-4" style={{ color: 'white' }} />
+                <h4 className="text-2xl font-bold mb-2" style={{ color: 'white' }}>Easy to Use</h4>
+                <p className="text-lg" style={{ color: 'rgba(255,255,255,0.9)' }}>Just show your promo code at checkout</p>
               </div>
             </div>
+
+            <div className="text-center">
+              <button
+                onClick={() => navigate('/loyalty-programs')}
+                className="btn border-none text-xl px-10 py-4 h-auto rounded-full shadow-2xl hover:scale-105 transition-transform font-bold"
+                style={{ backgroundColor: 'white', color: '#ea580c' }}
+              >
+                <FaGift className="mr-2" />
+                Browse Loyalty Discounts
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
+      </div>
+
+      {/* Continue with container for remaining sections */}
+      <div className="container mx-auto px-4 py-20 relative z-10">
 
         {/* Statistics Section */}
         <div className="mt-32 max-w-7xl mx-auto px-4">
