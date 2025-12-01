@@ -65,7 +65,11 @@ export default function Layout() {
           ) : (
             <NavItem to="/dashboard" icon={<FaHome />} label="Dashboard" isCollapsed={isCollapsed} />
           )}
-          <NavItem to="/events/browse" icon={<FaCalendarAlt />} label="Browse Events" isCollapsed={isCollapsed} />
+          {user.role === 'vendor' ? (
+            <NavItem to="/bazaars" icon={<FaStore />} label="Browse Bazaars" isCollapsed={isCollapsed} />
+          ) : (
+            <NavItem to="/events/browse" icon={<FaCalendarAlt />} label="Browse Events" isCollapsed={isCollapsed} />
+          )}
           <NavItem to="/events/calendar" icon={<FaCalendarAlt />} label="Event Calendar" isCollapsed={isCollapsed} />
           
           {/* STUDENT SPECIFIC */}

@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { 
+  FaStore, FaMapMarkerAlt, FaCalendarAlt, FaClock, 
+  FaCheckCircle, FaTimesCircle, FaExclamationCircle, 
+  FaArrowRight, FaInbox 
+} from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -77,22 +82,25 @@ export default function BazaarsBrowse() {
   };
 
   const handleApply = (bazaarId) => {
-    navigate(`/bazaars/${bazaarId}/apply`);
+    navigate(`/vendor/bazaar/${bazaarId}/apply`);
   };
 
   const getApplicationStatus = (bazaarId) => {
     const app = myApplications[bazaarId];
     if (!app) return null;
 
-    const statusColors = {
-      pending: 'badge-warning',
-      approved: 'badge-success',
-      rejected: 'badge-error'
+    const styles = {
+      pending: { bg: 'bg-yellow-100', text: 'text-yellow-700', border: 'border-yellow-200', icon: FaClock },
+      approved: { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-200', icon: FaCheckCircle },
+      rejected: { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200', icon: FaTimesCircle }
     };
 
+    const style = styles[app.status] || styles.pending;
+    const Icon = style.icon;
+
     return (
-      <div className="badge badge-lg {statusColors[app.status]}">
-        {app.status.toUpperCase()}
+      <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${style.bg} ${style.text} ${style.border}`}>
+        <Icon /> {app.status}
       </div>
     );
   };
@@ -110,113 +118,148 @@ export default function BazaarsBrowse() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-center items-center min-h-[400px]">
-          <span className="loading loading-spinner loading-lg"></span>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+        <div className="loading loading-spinner loading-lg text-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Available Bazaars</h1>
-        <p className="text-base-content opacity-70">Browse and apply to upcoming bazaars</p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex flex-col relative overflow-hidden">
+      
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
       </div>
 
-      {error && (
-        <div className="alert alert-error mb-6">
-          <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>{error}</span>
-        </div>
-      )}
-
-      {bazaars.length === 0 ? (
-        <div className="card bg-base-100 shadow-xl">
-          <div className="card-body text-center py-12">
-            <p className="text-lg text-base-content opacity-70">No upcoming bazaars available at the moment.</p>
+      <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+        
+        {/* Header */}
+        <div className="mb-10 animate-fadeIn text-center md:text-left">
+          <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl shadow-md mb-4 text-green-600">
+            <FaStore size={32} />
           </div>
+          <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark pb-2">
+            Explore Bazaars
+          </h1>
+          <p className="text-lg text-gray-600 font-medium">
+            Browse and apply to upcoming bazaars on campus
+          </p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {bazaars.map((bazaar) => (
-            <div key={bazaar._id} className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow">
-              <div className="card-body">
-                <h2 className="card-title">{bazaar.title}</h2>
-                
-                {bazaar.description && (
-                  <p className="text-sm text-base-content opacity-70 line-clamp-3">
-                    {bazaar.description}
-                  </p>
-                )}
 
-                <div className="space-y-2 mt-4">
-                  {bazaar.location && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      <span>{bazaar.location}</span>
-                    </div>
-                  )}
+        {error && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-8 animate-shake shadow-sm flex items-center gap-3">
+            <FaExclamationCircle className="text-red-500 text-xl" />
+            <span className="text-red-700 font-bold">{error}</span>
+          </div>
+        )}
 
-                  {bazaar.startAt && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      <span>{new Date(bazaar.startAt).toLocaleDateString()}</span>
-                    </div>
-                  )}
+        {bazaars.length === 0 ? (
+          <div className="bg-white/60 backdrop-blur rounded-3xl shadow-xl p-16 text-center border border-white/40 animate-slideInUp">
+            <FaInbox className="mx-auto text-6xl text-gray-300 mb-4" />
+            <h3 className="text-2xl font-bold text-gray-700 mb-2">No Bazaars Available</h3>
+            <p className="text-gray-500">There are no upcoming bazaars open for applications at the moment.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-slideInUp">
+            {bazaars.map((bazaar) => (
+              <div 
+                key={bazaar._id} 
+                className="group bg-white rounded-2xl shadow-lg hover:shadow-2xl hover:shadow-green-500/10 transform hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col h-full border border-gray-100"
+              >
+                {/* Top Green Strip */}
+                <div className="h-2 bg-gradient-to-r from-green-400 to-emerald-500" />
 
-                  {bazaar.registrationDeadline && (
-                    <div className="flex items-center gap-2 text-sm text-warning">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span>Deadline: {new Date(bazaar.registrationDeadline).toLocaleDateString()}</span>
-                    </div>
-                  )}
+                <div className="p-6 flex-1 flex flex-col">
+                  {/* Header */}
+                  <div className="flex justify-between items-start mb-4">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-green-100 text-green-800 border border-green-200">
+                      Bazaar
+                    </span>
+                    {getApplicationStatus(bazaar._id)}
+                  </div>
 
-                  {bazaar.vendors && bazaar.vendors.length > 0 && (
-                    <div className="text-sm text-base-content opacity-70">
-                      {bazaar.vendors.length} vendor(s) currently registered
-                    </div>
-                  )}
-                </div>
-
-                <div className="card-actions justify-end mt-4">
-                  {getApplicationStatus(bazaar._id)}
+                  {/* Title & Desc */}
+                  <h2 className="text-2xl font-bold text-gray-900 mb-3 group-hover:text-green-600 transition-colors">
+                    {bazaar.title}
+                  </h2>
                   
-                  {canApply(bazaar) ? (
-                    <button 
-                      className="btn btn-primary"
-                      onClick={() => handleApply(bazaar._id)}
-                    >
-                      Apply to Join
-                    </button>
-                  ) : myApplications[bazaar._id] ? (
-                    <button 
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => navigate('/bazaars/my-applications')}
-                    >
-                      View Application
-                    </button>
-                  ) : (
-                    <button className="btn btn-disabled btn-sm">
-                      Applications Closed
-                    </button>
+                  {bazaar.description && (
+                    <p className="text-gray-600 text-sm mb-6 line-clamp-3 leading-relaxed">
+                      {bazaar.description}
+                    </p>
                   )}
+
+                  {/* Info Rows */}
+                  <div className="space-y-3 text-sm text-gray-500 mt-auto mb-6">
+                    {bazaar.location && (
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400">
+                          <FaMapMarkerAlt />
+                        </div>
+                        <span className="font-semibold text-gray-700">{bazaar.location}</span>
+                      </div>
+                    )}
+
+                    {bazaar.startAt && (
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400">
+                          <FaCalendarAlt />
+                        </div>
+                        <span className="font-semibold text-gray-700">{new Date(bazaar.startAt).toLocaleDateString()}</span>
+                      </div>
+                    )}
+
+                    {bazaar.registrationDeadline && (
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
+                          <FaClock />
+                        </div>
+                        <div>
+                          <p className="text-xs text-green-600 font-bold uppercase">Deadline</p>
+                          <span className="font-semibold text-gray-700">{new Date(bazaar.registrationDeadline).toLocaleDateString()}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {bazaar.vendors && bazaar.vendors.length > 0 && (
+                      <div className="pt-2 border-t border-gray-100 mt-2">
+                        <p className="text-xs text-gray-400">
+                          <strong className="text-gray-700">{bazaar.vendors.length}</strong> vendor(s) registered
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Actions - Now with centered content */}
+                  <div className="mt-auto pt-4">
+                    {canApply(bazaar) ? (
+                      <button 
+                        className="btn w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white border-none rounded-xl shadow-lg hover:shadow-green-500/30 hover:-translate-y-0.5 transition-all font-bold text-lg flex items-center justify-center gap-2"
+                        onClick={() => handleApply(bazaar._id)}
+                      >
+                        Apply Now <FaArrowRight size={14} />
+                      </button>
+                    ) : myApplications[bazaar._id] ? (
+                      <button 
+                        className="btn w-full btn-ghost bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-bold border border-gray-200 flex items-center justify-center gap-2"
+                        onClick={() => navigate('/vendor/applications')}
+                      >
+                        View My Application
+                      </button>
+                    ) : (
+                      <button className="btn w-full btn-disabled bg-gray-100 text-gray-400 rounded-xl border-0 flex items-center justify-center">
+                        Applications Closed
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
