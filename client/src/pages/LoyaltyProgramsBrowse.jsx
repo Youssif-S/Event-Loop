@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaGift, FaStore, FaTag, FaPercent } from 'react-icons/fa';
+import { FaGift, FaStore, FaTag, FaPercent, FaArrowLeft, FaSearch, FaCopy, FaCheck } from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -10,6 +10,7 @@ export default function LoyaltyProgramsBrowse() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
 
   useEffect(() => {
     loadPrograms();
@@ -44,186 +45,165 @@ export default function LoyaltyProgramsBrowse() {
     );
   });
 
-  const copyPromoCode = (code) => {
+  const copyPromoCode = (code, id) => {
     navigator.clipboard.writeText(code);
-    alert(`Promo code "${code}" copied to clipboard!`);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000); // Reset icon after 2s
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Back Button */}
-        <button 
-          onClick={() => navigate(-1)} 
-          className="btn btn-ghost mb-6 h-12 min-h-12 px-6"
-        >
-          ← Back
-        </button>
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 flex flex-col relative overflow-hidden">
+      
+      {/* Animated Background Elements (Orange/Warm Theme) */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-orange-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-yellow-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+        <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-amber-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '4s'}}></div>
+      </div>
 
+      <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+        
         {/* Header */}
-        <div className="text-center mb-12">
-          <div className="flex justify-center items-center gap-4 mb-4">
-            <FaGift className="text-6xl text-amber-600" />
-            <h1 className="text-5xl font-bold text-gray-900">
-              GUC Loyalty Program
-            </h1>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4 animate-fadeIn">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+               <div className="p-2 bg-orange-100 rounded-xl text-orange-600">
+                  <FaGift size={24} />
+               </div>
+               <h1 className="text-4xl md:text-5xl font-black text-gray-900 bg-clip-text text-transparent bg-gradient-to-r from-orange-600 to-amber-600 pb-2">
+                Loyalty Programs
+               </h1>
+            </div>
+            <p className="text-lg text-gray-600 font-medium max-w-2xl">
+              Exclusive discounts from our partner vendors for the GUC community.
+            </p>
           </div>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Exclusive discounts from our partner vendors for the GUC community. 
-            Use the promo codes below to enjoy special offers!
-          </p>
+          <button 
+            onClick={() => navigate(-1)} 
+            className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 backdrop-blur-sm rounded-xl shadow-sm hover:shadow-md hover:bg-white transition-all font-semibold"
+          >
+            <FaArrowLeft /> Back
+          </button>
         </div>
 
         {/* Search Bar */}
-        <div className="max-w-2xl mx-auto mb-8">
-          <div className="form-control">
-            <div className="input-group shadow-lg">
-              <input
-                type="text"
-                placeholder="Search by vendor name or promo code..."
-                className="input input-bordered w-full h-14 text-base bg-white"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              <button className="btn btn-square h-14 w-14 bg-amber-600 border-none hover:bg-amber-700">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </button>
+        <div className="max-w-2xl mx-auto mb-12 animate-slideInUp">
+          <div className="relative group">
+            <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-orange-400 group-focus-within:text-orange-600 transition-colors z-10">
+              <FaSearch size={20} />
             </div>
+            <input
+              type="text"
+              placeholder="Search by vendor or promo code..."
+              className="w-full pl-12 pr-4 py-5 bg-white/90 backdrop-blur-md border-2 border-orange-100 rounded-2xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition-all duration-300 shadow-lg text-lg text-gray-700 placeholder-gray-400"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
         </div>
 
         {/* Loading State */}
         {isLoading && (
-          <div className="flex justify-center items-center py-20">
-            <div className="text-center">
-              <div className="loading loading-spinner loading-lg text-amber-600"></div>
-              <p className="mt-4 text-gray-600 text-lg">Loading loyalty programs...</p>
-            </div>
+          <div className="flex flex-col items-center justify-center py-20">
+            <div className="loading loading-spinner loading-lg text-orange-500 mb-4"></div>
+            <p className="text-gray-500 font-medium">Fetching best deals...</p>
           </div>
         )}
 
         {/* Error State */}
         {error && (
-          <div className="alert alert-error shadow-lg mb-8 max-w-2xl mx-auto">
-            <div>
-              <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current flex-shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>{error}</span>
-            </div>
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-8 animate-shake text-red-700 font-medium max-w-2xl mx-auto">
+             {error}
           </div>
         )}
 
-        {/* Empty State */}
-        {!isLoading && !error && filteredPrograms.length === 0 && (
-          <div className="bg-white rounded-2xl shadow-xl p-12 text-center max-w-2xl mx-auto">
-            <FaGift className="text-6xl text-gray-300 mx-auto mb-4" />
-            <h3 className="text-2xl font-bold text-gray-700 mb-2">
-              {searchTerm ? 'No matching programs found' : 'No loyalty programs available'}
-            </h3>
-            <p className="text-gray-500">
-              {searchTerm 
-                ? 'Try adjusting your search terms.' 
-                : 'Check back later for exclusive vendor discounts!'}
-            </p>
-          </div>
-        )}
-
-        {/* Programs Grid */}
-        {!isLoading && !error && filteredPrograms.length > 0 && (
-          <>
-            <div className="text-center mb-6">
-              <p className="text-lg text-gray-600">
-                <strong>{filteredPrograms.length}</strong> {filteredPrograms.length === 1 ? 'partner' : 'partners'} offering exclusive discounts
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredPrograms.map((program) => (
-                <div 
-                  key={program._id} 
-                  className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-amber-100 hover:border-amber-300"
-                >
-                  {/* Card Header */}
-                  <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-6 text-white">
-                    <div className="flex items-center gap-3 mb-2">
-                      <FaStore className="text-3xl" />
-                      <h3 className="text-2xl font-bold truncate">
-                        {program.companyName || program.vendor?.username || 'Vendor'}
-                      </h3>
-                    </div>
-                    <div className="flex items-center gap-2 bg-white/20 rounded-lg px-3 py-2 inline-block">
-                      <FaPercent className="text-xl" />
-                      <span className="text-3xl font-bold">{program.discountRate}%</span>
-                      <span className="text-sm">OFF</span>
-                    </div>
-                  </div>
-
-                  {/* Card Body */}
-                  <div className="p-6">
-                    {/* Promo Code */}
-                    <div className="mb-6">
-                      <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-2">
-                        <FaTag className="text-amber-600" />
-                        Promo Code
-                      </label>
-                      <div className="flex gap-2">
-                        <div className="flex-1 bg-amber-50 border-2 border-amber-200 rounded-lg px-4 py-3">
-                          <p className="text-xl font-mono font-bold text-gray-900 text-center break-all">
-                            {program.promoCode}
-                          </p>
+        {/* Content */}
+        {!isLoading && !error && (
+          <div className="space-y-8 animate-fadeIn">
+            
+            {filteredPrograms.length === 0 ? (
+               <div className="text-center py-20 bg-white/60 backdrop-blur-lg rounded-3xl shadow-xl border border-white/40">
+                  <FaTag className="mx-auto text-6xl text-orange-200 mb-4" />
+                  <h3 className="text-2xl font-bold text-gray-700 mb-2">
+                    {searchTerm ? 'No matching deals found' : 'No loyalty programs available'}
+                  </h3>
+                  <p className="text-gray-500">
+                    {searchTerm ? 'Try a different search term.' : 'Check back later for new offers!'}
+                  </p>
+               </div>
+            ) : (
+               <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {filteredPrograms.map((program) => (
+                    <div 
+                      key={program._id} 
+                      className="group bg-white rounded-2xl shadow-lg hover:shadow-2xl hover:shadow-orange-500/10 transform hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col border border-orange-100"
+                    >
+                      {/* Top Orange Strip */}
+                      <div className="h-2 bg-gradient-to-r from-orange-400 to-amber-500" />
+                      
+                      <div className="p-6 flex-1 flex flex-col">
+                        {/* Vendor Header */}
+                        <div className="flex justify-between items-start mb-6">
+                           <div className="flex items-center gap-3">
+                              <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 shadow-sm">
+                                 <FaStore size={20} />
+                              </div>
+                              <div>
+                                 <h3 className="font-bold text-gray-900 text-lg leading-tight line-clamp-1">
+                                    {program.companyName || program.vendor?.username || 'Vendor'}
+                                 </h3>
+                                 <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold mt-1">Partner</p>
+                              </div>
+                           </div>
+                           <div className="flex flex-col items-end">
+                              <span className="text-3xl font-black text-orange-600">{program.discountRate}%</span>
+                              <span className="text-xs font-bold text-orange-400 uppercase tracking-widest">OFF</span>
+                           </div>
                         </div>
-                        <button
-                          onClick={() => copyPromoCode(program.promoCode)}
-                          className="btn btn-square h-auto bg-amber-600 border-none hover:bg-amber-700 text-white"
-                          title="Copy promo code"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                          </svg>
-                        </button>
+
+                        {/* Promo Code Box */}
+                        <div className="bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl p-1 border border-orange-100 mb-6">
+                           <div className="border border-dashed border-orange-300 rounded-lg p-3 flex justify-between items-center bg-white/50">
+                              <div className="flex flex-col">
+                                 <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Promo Code</span>
+                                 <span className="font-mono font-bold text-xl text-gray-800 tracking-wide">{program.promoCode}</span>
+                              </div>
+                              <button
+                                 onClick={() => copyPromoCode(program.promoCode, program._id)}
+                                 className={`btn btn-sm border-0 transition-all ${
+                                    copiedId === program._id 
+                                    ? 'bg-green-100 text-green-700 hover:bg-green-200' 
+                                    : 'bg-white text-orange-600 hover:bg-orange-100 shadow-sm'
+                                 }`}
+                                 title="Copy Code"
+                              >
+                                 {copiedId === program._id ? <FaCheck /> : <FaCopy />}
+                              </button>
+                           </div>
+                        </div>
+
+                        {/* Terms */}
+                        <div className="mt-auto">
+                           <h4 className="text-sm font-bold text-gray-700 mb-2 flex items-center gap-2">
+                              <FaTag size={12} className="text-orange-400" /> Offer Details
+                           </h4>
+                           <div className="bg-gray-50 rounded-xl p-4 text-sm text-gray-600 leading-relaxed max-h-32 overflow-y-auto scrollbar-thin scrollbar-thumb-orange-200">
+                              {program.termsAndConditions}
+                           </div>
+                        </div>
                       </div>
                     </div>
-
-                    {/* Terms and Conditions */}
-                    <div>
-                      <label className="text-sm font-semibold text-gray-700 block mb-2">
-                        Terms & Conditions
-                      </label>
-                      <div className="bg-gray-50 rounded-lg p-4 max-h-48 overflow-y-auto">
-                        <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                          {program.termsAndConditions}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Vendor Contact (optional) */}
-                    {program.vendor?.email && (
-                      <div className="mt-4 pt-4 border-t">
-                        <p className="text-xs text-gray-500">
-                          Contact: <a href={`mailto:${program.vendor.email}`} className="text-amber-600 hover:underline">{program.vendor.email}</a>
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </>
-        )}
 
-        {/* Footer Note */}
-        {!isLoading && !error && programs.length > 0 && (
-          <div className="mt-12 text-center">
-            <div className="bg-white rounded-xl shadow-md p-6 max-w-3xl mx-auto">
-              <h3 className="text-lg font-bold text-gray-900 mb-2">How to Use</h3>
-              <p className="text-gray-600">
-                Simply copy the promo code and use it when making a purchase from the vendor. 
-                Make sure to review the terms and conditions for each offer. Enjoy your exclusive GUC discounts!
-              </p>
-            </div>
+                <div className="mt-12 text-center">
+                  <p className="text-gray-500 bg-white/50 backdrop-blur px-6 py-3 rounded-full inline-block text-sm border border-white/50 shadow-sm">
+                    ✨ <strong>Tip:</strong> Click the copy button to save the promo code and use it at the store!
+                  </p>
+                </div>
+               </>
+            )}
           </div>
         )}
       </div>
