@@ -1,7 +1,56 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { 
+  FaEdit, FaMapMarkerAlt, FaCalendarAlt, FaClock, FaUsers, 
+  FaAlignLeft, FaMoneyBillWave, FaStore, FaList, FaGlobe, 
+  FaTools, FaPlus, FaTrash, FaArrowLeft, FaSave, FaUniversity 
+} from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
+
+// --- HELPER COMPONENTS MOVED OUTSIDE ---
+const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, required = false, min, step }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
+        {label} {required && <span className="text-red-500">*</span>}
+      </span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary group-focus-within:scale-110 transition-transform z-10">
+        <Icon size={18} />
+      </div>
+      <input
+        type={type}
+        placeholder={placeholder}
+        className="input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300"
+        value={value}
+        onChange={onChange}
+        required={required}
+        min={min}
+        step={step}
+      />
+    </div>
+  </div>
+);
+
+const TextAreaField = ({ label, icon: Icon, value, onChange, placeholder, rows = 3 }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label}</span>
+    </label>
+    <div className="relative">
+      <Icon className="absolute left-4 top-6 text-primary z-10" size={18} />
+      <textarea 
+        className="textarea textarea-bordered w-full pl-12 pr-4 py-4 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 min-h-[100px]"
+        rows={rows}
+        value={value} 
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+    </div>
+  </div>
+);
 
 export default function EventEdit() {
   const { id } = useParams();
@@ -190,350 +239,302 @@ export default function EventEdit() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-center items-center min-h-[400px]">
-          <span className="loading loading-spinner loading-lg"></span>
-        </div>
+      <div className="min-h-screen flex justify-center items-center bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+        <div className="loading loading-spinner loading-lg text-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold">Edit Event</h1>
-          <p className="text-gray-600">Update the event details below</p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 py-12 px-4 sm:px-6 relative overflow-hidden">
+       {/* Background */}
+       <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+        <div className="absolute bottom-40 right-20 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
+      </div>
+
+      {/* Back Button */}
+      <button
+        onClick={() => navigate(`/events/${id}`)}
+        className="fixed top-6 right-6 btn btn-ghost btn-sm gap-2 z-50 hover:bg-white/80 transition-all duration-300 shadow-md rounded-xl"
+      >
+        <FaArrowLeft /> Back
+      </button>
+
+      <div className="max-w-4xl mx-auto relative z-10">
+        {/* Header */}
+        <div className="text-center mb-10 animate-fadeIn">
+          <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl shadow-md mb-4 text-primary">
+            <FaEdit size={32} />
+          </div>
+          <h1 className="text-4xl font-black text-gray-900 mb-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-dark">
+            Edit Event
+          </h1>
+          <p className="text-lg text-gray-600 font-medium">
+            Update details for <span className="font-bold text-primary">{title || 'your event'}</span>
+          </p>
         </div>
 
-        {error && (
-          <div className="alert alert-error mb-6">
-            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{error}</span>
-          </div>
-        )}
+        <div className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-8 md:p-10 border border-white/20 animate-slideInUp">
+           {error && (
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl mb-6 animate-shake">
+              <span className="text-red-700 font-medium">{error}</span>
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit}>
-          {/* Basic Information */}
-          <div className="card bg-base-100 shadow-xl mb-6">
-            <div className="card-body">
-              <h2 className="card-title mb-4">Basic Information</h2>
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {/* Basic Info */}
+            <div className="space-y-6">
+              <h3 className="text-xl font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
+                Basic Information
+              </h3>
               
-              {/* Event type is loaded from the server and not editable here */}
+              <InputField 
+                label="Event Title" 
+                icon={FaEdit} 
+                value={title} 
+                onChange={(e) => setTitle(e.target.value)} 
+                required={true}
+              />
 
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text font-semibold">Event Title *</span>
-                </label>
-                <input
-                  type="text"
-                  className="input input-bordered"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </div>
+              <TextAreaField 
+                label="Description" 
+                icon={FaAlignLeft} 
+                value={description} 
+                onChange={(e) => setDescription(e.target.value)} 
+              />
+              
+              <InputField 
+                label="Location" 
+                icon={FaMapMarkerAlt} 
+                value={location} 
+                onChange={(e) => setLocation(e.target.value)} 
+              />
 
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text font-semibold">Description</span>
-                </label>
-                <textarea
-                  className="textarea textarea-bordered h-24"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text font-semibold">Location</span>
-                </label>
-                <input
-                  type="text"
-                  className="input input-bordered"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Start Date & Time *</span>
-                  </label>
-                  <input
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <InputField 
+                    label="Start Date & Time"
+                    icon={FaClock}
                     type="datetime-local"
-                    className="input input-bordered"
                     value={startAt}
                     onChange={(e) => setStartAt(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">End Date & Time</span>
-                  </label>
-                  <input
+                    required={true}
+                 />
+                 <InputField 
+                    label="End Date & Time"
+                    icon={FaClock}
                     type="datetime-local"
-                    className="input input-bordered"
                     value={endAt}
                     onChange={(e) => setEndAt(e.target.value)}
-                  />
-                </div>
+                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Capacity</span>
-                  </label>
-                  <input
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <InputField 
+                    label="Capacity"
+                    icon={FaUsers}
                     type="number"
-                    className="input input-bordered"
+                    min="1"
                     value={capacity}
                     onChange={(e) => setCapacity(e.target.value)}
-                    min="1"
-                  />
-                </div>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Registration Deadline</span>
-                  </label>
-                  <input
+                 />
+                 <InputField 
+                    label="Registration Deadline"
+                    icon={FaCalendarAlt}
                     type="datetime-local"
-                    className="input input-bordered"
                     value={registrationDeadline}
                     onChange={(e) => setRegistrationDeadline(e.target.value)}
-                  />
-                </div>
+                 />
               </div>
             </div>
-          </div>
 
-          {/* Trip-specific Fields */}
-          {eventType === 'trip' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <h2 className="card-title mb-4">Trip Details</h2>
-                
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Price (EGP)</span>
-                  </label>
-                  <input
-                    type="number"
-                    className="input input-bordered"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    min="0"
-                    step="0.01"
-                    placeholder="Enter trip price"
-                  />
-                  <label className="label">
-                    <span className="label-text-alt">Leave empty for free trips</span>
-                  </label>
-                </div>
+            {/* Trip Specific */}
+            {eventType === 'trip' && (
+              <div className="space-y-6 pt-4 border-t border-gray-100">
+                <h3 className="text-xl font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
+                  <FaMoneyBillWave className="text-green-500" /> Trip Details
+                </h3>
+                <InputField 
+                  label="Price (EGP) - Leave empty for free"
+                  icon={FaMoneyBillWave}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Bazaar-specific Fields */}
-          {eventType === 'bazaar' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <div className="flex justify-between items-center mb-4">
-                  <h2 className="card-title">Vendors</h2>
-                  <button 
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={handleAddVendor}
-                  >
-                    Add Vendor
-                  </button>
+            {/* Bazaar Specific */}
+            {eventType === 'bazaar' && (
+              <div className="space-y-6 pt-4 border-t border-gray-100">
+                <div className="flex justify-between items-center border-b pb-2">
+                   <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                      <FaStore className="text-orange-500" /> Vendors
+                   </h3>
+                   <button type="button" onClick={handleAddVendor} className="btn btn-sm btn-primary rounded-lg gap-2">
+                      <FaPlus /> Add Vendor
+                   </button>
                 </div>
 
-                {vendors.map((vendor, index) => (
-                  <div key={index} className="border rounded-lg p-4 mb-4">
-                    <div className="flex justify-between items-center mb-3">
-                      <h3 className="font-semibold">Vendor {index + 1}</h3>
-                      {vendors.length > 1 && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-xs text-error"
-                          onClick={() => handleRemoveVendor(index)}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Vendor Name *</span>
-                        </label>
-                        <input
-                          type="text"
-                          className="input input-bordered input-sm"
-                          value={vendor.name}
-                          onChange={(e) => handleVendorChange(index, 'name', e.target.value)}
-                          required
-                        />
+                <div className="space-y-4">
+                  {vendors.map((vendor, index) => (
+                    <div key={index} className="bg-gray-50 rounded-xl p-6 border-2 border-dashed border-gray-200 group-hover:border-primary/50 transition-colors">
+                      <div className="flex justify-between items-center mb-4">
+                         <span className="font-bold text-gray-500 uppercase text-xs tracking-wider">Vendor #{index + 1}</span>
+                         {vendors.length > 1 && (
+                            <button type="button" onClick={() => handleRemoveVendor(index)} className="btn btn-xs btn-circle btn-error btn-outline">
+                              <FaTrash size={12} />
+                            </button>
+                         )}
                       </div>
-
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Description</span>
-                        </label>
-                        <textarea
-                          className="textarea textarea-bordered textarea-sm"
-                          value={vendor.description}
-                          onChange={(e) => handleVendorChange(index, 'description', e.target.value)}
-                        />
+                      <div className="space-y-4">
+                         <InputField 
+                            label="Vendor Name"
+                            icon={FaStore}
+                            value={vendor.name}
+                            onChange={(e) => handleVendorChange(index, 'name', e.target.value)}
+                            required={true}
+                         />
+                         <TextAreaField 
+                            label="Description"
+                            icon={FaAlignLeft}
+                            value={vendor.description}
+                            onChange={(e) => handleVendorChange(index, 'description', e.target.value)}
+                            rows={2}
+                         />
+                         <InputField 
+                            label="Contact Info"
+                            icon={FaUsers}
+                            value={vendor.contact}
+                            onChange={(e) => handleVendorChange(index, 'contact', e.target.value)}
+                         />
                       </div>
-
-                      <div className="form-control">
-                        <label className="label">
-                          <span className="label-text">Contact</span>
-                        </label>
-                        <input
-                          type="text"
-                          className="input input-bordered input-sm"
-                          value={vendor.contact}
-                          onChange={(e) => handleVendorChange(index, 'contact', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Conference-specific Fields */}
-          {eventType === 'conference' && (
-            <div className="card bg-base-100 shadow-xl mb-6">
-              <div className="card-body">
-                <h2 className="card-title mb-4">Conference Details</h2>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Full Agenda</span>
-                  </label>
-                  <textarea
-                    className="textarea textarea-bordered h-32"
-                    value={fullAgenda}
-                    onChange={(e) => setFullAgenda(e.target.value)}
-                    placeholder="Detailed agenda of the conference..."
-                  />
-                </div>
-
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-semibold">Website</span>
-                  </label>
-                  <input
-                    type="url"
-                    className="input input-bordered"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                    placeholder="https://..."
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Required Budget</span>
-                    </label>
-                    <input
-                      type="number"
-                      className="input input-bordered"
-                      value={requiredBudget}
-                      onChange={(e) => setRequiredBudget(e.target.value)}
-                      min="0"
-                      step="0.01"
-                    />
-                  </div>
-
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text font-semibold">Funding Source</span>
-                    </label>
-                    <select
-                      className="select select-bordered"
-                      value={fundingSource}
-                      onChange={(e) => setFundingSource(e.target.value)}
-                    >
-                      <option value="">Select source...</option>
-                      <option value="GUC">GUC</option>
-                      <option value="external">External</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="form-control">
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="label">
-                      <span className="label-text font-semibold">Extra Resources</span>
-                    </label>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-xs"
-                      onClick={handleAddResource}
-                    >
-                      Add Resource
-                    </button>
-                  </div>
-
-                  {extraResources.map((resource, index) => (
-                    <div key={index} className="flex gap-2 mb-2">
-                      <input
-                        type="text"
-                        className="input input-bordered input-sm flex-1"
-                        value={resource}
-                        onChange={(e) => handleResourceChange(index, e.target.value)}
-                        placeholder="Resource description..."
-                      />
-                      {extraResources.length > 1 && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm text-error"
-                          onClick={() => handleRemoveResource(index)}
-                        >
-                          Remove
-                        </button>
-                      )}
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Form Actions */}
-          <div className="flex justify-end gap-4">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => navigate(`/events/${id}`)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={saving}
-            >
-              {saving ? <span className="loading loading-spinner"></span> : 'Save Changes'}
-            </button>
-          </div>
-        </form>
+            {/* Conference Specific */}
+            {eventType === 'conference' && (
+              <div className="space-y-6 pt-4 border-t border-gray-100">
+                <h3 className="text-xl font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
+                  <FaList className="text-purple-500" /> Conference Details
+                </h3>
+
+                <TextAreaField 
+                   label="Full Agenda"
+                   icon={FaList}
+                   value={fullAgenda}
+                   onChange={(e) => setFullAgenda(e.target.value)}
+                   rows={5}
+                />
+                
+                <InputField 
+                   label="Website URL"
+                   icon={FaGlobe}
+                   type="url"
+                   value={website}
+                   onChange={(e) => setWebsite(e.target.value)}
+                   placeholder="https://..."
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <InputField 
+                      label="Required Budget"
+                      icon={FaMoneyBillWave}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={requiredBudget}
+                      onChange={(e) => setRequiredBudget(e.target.value)}
+                   />
+                   <div className="form-control group">
+                      <label className="label">
+                         <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">Funding Source</span>
+                      </label>
+                      <div className="relative">
+                         <FaUniversity className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary z-10" size={18} />
+                         <select 
+                            className="select select-bordered w-full pl-12 pr-4 py-4 h-auto min-h-[3.5rem] text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300"
+                            value={fundingSource}
+                            onChange={(e) => setFundingSource(e.target.value)}
+                         >
+                            <option value="">Select source...</option>
+                            <option value="GUC">GUC</option>
+                            <option value="external">External</option>
+                         </select>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="form-control">
+                   <label className="label flex justify-between items-center">
+                      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">Extra Resources</span>
+                      <button type="button" onClick={handleAddResource} className="btn btn-xs btn-primary gap-1">
+                        <FaPlus size={10} /> Add
+                      </button>
+                   </label>
+                   <div className="space-y-3 bg-gray-50 p-4 rounded-xl border-2 border-dashed border-gray-200">
+                      {extraResources.map((resource, index) => (
+                         <div key={index} className="flex gap-2 items-center">
+                            <div className="relative flex-1">
+                               <FaTools className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                               <input 
+                                  className="input input-bordered w-full pl-10 pr-4 py-2 rounded-lg text-sm border-gray-200 focus:border-primary"
+                                  value={resource}
+                                  onChange={(e) => handleResourceChange(index, e.target.value)}
+                                  placeholder="Resource description..."
+                               />
+                            </div>
+                            {extraResources.length > 1 && (
+                               <button type="button" onClick={() => handleRemoveResource(index)} className="btn btn-square btn-ghost btn-sm text-red-500 hover:bg-red-50">
+                                  <FaTrash size={14} />
+                               </button>
+                            )}
+                         </div>
+                      ))}
+                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Buttons */}
+            <div className="flex flex-col md:flex-row gap-4 pt-8 border-t border-gray-100">
+              <button 
+                type="button" 
+                className="btn btn-ghost text-gray-600 hover:bg-gray-100 text-lg h-auto py-4 rounded-xl flex-1 font-bold order-2 md:order-1"
+                onClick={() => navigate(`/events/${id}`)}
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                disabled={saving}
+                className={`btn text-white text-lg h-auto py-4 rounded-xl flex-[2] font-bold shadow-lg transition-all duration-300 group relative overflow-hidden order-1 md:order-2 ${
+                  saving ? 'bg-gray-300' : 'bg-gradient-to-r from-primary to-primary-dark hover:shadow-2xl hover:shadow-primary/50 hover:-translate-y-1 border-0'
+                }`}
+              >
+                <span className="relative z-10 flex items-center justify-center gap-2">
+                   {saving ? (
+                      <>
+                        <span className="loading loading-spinner"></span> Saving...
+                      </>
+                   ) : (
+                      <>
+                        <FaSave /> Save Changes
+                      </>
+                   )}
+                </span>
+                {!saving && (
+                   <div className="absolute inset-0 bg-gradient-to-r from-primary-dark to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

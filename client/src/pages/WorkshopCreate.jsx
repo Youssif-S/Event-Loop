@@ -19,6 +19,53 @@ import {
 
 const API_BASE = 'http://localhost:4000/api';
 
+// --- HELPER COMPONENTS MOVED OUTSIDE ---
+const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, required = false, min }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
+        {label} {required && <span className="text-red-500">*</span>}
+      </span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary group-focus-within:scale-110 transition-transform z-10">
+        <Icon size={18} />
+      </div>
+      <input
+        type={type}
+        placeholder={placeholder}
+        className="input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300"
+        value={value}
+        onChange={onChange}
+        required={required}
+        min={min}
+      />
+    </div>
+  </div>
+);
+
+const SelectField = ({ label, icon: Icon, value, onChange, options }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label} *</span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary z-10">
+        <Icon size={18} />
+      </div>
+      <select
+        className="select select-bordered w-full pl-12 pr-4 py-4 h-auto min-h-[3.5rem] text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300"
+        value={value}
+        onChange={onChange}
+      >
+        {options.map(opt => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+    </div>
+  </div>
+);
+
 export default function WorkshopCreate() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -87,7 +134,7 @@ export default function WorkshopCreate() {
       const token = localStorage.getItem('token');
       if (!token) return navigate('/login');
 
-      // Client-side required field checks (server enforces these too)
+      // Client-side required field checks
       if (!title || !startAt) {
         setError('Title and start date/time are required');
         setLoading(false);
@@ -100,7 +147,7 @@ export default function WorkshopCreate() {
       if (!facultyResponsible) { setError('Faculty responsible is required'); setLoading(false); return; }
       const profList = parseList(professors);
       if (profList.length === 0) { setError('At least one professor is required'); setLoading(false); return; }
-      // extraResources is optional
+      
       if (!requiredBudget && requiredBudget !== 0) { setError('Required budget is required'); setLoading(false); return; }
       if (isNaN(Number(requiredBudget)) || Number(requiredBudget) < 0) { setError('Required budget must be a positive number'); setLoading(false); return; }
       if (!fundingSource) { setError('Funding source is required'); setLoading(false); return; }
@@ -154,53 +201,6 @@ export default function WorkshopCreate() {
       setLoading(false);
     }
   }
-
-  // Helper for consistent input styling
-  const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, required = false, min }) => (
-    <div className="form-control group">
-      <label className="label">
-        <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">
-          {label} {required && <span className="text-red-500">*</span>}
-        </span>
-      </label>
-      <div className="relative">
-        <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary group-focus-within:scale-110 transition-transform z-10">
-          <Icon size={18} />
-        </div>
-        <input
-          type={type}
-          placeholder={placeholder}
-          className="input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300"
-          value={value}
-          onChange={onChange}
-          required={required}
-          min={min}
-        />
-      </div>
-    </div>
-  );
-
-  const SelectField = ({ label, icon: Icon, value, onChange, options }) => (
-    <div className="form-control group">
-      <label className="label">
-        <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label} *</span>
-      </label>
-      <div className="relative">
-        <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary z-10">
-          <Icon size={18} />
-        </div>
-        <select
-          className="select select-bordered w-full pl-12 pr-4 py-4 h-auto min-h-[3.5rem] text-base rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-300"
-          value={value}
-          onChange={onChange}
-        >
-          {options.map(opt => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">

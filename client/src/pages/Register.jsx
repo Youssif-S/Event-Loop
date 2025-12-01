@@ -9,6 +9,36 @@ const USER_TYPES = {
   VENDOR: 'vendor'
 };
 
+// --- HELPER COMPONENT MOVED OUTSIDE TO FIX FOCUS ISSUE ---
+const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, error: fieldError, rightElement }) => (
+  <div className="form-control group">
+    <label className="label">
+      <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label}</span>
+    </label>
+    <div className="relative">
+      <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary group-focus-within:scale-110 transition-transform">
+        <Icon size={18} />
+      </div>
+      <input
+        type={type}
+        placeholder={placeholder}
+        className={`input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 
+          ${fieldError ? 'border-red-400 focus:border-red-500' : 'border-gray-200 focus:border-primary'} 
+          focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300`}
+        value={value}
+        onChange={onChange}
+        required
+      />
+      {rightElement}
+    </div>
+    {fieldError && (
+      <label className="label">
+        <span className="label-text-alt text-red-500 font-medium">{fieldError}</span>
+      </label>
+    )}
+  </div>
+);
+
 export default function Register() {
   const navigate = useNavigate();
   const [selectedType, setSelectedType] = useState('');
@@ -136,40 +166,10 @@ export default function Register() {
     }
   };
 
-  // Helper component for styled inputs to match Login.jsx
-  const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, error: fieldError, rightElement }) => (
-    <div className="form-control group">
-      <label className="label">
-        <span className="label-text font-bold text-gray-700 text-sm uppercase tracking-wide">{label}</span>
-      </label>
-      <div className="relative">
-        <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary group-focus-within:scale-110 transition-transform">
-          <Icon size={18} />
-        </div>
-        <input
-          type={type}
-          placeholder={placeholder}
-          className={`input input-bordered w-full pl-12 pr-4 py-7 text-base rounded-xl border-2 
-            ${fieldError ? 'border-red-400 focus:border-red-500' : 'border-gray-200 focus:border-primary'} 
-            focus:ring-4 focus:ring-primary/10 transition-all duration-300 hover:border-gray-300`}
-          value={value}
-          onChange={onChange}
-          required
-        />
-        {rightElement}
-      </div>
-      {fieldError && (
-        <label className="label">
-          <span className="label-text-alt text-red-500 font-medium">{fieldError}</span>
-        </label>
-      )}
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       
-      {/* Animated Background Elements (Same as Login) */}
+      {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-10 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float"></div>
         <div className="absolute top-40 right-20 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style={{animationDelay: '2s'}}></div>
