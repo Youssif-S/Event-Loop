@@ -1,40 +1,114 @@
-# React + Vite
+# Event-Loop
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Event-Loop** is a comprehensive campus event management platform designed to streamline the organization, discovery, and participation in university events. It serves students, professors, vendors, and administrative staff with tailored interfaces and functionalities.
 
-Currently, two official plugins are available:
+## 🚀 Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+### 🎓 For Students
+- **Dashboard**: Personalized overview with wallet balance, upcoming events, and recommendations.
+- **Event Discovery**: Browse and filter events (workshops, sports, concerts, etc.).
+- **Registration**: Easy event registration and ticket management.
+- **Wallet System**: Integrated digital wallet for payments.
+- **Gym & Courts**: View schedules and book facilities.
 
-## React Compiler
+### 👨‍🏫 For Professors & Staff
+- **Workshop Management**: Propose and host academic workshops.
+- **Attendance Tracking**: Monitor student participation.
+- **Polls**: Create and manage polls for feedback.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 🏪 For Vendors
+- **Booth Management**: Apply for and manage event booths.
+- **Loyalty Programs**: Create and track loyalty rewards for students.
+- **Revenue Tracking**: Monitor sales and financial performance.
 
-## Expanding the ESLint configuration
+### 🛡️ For Admins & Events Office
+- **User Management**: Manage accounts and role requests.
+- **Event Oversight**: Approve workshops, booths, and monitor all campus activities.
+- **Reporting**: Access detailed attendee and revenue reports.
+- **Platform Control**: Configure system-wide settings and permissions.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## 🛠️ Tech Stack
 
-## Server Utility: Verify & Assign Role Script
+### Client
+- **Framework**: React (Vite)
+- **Styling**: Tailwind CSS, DaisyUI
+- **Routing**: React Router v6
+- **State Management**: Context API / Local Storage
+- **Integrations**: Stripe (Payments), EmailJS
 
-Added a backend script to quickly verify a user and assign their requested / approved role (professor, ta, staff, etc.) without sending an email token.
+### Server
+- **Runtime**: Node.js
+- **Framework**: Express.js
+- **Database**: MongoDB
+- **Authentication**: JWT (JSON Web Tokens)
 
-Run (PowerShell):
+## 📦 Getting Started
+
+### Prerequisites
+- Node.js (v16+)
+- MongoDB (Local or Atlas)
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd Event-Loop
+   ```
+
+2. **Install dependencies**
+   We have a convenience script to install dependencies for both root, client, and server:
+   ```bash
+   npm run install:all
+   ```
+
+### Environment Variables
+
+Create a `.env` file in the `server` directory with the following variables:
+
+```env
+PORT=4000
+MONGO_URI=mongodb://localhost:27017/event-loop
+JWT_SECRET=your_jwt_secret_key
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+### Running the Application
+
+Start both the client and server concurrently:
+
+```bash
+npm run dev
+```
+
+- **Client**: http://localhost:5173
+- **Server**: http://localhost:4000
+
+## 📂 Project Structure
 
 ```
-cd server
-node ./src/scripts/verifyAndAssignRole.js --email=user@guc.edu.eg --dry   # preview only
-node ./src/scripts/verifyAndAssignRole.js --email=user@guc.edu.eg          # verify (uses role request)
-node ./src/scripts/verifyAndAssignRole.js --email=user@guc.edu.eg --role=professor  # override role
+Event-Loop/
+├── client/                 # React Frontend
+│   ├── src/
+│   │   ├── components/     # Reusable UI components
+│   │   ├── pages/          # Route page components
+│   │   ├── router/         # App routing configuration
+│   │   └── utils/          # Helper functions & API wrappers
+│   └── ...
+├── server/                 # Express Backend
+│   ├── src/
+│   │   ├── controllers/    # Request handlers
+│   │   ├── models/         # Mongoose schemas
+│   │   ├── routes/         # API route definitions
+│   │   └── middleware/     # Auth & validation middleware
+│   └── ...
+└── package.json            # Root scripts
 ```
 
-Or via npm script shortcut (no args):
+## 📜 Scripts
 
-```
-npm run verify:role -- --email=user@guc.edu.eg --role=ta
-```
+- `npm run dev`: Starts both client and server in development mode.
+- `npm run install:all`: Installs dependencies for root, client, and server.
+- `npm run server:dev`: Starts only the backend server.
+- `npm run client:dev`: Starts only the frontend client.
 
-Notes:
-- Requires MONGO_URI set in environment.
-- If role request exists (pending or email_sent) its assignedRole/requestedRole is used unless you override with --role.
-- Use --dry first to confirm planned changes.
