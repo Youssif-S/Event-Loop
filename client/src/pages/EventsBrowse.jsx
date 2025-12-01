@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { FaArrowLeft, FaInbox } from 'react-icons/fa';
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { FaArrowLeft, FaInbox, FaHeart, FaCalendarAlt, FaHistory, FaCompass } from 'react-icons/fa';
 import EventCard from "../components/EventCard";
 import EventFilters from "../components/EventFilters";
+import toast from 'react-hot-toast';
 
 const API_BASE = "http://localhost:4000/api";
 
 export default function EventsBrowse() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [favorites, setFavorites] = useState([]);
-  const [viewMode, setViewMode] = useState('upcoming');
+  const [viewMode, setViewMode] = useState(searchParams.get('view') || 'upcoming');
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('browse_searchQuery') || "");
@@ -22,6 +23,19 @@ export default function EventsBrowse() {
   const [locationFilter, setLocationFilter] = useState(() => sessionStorage.getItem('browse_locationFilter') || "");
   const [startDateFilter, setStartDateFilter] = useState(() => sessionStorage.getItem('browse_startDateFilter') || "");
   const [endDateFilter, setEndDateFilter] = useState(() => sessionStorage.getItem('browse_endDateFilter') || "");
+
+  useEffect(() => {
+    // Sync viewMode with URL
+    const currentView = searchParams.get('view');
+    if (currentView && currentView !== viewMode) {
+      setViewMode(currentView);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    // Update URL when viewMode changes
+    setSearchParams({ view: viewMode });
+  }, [viewMode, setSearchParams]);
 
   useEffect(() => {
     sessionStorage.setItem('browse_searchQuery', searchQuery);
@@ -44,7 +58,6 @@ export default function EventsBrowse() {
 
   const fetchEvents = async () => {
     setLoading(true);
-    setError("");
     try {
       const params = new URLSearchParams();
       if (viewMode === 'upcoming') params.append('upcoming', 'true');
@@ -66,7 +79,7 @@ export default function EventsBrowse() {
       if (!response.ok) throw new Error("Failed to fetch events");
       setEvents(await response.json() || []);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -85,10 +98,10 @@ export default function EventsBrowse() {
   };
 
   const fetchFavoritesWithEvents = async () => {
-    setLoading(true); setError("");
+    setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      if (!token) { setError('Please login to view favorites'); setEvents([]); return; }
+      if (!token) { toast.error('Please login to view favorites'); setEvents([]); return; }
 
       const res = await fetch(`${API_BASE}/users/favorites`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) {
@@ -101,29 +114,34 @@ export default function EventsBrowse() {
         }
         if (typeFilter) filtered = filtered.filter(e => e.type === typeFilter);
         setEvents(filtered);
-      } else { setError('Failed to fetch favorites'); }
-    } catch (err) { setError(err.message); }
+      } else { toast.error('Failed to fetch favorites'); }
+    } catch (err) { toast.error(err.message); }
     finally { setLoading(false); }
   };
 
   const toggleFavorite = async (eventId, e) => {
     e.stopPropagation();
     const token = localStorage.getItem('token');
-    if (!token) return alert('Please login to manage favorites');
+    if (!token) return toast.error('Please login to manage favorites');
 
     const isFav = favorites.includes(eventId);
+    // Optimistic update
+    setFavorites(prev => isFav ? prev.filter(id => id !== eventId) : [...prev, eventId]);
+    if (viewMode === 'favorites' && isFav) {
+      setEvents(prev => prev.filter(e => e._id !== eventId));
+    }
+
     try {
       const res = await fetch(`${API_BASE}/users/favorites/${eventId}`, {
         method: isFav ? 'DELETE' : 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      if (res.ok) {
-        setFavorites(prev => isFav ? prev.filter(id => id !== eventId) : [...prev, eventId]);
-        if (viewMode === 'favorites' && isFav) {
-          setEvents(prev => prev.filter(e => e._id !== eventId));
-        }
-      }
-    } catch (err) { alert('Action failed'); }
+      if (!res.ok) throw new Error('Action failed');
+    } catch (err) {
+      toast.error('Action failed');
+      // Revert on error
+      setFavorites(prev => isFav ? [...prev, eventId] : prev.filter(id => id !== eventId));
+    }
   };
 
   const clearAllFilters = () => {
@@ -131,34 +149,50 @@ export default function EventsBrowse() {
     setCreatorNameFilter(""); setLocationFilter(""); setStartDateFilter(""); setEndDateFilter("");
   };
 
+  const tabs = [
+    { id: 'upcoming', label: 'Upcoming', icon: FaCalendarAlt, color: 'text-primary' },
+    { id: 'all', label: 'All Events', icon: FaCompass, color: 'text-secondary' },
+    { id: 'past', label: 'Past', icon: FaHistory, color: 'text-neutral' },
+    { id: 'favorites', label: 'Favorites', icon: FaHeart, color: 'text-error' },
+  ];
+
   return (
-    <div className="min-h-screen bg-base-200 py-8">
+    <div className="min-h-screen bg-base-200/50 py-10">
       <div className="container mx-auto px-4 max-w-7xl">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-6">
           <div>
-            <h1 className="text-4xl font-bold text-base-content">Explore Events</h1>
-            <p className="text-base-content/60 text-lg">Discover what's happening on campus</p>
+            <h1 className="text-5xl font-black text-base-content mb-2 tracking-tight">Explore Events</h1>
+            <p className="text-base-content/60 text-xl font-medium">Discover what's happening on campus</p>
           </div>
           <button
             onClick={() => navigate("/dashboard")}
-            className="btn btn-ghost gap-2"
+            className="btn btn-ghost gap-2 rounded-full hover:bg-base-200"
           >
             <FaArrowLeft /> Back to Dashboard
           </button>
         </div>
 
         {/* View Toggles */}
-        <div className="tabs tabs-boxed justify-center bg-base-100 p-2 mb-8 shadow-sm rounded-xl">
-          {['upcoming', 'all', 'past', 'favorites'].map((mode) => (
-            <a
-              key={mode}
-              onClick={() => setViewMode(mode)}
-              className={`tab tab-lg ${viewMode === mode ? 'tab-active' : ''} capitalize`}
-            >
-              {mode === 'favorites' ? 'My Favorites' : `${mode} Events`}
-            </a>
-          ))}
+        <div className="flex justify-center mb-10">
+          <div className="bg-base-100 p-2 rounded-full shadow-lg inline-flex gap-2">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setViewMode(tab.id)}
+                className={`
+                  flex items-center gap-2 px-6 py-3 rounded-full font-bold transition-all duration-300
+                  ${viewMode === tab.id
+                    ? 'bg-base-content text-base-100 shadow-md scale-105'
+                    : 'hover:bg-base-200 text-base-content/60'
+                  }
+                `}
+              >
+                <tab.icon className={viewMode === tab.id ? 'text-base-100' : tab.color} />
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Filters */}
@@ -176,22 +210,19 @@ export default function EventsBrowse() {
           <div className="min-h-[400px] flex justify-center items-center">
             <span className="loading loading-spinner loading-lg text-primary"></span>
           </div>
-        ) : error ? (
-          <div className="alert alert-error">
-            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            <span>{error}</span>
-          </div>
         ) : events.length === 0 ? (
-          <div className="text-center py-20 bg-base-100 rounded-3xl shadow-xl">
-            <FaInbox className="mx-auto text-6xl text-base-content/20 mb-4" />
-            <h3 className="text-2xl font-bold mb-2">No events found</h3>
-            <p className="text-base-content/60">Try adjusting your filters or search query</p>
-            <button onClick={clearAllFilters} className="mt-6 btn btn-primary btn-outline">
+          <div className="text-center py-24 bg-base-100 rounded-[3rem] shadow-xl border border-base-200">
+            <div className="w-24 h-24 bg-base-200 rounded-full flex items-center justify-center mx-auto mb-6">
+              <FaInbox className="text-5xl text-base-content/20" />
+            </div>
+            <h3 className="text-3xl font-black mb-3">No events found</h3>
+            <p className="text-base-content/60 text-lg mb-8">Try adjusting your filters or search query</p>
+            <button onClick={clearAllFilters} className="btn btn-primary btn-outline rounded-full px-8">
               Clear Filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
             {events.map(event => (
               <EventCard
                 key={event._id}
