@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import {
   Elements,
@@ -6,7 +6,7 @@ import {
   useStripe,
   useElements
 } from '@stripe/react-stripe-js';
-import { FaCreditCard, FaCalendar, FaMapMarkerAlt, FaCheckCircle, FaTicketAlt } from 'react-icons/fa';
+import { FaCreditCard, FaCalendar, FaMapMarkerAlt, FaCheckCircle, FaTicketAlt, FaWallet } from 'react-icons/fa';
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
@@ -41,9 +41,76 @@ function PaymentForm({ event, user, onSuccess, onCancel, token }) {
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' or 'wallet'
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [loadingBalance, setLoadingBalance] = useState(true);
+
+  useEffect(() => {
+    fetchWalletBalance();
+  }, []);
+
+  const fetchWalletBalance = async () => {
+    try {
+      const response = await fetch('http://localhost:4000/api/users/wallet', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setWalletBalance(data.balance || 0);
+      }
+    } catch (err) {
+      console.error('Failed to fetch wallet balance:', err);
+    } finally {
+      setLoadingBalance(false);
+    }
+  };
+
+  const handleWalletPayment = async () => {
+    setProcessing(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`http://localhost:4000/api/registrations/event/${event._id}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+           name: `${user.firstName} ${user.lastName}`,
+           email: user.email,
+           universityId: user.uniId || user.gucId || 'N/A',
+           role: user.role
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Wallet payment failed');
+      }
+
+      setSucceeded(true);
+      setTimeout(() => {
+        onSuccess(data);
+      }, 2000);
+
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setProcessing(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (paymentMethod === 'wallet') {
+      handleWalletPayment();
+      return;
+    }
 
     if (!stripe || !elements) {
       setError('Stripe has not loaded yet. Please wait.');
@@ -162,7 +229,7 @@ function PaymentForm({ event, user, onSuccess, onCancel, token }) {
         </div>
         <h3 className="text-2xl font-bold text-gray-900 mb-2">Registration Successful!</h3>
         <p className="text-gray-600 mb-4">
-          Your payment of {event.price} EGP has been processed.
+          Your payment of {event.price} EGP has been processed via {paymentMethod === 'wallet' ? 'Wallet' : 'Credit Card'}.
         </p>
         <p className="text-sm text-gray-500">
           You are now registered for {event.title}
@@ -200,24 +267,80 @@ function PaymentForm({ event, user, onSuccess, onCancel, token }) {
         </div>
       </div>
 
-      {/* Card Input */}
-      <div className="space-y-2">
-        <label className="block text-sm font-semibold text-gray-700">
-          Card Details
-        </label>
-        {!stripe ? (
-          <div className="bg-gray-100 p-4 rounded-xl border-2 border-gray-300 text-center">
-            <p className="text-gray-500">Loading Stripe...</p>
-          </div>
-        ) : (
-          <div className="bg-white p-4 rounded-xl border-2 border-gray-300 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200 transition-all">
-            <CardElement options={CARD_ELEMENT_OPTIONS} />
-          </div>
-        )}
-        <p className="text-xs text-gray-500">
-          Your card details are secure and encrypted by Stripe
-        </p>
+      {/* Payment Method Selection */}
+      <div className="grid grid-cols-2 gap-4">
+        <button
+          type="button"
+          onClick={() => setPaymentMethod('card')}
+          className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${
+            paymentMethod === 'card'
+              ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+              : 'border-gray-200 hover:border-gray-300 text-gray-600'
+          }`}
+        >
+          <FaCreditCard size={24} />
+          <span className="font-bold text-sm">Credit Card</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setPaymentMethod('wallet')}
+          className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${
+            paymentMethod === 'wallet'
+              ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+              : 'border-gray-200 hover:border-gray-300 text-gray-600'
+          }`}
+        >
+          <FaWallet size={24} />
+          <span className="font-bold text-sm">My Wallet</span>
+        </button>
       </div>
+
+      {/* Payment Method Content */}
+      {paymentMethod === 'card' ? (
+        <div className="space-y-2 animate-fadeIn">
+          <label className="block text-sm font-semibold text-gray-700">
+            Card Details
+          </label>
+          {!stripe ? (
+            <div className="bg-gray-100 p-4 rounded-xl border-2 border-gray-300 text-center">
+              <p className="text-gray-500">Loading Stripe...</p>
+            </div>
+          ) : (
+            <div className="bg-white p-4 rounded-xl border-2 border-gray-300 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200 transition-all">
+              <CardElement options={CARD_ELEMENT_OPTIONS} />
+            </div>
+          )}
+          <p className="text-xs text-gray-500">
+            Your card details are secure and encrypted by Stripe
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4 animate-fadeIn">
+          <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-gray-600 font-medium">Current Balance</span>
+              {loadingBalance ? (
+                <span className="loading loading-spinner loading-sm"></span>
+              ) : (
+                <span className="text-xl font-bold text-gray-900">{walletBalance.toFixed(2)} EGP</span>
+              )}
+            </div>
+            <div className="flex justify-between items-center pt-2 border-t border-gray-200">
+              <span className="text-gray-600 font-medium">After Payment</span>
+              <span className={`text-lg font-bold ${walletBalance >= event.price ? 'text-green-600' : 'text-red-600'}`}>
+                {(walletBalance - event.price).toFixed(2)} EGP
+              </span>
+            </div>
+          </div>
+          
+          {walletBalance < event.price && (
+            <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm flex items-center gap-2">
+              <FaCheckCircle className="text-red-500" />
+              Insufficient balance. Please top up your wallet or use a card.
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
@@ -239,7 +362,11 @@ function PaymentForm({ event, user, onSuccess, onCancel, token }) {
         </button>
         <button
           type="submit"
-          disabled={!stripe || processing}
+          disabled={
+            processing || 
+            (!stripe && paymentMethod === 'card') || 
+            (paymentMethod === 'wallet' && walletBalance < event.price)
+          }
           className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg flex items-center justify-center gap-2"
         >
           {processing ? (
@@ -252,7 +379,7 @@ function PaymentForm({ event, user, onSuccess, onCancel, token }) {
             </span>
           ) : (
             <>
-              <FaCreditCard />
+              {paymentMethod === 'card' ? <FaCreditCard /> : <FaWallet />}
               Pay {event.price} EGP
             </>
           )}
