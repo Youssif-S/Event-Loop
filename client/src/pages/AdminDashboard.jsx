@@ -1,18 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaUsers, FaCalendarAlt, FaUserShield, FaClipboardList, FaChartLine, FaGift, FaStore } from 'react-icons/fa';
+import { FaUsers, FaCalendarAlt, FaUserShield, FaClipboardList, FaChartLine, FaGift, FaStore, FaCheckDouble } from 'react-icons/fa';
 import { API } from '../utils/api';
 import NotificationBell from '../components/NotificationBell';
 import DashboardHero from '../components/DashboardHero';
 import ActionCard from '../components/ActionCard';
+import StatCard from '../components/StatCard';
+
+const API_BASE = 'http://localhost:4000/api';
+const API_AUTH = 'http://localhost:4000/api/auth';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    totalEvents: 0,
+    pendingRequests: 0
+  });
+  const [recentUsers, setRecentUsers] = useState([]);
+  const [pendingRequestsList, setPendingRequestsList] = useState([]);
 
   useEffect(() => {
      const userData = localStorage.getItem('user') || sessionStorage.getItem('user');
+     const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+
      if (!userData) {
          navigate('/login');
          return;
@@ -24,12 +37,48 @@ export default function AdminDashboard() {
              return;
          }
          setUser(parsed);
+         if (token) fetchStats(token);
      } catch (e) {
          navigate('/login');
      } finally {
          setLoading(false);
      }
   }, [navigate]);
+
+  const fetchStats = async (token) => {
+    try {
+      const headers = { Authorization: `Bearer ${token}` };
+      const results = await Promise.allSettled([
+        fetch(`${API_BASE}/users`, { headers }),
+        fetch(`${API_BASE}/events`, { headers }),
+        fetch(`${API_AUTH}/role-requests`, { headers })
+      ]);
+
+      const newStats = { ...stats };
+      
+      if (results[0].status === 'fulfilled' && results[0].value.ok) {
+         const users = await results[0].value.json();
+         newStats.totalUsers = Array.isArray(users) ? users.length : 0;
+         if (Array.isArray(users)) {
+             setRecentUsers(users.slice(-5).reverse()); // Show last 5 users
+         }
+      }
+      if (results[1].status === 'fulfilled' && results[1].value.ok) {
+         const events = await results[1].value.json();
+         newStats.totalEvents = Array.isArray(events) ? events.length : 0;
+      }
+      if (results[2].status === 'fulfilled' && results[2].value.ok) {
+         const requests = await results[2].value.json();
+         newStats.pendingRequests = Array.isArray(requests) ? requests.length : 0;
+         if (Array.isArray(requests)) {
+             setPendingRequestsList(requests.slice(0, 5)); // Show first 5 pending
+         }
+      }
+      setStats(newStats);
+    } catch (e) {
+      console.error("Failed to fetch stats", e);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -47,18 +96,6 @@ export default function AdminDashboard() {
     }
   };
 
-  const adminCards = [
-    { title: 'User Management', description: 'View, search, and manage all users.', icon: FaUsers, color: 'blue', path: '/admin/users' },
-    { title: 'Event Management', description: 'Manage events and monitor attendance.', icon: FaCalendarAlt, color: 'purple', path: '/admin/events' },
-    { title: 'Admin Accounts', description: 'Manage admin and event office accounts.', icon: FaUserShield, color: 'green', path: '/admin/admins' },
-    { title: 'Role Requests', description: 'Review role upgrade requests.', icon: FaClipboardList, color: 'orange', path: '/admin/role-requests' },
-    { title: 'Platform Booths', description: 'Manage vendor platform applications.', icon: FaStore, color: 'pink', path: '/admin/platform-applications' },
-    { title: 'Loyalty Applications', description: 'Review loyalty program requests.', icon: FaGift, color: 'amber', path: '/admin/loyalty-applications' },
-    { title: 'View Loyalty Programs', description: 'Browse all active loyalty partners.', icon: FaGift, color: 'yellow', path: '/loyalty-programs' },
-    { title: 'Attendee Reports', description: 'View attendance statistics.', icon: FaChartLine, color: 'indigo', path: '/admin/attendee-reports' },
-    { title: 'Revenue Reports', description: 'View sales and revenue reports.', icon: FaChartLine, color: 'emerald', path: '/admin/revenue-reports' }
-  ];
-
   if (loading) return <div className="min-h-screen flex justify-center items-center"><div className="loading loading-spinner"></div></div>;
   if (!user || user.role !== 'admin') return null; // Final render guard
 
@@ -71,11 +108,76 @@ export default function AdminDashboard() {
 
         <DashboardHero user={user} onLogout={handleLogout} />
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Admin Console</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {adminCards.map((card, index) => (
-            <ActionCard key={index} {...card} />
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <StatCard label="Total Users" value={stats.totalUsers} icon={FaUsers} color="blue" link="/admin/users" />
+            <StatCard label="Total Events" value={stats.totalEvents} icon={FaCalendarAlt} color="purple" link="/admin/events" />
+            <StatCard label="Pending Requests" value={stats.pendingRequests} icon={FaCheckDouble} color="orange" link="/admin/role-requests" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Pending Role Requests Widget */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                <FaClipboardList className="text-orange-500" />
+                Pending Role Requests
+              </h3>
+              <button onClick={() => navigate('/admin/role-requests')} className="btn btn-ghost btn-xs text-primary">View All</button>
+            </div>
+            
+            <div className="space-y-4">
+              {pendingRequestsList.length === 0 ? (
+                <p className="text-gray-500 text-sm italic">No pending requests.</p>
+              ) : (
+                pendingRequestsList.map((req) => (
+                  <div key={req._id || req.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                    <div>
+                      <p className="font-semibold text-gray-800">{req.username || 'Unknown User'}</p>
+                      <p className="text-xs text-gray-500">Requesting: <span className="uppercase font-bold text-orange-600">{req.requestedRole}</span></p>
+                    </div>
+                    <button 
+                      onClick={() => navigate('/admin/role-requests')}
+                      className="btn btn-xs btn-outline btn-primary"
+                    >
+                      Review
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Recent Users Widget */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                <FaUsers className="text-blue-500" />
+                Newest Users
+              </h3>
+              <button onClick={() => navigate('/admin/users')} className="btn btn-ghost btn-xs text-primary">View All</button>
+            </div>
+            
+            <div className="space-y-4">
+              {recentUsers.length === 0 ? (
+                <p className="text-gray-500 text-sm italic">No users found.</p>
+              ) : (
+                recentUsers.map((u) => (
+                  <div key={u._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">
+                        {u.username ? u.username.substring(0,2).toUpperCase() : '??'}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-gray-800">{u.username}</p>
+                        <p className="text-xs text-gray-500">{u.email}</p>
+                      </div>
+                    </div>
+                    <span className="badge badge-sm badge-ghost">{u.role}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

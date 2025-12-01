@@ -3,7 +3,8 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { 
   FaHome, FaCalendarAlt, FaWallet, FaStore, 
   FaCheckDouble, FaSignOutAlt, FaChalkboardTeacher, FaTicketAlt,
-  FaBasketballBall, FaDumbbell, FaGift, FaPoll, FaChevronLeft, FaChevronRight
+  FaBasketballBall, FaDumbbell, FaGift, FaPoll, FaChevronLeft, FaChevronRight,
+  FaUsers, FaUserShield, FaChartLine, FaPlusCircle
 } from 'react-icons/fa';
 
 export default function Layout() {
@@ -50,7 +51,13 @@ export default function Layout() {
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto py-4 custom-scrollbar">
           {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-2">Menu</div>}
           
-          <NavItem to="/dashboard" icon={<FaHome />} label="Dashboard" isCollapsed={isCollapsed} />
+          {user.role === 'admin' ? (
+            <NavItem to="/admin/dashboard" icon={<FaHome />} label="Admin Dashboard" isCollapsed={isCollapsed} />
+          ) : user.role === 'event_office' ? (
+            <NavItem to="/events-office/dashboard" icon={<FaHome />} label="Office Dashboard" isCollapsed={isCollapsed} />
+          ) : (
+            <NavItem to="/dashboard" icon={<FaHome />} label="Dashboard" isCollapsed={isCollapsed} />
+          )}
           <NavItem to="/events/browse" icon={<FaCalendarAlt />} label="Browse Events" isCollapsed={isCollapsed} />
           <NavItem to="/events/calendar" icon={<FaCalendarAlt />} label="Event Calendar" isCollapsed={isCollapsed} />
           
@@ -70,8 +77,8 @@ export default function Layout() {
           {(user.role === 'professor' || user.role === 'instructor') && (
              <>
                {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Academic</div>}
-               <NavItem to="/workshops/create" icon={<FaChalkboardTeacher />} label="Host Workshop" isCollapsed={isCollapsed} />
-               <NavItem to="/my-workshops" icon={<FaCalendarAlt />} label="My Workshops" isCollapsed={isCollapsed} />
+               <NavItem to="/events/workshop" icon={<FaChalkboardTeacher />} label="Host Workshop" isCollapsed={isCollapsed} />
+               <NavItem to="/events/my-workshops" icon={<FaCalendarAlt />} label="My Workshops" isCollapsed={isCollapsed} />
                {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Campus Life</div>}
                <NavItem to="/gym-schedule-viewer" icon={<FaDumbbell />} label="Gym Schedule" isCollapsed={isCollapsed} />
                <NavItem to="/vendor-polls" icon={<FaPoll />} label="Vendor Polls" isCollapsed={isCollapsed} />
@@ -98,13 +105,42 @@ export default function Layout() {
              </>
           )}
           
+          {/* ADMIN SPECIFIC */}
+          {user.role === 'admin' && (
+             <>
+               {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Administration</div>}
+               <NavItem to="/admin/users" icon={<FaUsers />} label="Manage Users" isCollapsed={isCollapsed} />
+               <NavItem to="/admin/admins" icon={<FaUserShield />} label="Admin Accounts" isCollapsed={isCollapsed} />
+               <NavItem to="/admin/role-requests" icon={<FaCheckDouble />} label="Role Requests" isCollapsed={isCollapsed} />
+               
+               {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Content</div>}
+               <NavItem to="/admin/events" icon={<FaCalendarAlt />} label="Manage Events" isCollapsed={isCollapsed} />
+               <NavItem to="/admin/platform-applications" icon={<FaStore />} label="Platform Booths" isCollapsed={isCollapsed} />
+               <NavItem to="/admin/loyalty-applications" icon={<FaGift />} label="Loyalty Apps" isCollapsed={isCollapsed} />
+               
+               {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Reports</div>}
+               <NavItem to="/admin/attendee-reports" icon={<FaChartLine />} label="Attendee Reports" isCollapsed={isCollapsed} />
+               <NavItem to="/admin/revenue-reports" icon={<FaWallet />} label="Revenue Reports" isCollapsed={isCollapsed} />
+             </>
+          )}
+          
           {/* EVENTS OFFICE SPECIFIC */}
           {user.role === 'event_office' && (
              <>
                {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Office Controls</div>}
-               <NavItem to="/office/dashboard" icon={<FaHome />} label="Office Home" isCollapsed={isCollapsed} />
-               <NavItem to="/office/approvals" icon={<FaCheckDouble />} label="Approvals" isCollapsed={isCollapsed} />
-               <NavItem to="/office/events" icon={<FaCalendarAlt />} label="Manage Events" isCollapsed={isCollapsed} />
+               <NavItem to="/events/create" icon={<FaPlusCircle />} label="Create Event" isCollapsed={isCollapsed} />
+               <NavItem to="/events-office/events" icon={<FaCalendarAlt />} label="Manage Events" isCollapsed={isCollapsed} />
+               <NavItem to="/events-office/gym-sessions" icon={<FaDumbbell />} label="Gym Sessions" isCollapsed={isCollapsed} />
+
+               {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Approvals</div>}
+               <NavItem to="/events-office/pending-workshops" icon={<FaChalkboardTeacher />} label="Workshop Approvals" isCollapsed={isCollapsed} />
+               <NavItem to="/events-office/platform-applications" icon={<FaStore />} label="Booth Applications" isCollapsed={isCollapsed} />
+               <NavItem to="/events-office/loyalty-applications" icon={<FaGift />} label="Loyalty Apps" isCollapsed={isCollapsed} />
+               <NavItem to="/events-office/vendor-polls" icon={<FaPoll />} label="Manage Polls" isCollapsed={isCollapsed} />
+
+               {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Reports</div>}
+               <NavItem to="/events-office/attendee-report" icon={<FaChartLine />} label="Attendee Reports" isCollapsed={isCollapsed} />
+               <NavItem to="/events-office/revenue-report" icon={<FaWallet />} label="Revenue Reports" isCollapsed={isCollapsed} />
              </>
           )}
         </nav>
