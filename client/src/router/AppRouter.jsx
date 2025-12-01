@@ -58,6 +58,7 @@ import NotificationsPage from '../pages/NotificationsPage';
 import ErrorBoundary from '../components/ErrorBoundary';
 import VendorPayments from '../pages/VendorPayments';
 import Wallet from '../pages/Wallet';
+import Layout from '../components/Layout';
 
 export default function AppRouter() {
   return (
@@ -68,101 +69,91 @@ export default function AppRouter() {
       {/* Auth Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/events/browse" element={<EventsBrowse />} />
-      <Route path="/events/calendar" element={<EventCalendar />} />
-      <Route path="/events/:id" element={<EventDetail />} />
-      <Route path="/loyalty-programs" element={<LoyaltyProgramsBrowse />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/courts" element={<CourtListing />} />
-      <Route path="/gym-schedule" element={<GymSchedule />} />
-      <Route path="/gym-schedule-viewer" element={<GymScheduleViewer />} />
-      <Route path="/my-events" element={<MyEvents />} />
-      <Route path="/my-registrations" element={<MyRegistrations />} />
-      <Route path="/profile" element={<Profile />} />
-      <Route path="/events/create" element={<EventCreate />} />
-      <Route path="/events/manage" element={<EventsManage />} />
-      <Route path="/events/:id/edit" element={<EventEdit />} />
-      <Route path="/events/workshop" element={<WorkshopCreate />} />
-      <Route path="/events/my-workshops" element={<MyWorkshops />} />
-      <Route path="/events/:id/attendees" element={<EventAttendees />} />
       
-      {/* Bazaar Routes */}
-      <Route path="/bazaars" element={<BazaarsBrowse />} />
-      <Route path="/bazaars/:bazaarId/apply" element={<BazaarApply />} />
-      <Route path="/bazaars/my-applications" element={<MyBazaarApplications />} />
-      
-      {/* Vendor Routes */}
-      <Route path="/vendor/dashboard" element={<VendorDashboard />} />
-      <Route path="/vendor/applications" element={<VendorApplications />} />
-      <Route path="/vendor/payments" element={<VendorPayments />} />
-      <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
-      <Route path="/vendor/platform/apply" element={<PlatformBoothApply />} />
-      <Route path="/vendor/profile" element={<VendorProfile />} />
-      <Route path="/vendor/loyalty/apply" element={<VendorLoyaltyApply />} />
-      <Route path="/vendor/loyalty/status" element={<VendorLoyaltyStatus />} />
-      
-      {/* Admin Routes */}
-      <Route path="/admin/dashboard" element={<AdminDashboard />} />
-      <Route path="/admin/users" element={<AdminUsers />} />
-      <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
-      <Route path="/wallet" element={<Wallet />} />
-      <Route path="/admin/events" element={<AdminEvents />} />
-      <Route path="/admin/admins" element={<AdminAccounts />} />
-      <Route path="/admin/bazaar/:bazaarId/applications" element={<AdminBazaarApplications />} />
-      <Route path="/admin/platform-applications" element={<AdminPlatformApplications />} />
-      <Route path="/admin/loyalty-applications" element={<AdminLoyaltyApplications />} />
-      
-      {/* Events Office Routes */}
-      <Route path="/events-office/dashboard" element={<EventsOfficeDashboard />} />
-      <Route path="/events-office/events" element={<EventsOfficeEvents />} />
-      <Route path="/events-office/platform-applications" element={<EventsOfficePlatformApplications />} />
-      <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
-      <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
-      <Route path="/events-office/loyalty-applications" element={<EventsOfficeLoyaltyApplications />} />
-      <Route path="/events-office/gym-sessions" element={<GymSessionsManage />} />
-      
-      {/* Vendor Polls Routes */}
-      <Route path="/vendor-polls" element={<VendorPolls />} />
-      <Route path="/events-office/vendor-polls" element={<VendorPollsManage />} />
-      <Route path="/events-office/vendor-polls/create" element={<VendorPollCreate />} />
-      
-      <Route 
-        path="/admin/attendee-reports" 
-        element={
-          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
-            <EventsAttendeeReport />
-          </ProtectedRoute>
-        } 
-      />
-      
-      <Route 
-        path="/events-office/attendee-report" 
-        element={
-          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
-            <EventsAttendeeReport />
-          </ProtectedRoute>
-        } 
-      />
+      {/* Protected Routes */}
+      <Route element={<Layout />}>
+        <Route path="/events/browse" element={<EventsBrowse />} />
+        <Route path="/events/calendar" element={<EventCalendar />} />
+        <Route path="/loyalty-programs" element={<LoyaltyProgramsBrowse />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/events/:id" element={<EventDetail />} />
+        <Route path="/wallet" element={<Wallet />} />
+        <Route path="/my-events" element={<MyEvents />} />
+        <Route path="/my-registrations" element={<MyRegistrations />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/events/create" element={<EventCreate />} />
+        <Route path="/events/manage" element={<EventsManage />} />
+        <Route path="/events/:id/edit" element={<EventEdit />} />
+        <Route path="/events/workshop" element={<WorkshopCreate />} />
+        <Route path="/events/my-workshops" element={<MyWorkshops />} />
+        <Route path="/events/:id/attendees" element={<EventAttendees />} />
+        <Route path="/courts" element={<CourtListing />} />
+        <Route path="/gym-schedule" element={<GymSchedule />} />
+        <Route path="/gym-schedule-viewer" element={<GymScheduleViewer />} />
+        <Route path="/vendor/dashboard" element={<VendorDashboard />} />
+        <Route path="/vendor/applications" element={<VendorApplications />} />
+        <Route path="/vendor/payments" element={<VendorPayments />} />
+        <Route path="/vendor/bazaar/:bazaarId/apply" element={<VendorBazaarApply />} />
+        <Route path="/vendor/platform/apply" element={<PlatformBoothApply />} />
+        <Route path="/vendor/profile" element={<VendorProfile />} />
+        <Route path="/vendor/loyalty/apply" element={<VendorLoyaltyApply />} />
+        <Route path="/vendor/loyalty/status" element={<VendorLoyaltyStatus />} />
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/role-requests" element={<AdminRoleRequests />} />
+        <Route path="/admin/events" element={<AdminEvents />} />
+        <Route path="/admin/admins" element={<AdminAccounts />} />
+        <Route path="/admin/bazaar/:bazaarId/applications" element={<AdminBazaarApplications />} />
+        <Route path="/admin/platform-applications" element={<AdminPlatformApplications />} />
+        <Route path="/admin/loyalty-applications" element={<AdminLoyaltyApplications />} />
+        <Route path="/events-office/dashboard" element={<EventsOfficeDashboard />} />
+        <Route path="/events-office/events" element={<EventsOfficeEvents />} />
+        <Route path="/events-office/platform-applications" element={<EventsOfficePlatformApplications />} />
+        <Route path="/events-office/bazaar/:bazaarId/applications" element={<EventsOfficeBazaarApplications />} />
+        <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
+        <Route path="/events-office/loyalty-applications" element={<EventsOfficeLoyaltyApplications />} />
+        <Route path="/events-office/gym-sessions" element={<GymSessionsManage />} />
+        <Route path="/vendor-polls" element={<VendorPolls />} />
+        <Route path="/events-office/vendor-polls" element={<VendorPollsManage />} />
+        <Route path="/events-office/vendor-polls/create" element={<VendorPollCreate />} />
+        
+        <Route 
+          path="/admin/attendee-reports" 
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+              <EventsAttendeeReport />
+            </ProtectedRoute>
+          } 
+        />
+        
+        <Route 
+          path="/events-office/attendee-report" 
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+              <EventsAttendeeReport />
+            </ProtectedRoute>
+          } 
+        />
 
-      <Route 
-        path="/admin/revenue-reports" 
-        element={
-          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
-            <EventsRevenueReport />
-          </ProtectedRoute>
-        } 
-      />
-      
-      <Route 
-        path="/events-office/revenue-report" 
-        element={
-          <ProtectedRoute allowedRoles={['admin', 'event_office']}>
-            <EventsRevenueReport />
-          </ProtectedRoute>
-        } 
-      />
+        <Route 
+          path="/admin/revenue-reports" 
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+              <EventsRevenueReport />
+            </ProtectedRoute>
+          } 
+        />
+        
+        <Route 
+          path="/events-office/revenue-report" 
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'event_office']}>
+              <EventsRevenueReport />
+            </ProtectedRoute>
+          } 
+        />
+      </Route>
 
-      <Route path="/notifications" element={<NotificationsPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
