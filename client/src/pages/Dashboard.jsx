@@ -4,6 +4,7 @@ import {
   FaCalendarAlt, FaWallet, FaTicketAlt, FaArrowRight, FaClock, FaMapMarkerAlt
 } from 'react-icons/fa';
 import EventCard from '../components/EventCard';
+import NotificationBell from '../components/NotificationBell';
 
 const API_BASE = "http://localhost:4000/api";
 
@@ -138,6 +139,10 @@ export default function Dashboard() {
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-7xl mx-auto space-y-8">
         
+        <div className="flex justify-end">
+          <NotificationBell />
+        </div>
+
         {/* 1. Hero Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Welcome Card */}
