@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FaCalendarAlt, FaClipboardList, FaMapMarkedAlt, FaPlane, FaBuilding, 
-  FaChartLine, FaChalkboardTeacher, FaDumbbell, FaGift
+  FaChartLine, FaChalkboardTeacher, FaDumbbell, FaGift, FaPoll
 } from 'react-icons/fa';
 import NotificationBell from '../components/NotificationBell';
 import DashboardHero from '../components/DashboardHero';
@@ -249,6 +249,7 @@ export default function EventsOfficeDashboard() {
     { title: 'Platform Applications', description: 'Review platform booth requests', icon: FaClipboardList, color: 'pink', path: '/events-office/platform-applications', badge: stats.pendingApplications },
     { title: 'Loyalty Programs', description: 'Review vendor loyalty program requests', icon: FaGift, color: 'amber', path: '/events-office/loyalty-applications' },
     { title: 'Pending Workshops', description: 'Review and approve professor workshops', icon: FaChalkboardTeacher, color: 'orange', path: '/events-office/pending-workshops', badge: stats.pendingWorkshops },
+    { title: 'Vendor Polls', description: 'Create and manage vendor polls', icon: FaPoll, color: 'violet', path: '/events-office/vendor-polls' },
     { title: 'Gym Sessions', description: 'Create, edit, or delete gym classes', icon: FaDumbbell, color: 'red', path: '/events-office/gym-sessions' },
     { title: 'Attendee Reports', description: 'View attendance statistics and analytics', icon: FaChartLine, color: 'blue', path: '/events-office/attendee-report' },
     { title: 'Revenue Reports', description: 'View sales and revenue from all events', icon: FaChartLine, color: 'emerald', path: '/events-office/revenue-report' },

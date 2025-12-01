@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FaUpload, FaFile, FaTimes, FaIdCard } from 'react-icons/fa';
 
 export default function PlatformBoothApply() {
   const navigate = useNavigate();
@@ -17,7 +18,8 @@ export default function PlatformBoothApply() {
     phoneNumber: '',
     idType: 'nationalId',
     idNumber: '',
-    notes: ''
+    notes: '',
+    idDocuments: [] // Array of File objects
   });
 
   const [attendees, setAttendees] = useState([createEmptyAttendee()]);
@@ -49,6 +51,37 @@ export default function PlatformBoothApply() {
   const handleAttendeeChange = (index, field, value) => {
     const updated = [...attendees];
     updated[index][field] = value;
+    setAttendees(updated);
+  };
+
+  const handleFileUpload = (index, files) => {
+    const updated = [...attendees];
+    const currentFiles = updated[index].idDocuments || [];
+    
+    // Limit to 2 files total
+    const filesToAdd = Array.from(files).slice(0, 2 - currentFiles.length);
+    
+    // Validate file types
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    const validFiles = filesToAdd.filter(file => {
+      if (!allowedTypes.includes(file.type)) {
+        setError(`Invalid file type: ${file.name}. Only images and PDFs are allowed.`);
+        return false;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setError(`File too large: ${file.name}. Maximum size is 5MB.`);
+        return false;
+      }
+      return true;
+    });
+
+    updated[index].idDocuments = [...currentFiles, ...validFiles];
+    setAttendees(updated);
+  };
+
+  const handleRemoveFile = (attendeeIndex, fileIndex) => {
+    const updated = [...attendees];
+    updated[attendeeIndex].idDocuments.splice(fileIndex, 1);
     setAttendees(updated);
   };
 
@@ -96,6 +129,12 @@ export default function PlatformBoothApply() {
         return;
       }
 
+      // Validate ID documents - at least 1 required
+      if (!attendee.idDocuments || attendee.idDocuments.length === 0) {
+        setError(`Please upload at least one ID document for ${name || 'each attendee'}.`);
+        return;
+      }
+
       if (!/^\d{11}$/.test(phoneNumber)) {
         setError('Phone numbers must contain exactly 11 digits.');
         return;
@@ -117,7 +156,8 @@ export default function PlatformBoothApply() {
         phoneNumber,
         idType,
         idNumber,
-        notes
+        notes,
+        idDocuments: attendee.idDocuments
       });
     }
 
@@ -130,28 +170,70 @@ export default function PlatformBoothApply() {
 
     try {
       const token = localStorage.getItem('token');
+      
+      // First, create the application without documents
+      const applicationData = {
+        attendees: preparedAttendees.map(a => ({
+          name: a.name,
+          email: a.email,
+          phoneNumber: a.phoneNumber,
+          idType: a.idType,
+          idNumber: a.idNumber,
+          notes: a.notes
+        })),
+        duration,
+        startDate,
+        location: {
+          area: selectedArea,
+          coordinates,
+        },
+        boothSize,
+      };
+
       const response = await fetch('http://localhost:4000/api/platform-booth/applications', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          attendees: preparedAttendees,
-          duration,
-          startDate,
-          location: {
-            area: selectedArea,
-            coordinates,
-          },
-          boothSize,
-        }),
+        body: JSON.stringify(applicationData),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.message || 'Failed to submit application');
+      }
+
+      // Now upload documents for each attendee
+      const applicationId = data._id;
+      
+      for (let i = 0; i < preparedAttendees.length; i++) {
+        const attendee = preparedAttendees[i];
+        const attendeeId = data.attendees[i]._id;
+        
+        if (attendee.idDocuments && attendee.idDocuments.length > 0) {
+          const formData = new FormData();
+          attendee.idDocuments.forEach(file => {
+            formData.append('idDocuments', file);
+          });
+
+          const uploadResponse = await fetch(
+            `http://localhost:4000/api/documents/attendee-ids/platform/${applicationId}/${attendeeId}`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+              body: formData,
+            }
+          );
+
+          if (!uploadResponse.ok) {
+            const uploadData = await uploadResponse.json();
+            console.error('Failed to upload documents for attendee:', attendee.name, uploadData.message);
+          }
+        }
       }
 
       setSuccess('Platform booth application submitted successfully!');
@@ -467,6 +549,68 @@ export default function PlatformBoothApply() {
                           required
                           placeholder={attendee.idType === 'nationalId' ? '14-digit national ID' : 'Passport number'}
                         />
+                      </div>
+
+                      {/* ID Document Upload */}
+                      <div className="form-control md:col-span-2">
+                        <label className="label">
+                          <span className="label-text flex items-center gap-2">
+                            <FaIdCard className="text-purple-500" />
+                            ID Document(s) * <span className="text-xs text-gray-500">(1 required, max 2 - front/back)</span>
+                          </span>
+                        </label>
+                        
+                        {/* Uploaded Files Display */}
+                        {attendee.idDocuments && attendee.idDocuments.length > 0 && (
+                          <div className="mb-3 space-y-2">
+                            {attendee.idDocuments.map((file, fileIdx) => (
+                              <div key={fileIdx} className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                                <FaFile className="text-green-600" />
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-green-800 truncate">{file.name}</p>
+                                  <p className="text-xs text-green-600">
+                                    {fileIdx === 0 ? 'Front' : 'Back'} • {(file.size / 1024).toFixed(1)} KB
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveFile(index, fileIdx)}
+                                  className="btn btn-ghost btn-xs btn-circle text-red-500 hover:bg-red-100"
+                                >
+                                  <FaTimes />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Upload Button */}
+                        {(!attendee.idDocuments || attendee.idDocuments.length < 2) && (
+                          <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                              <FaUpload className="w-8 h-8 mb-2 text-gray-400" />
+                              <p className="mb-1 text-sm text-gray-500">
+                                <span className="font-semibold">Click to upload</span> ID document
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                {attendee.idDocuments?.length === 1 
+                                  ? 'Upload back of ID (optional)' 
+                                  : 'PNG, JPG, GIF, WebP or PDF (Max 5MB each)'}
+                              </p>
+                            </div>
+                            <input
+                              type="file"
+                              className="hidden"
+                              accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                              multiple={!attendee.idDocuments || attendee.idDocuments.length === 0}
+                              onChange={(e) => handleFileUpload(index, e.target.files)}
+                            />
+                          </label>
+                        )}
+                        
+                        {attendee.idDocuments?.length === 2 && (
+                          <p className="text-xs text-green-600 mt-2">✓ Both front and back uploaded</p>
+                        )}
                       </div>
 
                       <div className="form-control md:col-span-2">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { FaIdCard, FaDownload, FaEye, FaFileAlt, FaImage } from 'react-icons/fa';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -20,6 +21,9 @@ export default function AdminBazaarApplications() {
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [attendeeDocs, setAttendeeDocs] = useState({}); // Cache for attendee documents metadata
+  const [loadingDocs, setLoadingDocs] = useState({});
+  const [expandedDocs, setExpandedDocs] = useState({}); // Track which attendee doc sections are expanded
 
   useEffect(() => {
     fetchBazaarAndApplications();
@@ -144,6 +148,102 @@ export default function AdminBazaarApplications() {
     return badges[status] || 'badge-ghost';
   };
 
+  // Fetch attendee documents metadata for an application
+  const fetchAttendeeDocs = async (applicationId) => {
+    if (attendeeDocs[applicationId]) return; // Already fetched
+
+    setLoadingDocs(prev => ({ ...prev, [applicationId]: true }));
+    try {
+      const token = getToken();
+      const response = await fetch(`${API_BASE}/documents/attendee-ids/bazaar/${applicationId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setAttendeeDocs(prev => ({ ...prev, [applicationId]: data.attendees }));
+      }
+    } catch (err) {
+      console.error('Failed to fetch attendee documents:', err);
+    } finally {
+      setLoadingDocs(prev => ({ ...prev, [applicationId]: false }));
+    }
+  };
+
+  // Toggle document section expansion
+  const toggleDocsSection = (applicationId) => {
+    const newExpanded = !expandedDocs[applicationId];
+    setExpandedDocs(prev => ({ ...prev, [applicationId]: newExpanded }));
+    
+    if (newExpanded && !attendeeDocs[applicationId]) {
+      fetchAttendeeDocs(applicationId);
+    }
+  };
+
+  // View document in new tab
+  const viewDocument = (applicationId, attendeeId, documentId) => {
+    const token = getToken();
+    const url = `${API_BASE}/documents/attendee-ids/bazaar/${applicationId}/${attendeeId}/${documentId}?token=${token}`;
+    window.open(url, '_blank');
+  };
+
+  // Download document
+  const downloadDocument = async (applicationId, attendeeId, documentId, filename) => {
+    try {
+      const token = getToken();
+      const response = await fetch(
+        `${API_BASE}/documents/attendee-ids/bazaar/${applicationId}/${attendeeId}/${documentId}?download=true`,
+        { headers: { 'Authorization': `Bearer ${token}` } }
+      );
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+      }
+    } catch (err) {
+      console.error('Failed to download document:', err);
+    }
+  };
+
+  // View vendor document (tax card or logo)
+  const viewVendorDocument = (vendorId, documentType) => {
+    const token = getToken();
+    const url = `${API_BASE}/documents/vendor/${vendorId}/${documentType}?token=${token}`;
+    window.open(url, '_blank');
+  };
+
+  // Download vendor document
+  const downloadVendorDocument = async (vendorId, documentType, filename) => {
+    try {
+      const token = getToken();
+      const response = await fetch(
+        `${API_BASE}/documents/vendor/${vendorId}/${documentType}?download=true`,
+        { headers: { 'Authorization': `Bearer ${token}` } }
+      );
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename || `${documentType}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+      }
+    } catch (err) {
+      console.error('Failed to download vendor document:', err);
+    }
+  };
+
   const pendingApplications = applications.filter(app => app.status === 'pending');
   const approvedApplications = applications.filter(app => app.status === 'approved');
   const rejectedApplications = applications.filter(app => app.status === 'rejected');
@@ -251,16 +351,110 @@ export default function AdminBazaarApplications() {
                     </div>
                   </div>
 
+                  {/* Vendor Documents */}
+                  {app.vendorId && (
+                    <div className="mb-4">
+                      <span className="font-semibold text-gray-700 flex items-center gap-2">
+                        <FaFileAlt className="text-purple-500" /> Vendor Documents:
+                      </span>
+                      <div className="bg-purple-50 rounded p-3 mt-2 flex flex-wrap gap-2">
+                        <button
+                          onClick={() => viewVendorDocument(app.vendorId._id, 'taxCard')}
+                          className="btn btn-sm btn-outline btn-primary gap-1"
+                        >
+                          <FaEye /> Tax Card
+                        </button>
+                        <button
+                          onClick={() => downloadVendorDocument(app.vendorId._id, 'taxCard', 'tax-card.pdf')}
+                          className="btn btn-sm btn-outline gap-1"
+                        >
+                          <FaDownload /> Download
+                        </button>
+                        <button
+                          onClick={() => viewVendorDocument(app.vendorId._id, 'logo')}
+                          className="btn btn-sm btn-outline btn-secondary gap-1"
+                        >
+                          <FaImage /> Logo
+                        </button>
+                        <button
+                          onClick={() => downloadVendorDocument(app.vendorId._id, 'logo', 'logo.png')}
+                          className="btn btn-sm btn-outline gap-1"
+                        >
+                          <FaDownload /> Download
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {app.attendees && app.attendees.length > 0 && (
                     <div className="mb-4">
-                      <span className="font-semibold text-gray-700">Attendee List:</span>
-                      <div className="bg-white rounded p-3 mt-2">
-                        {app.attendees.map((attendee, idx) => (
-                          <div key={idx} className="flex justify-between py-1 border-b border-gray-200 last:border-0">
-                            <span className="text-gray-900">{attendee.name}</span>
-                            <span className="text-gray-600">{attendee.email}</span>
-                          </div>
-                        ))}
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-semibold text-gray-700">Attendee List:</span>
+                        <button
+                          onClick={() => toggleDocsSection(app._id)}
+                          className="btn btn-xs btn-outline btn-primary gap-1"
+                        >
+                          <FaIdCard /> {expandedDocs[app._id] ? 'Hide ID Docs' : 'View ID Docs'}
+                        </button>
+                      </div>
+                      <div className="bg-white rounded p-3 mt-2 space-y-3">
+                        {app.attendees.map((attendee, idx) => {
+                          const docInfo = attendeeDocs[app._id]?.find(a => a._id === attendee._id);
+                          return (
+                            <div key={idx} className="border-b border-gray-200 last:border-0 pb-3 last:pb-0">
+                              <div className="flex justify-between py-1">
+                                <span className="text-gray-900 font-medium">{attendee.name}</span>
+                                <span className="text-gray-600">{attendee.email}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">
+                                Phone: {attendee.phoneNumber || 'N/A'} • ID: {attendee.idType === 'passport' ? 'Passport' : 'National ID'} {attendee.idNumber || 'N/A'}
+                              </p>
+                              
+                              {/* ID Documents Section */}
+                              {expandedDocs[app._id] && (
+                                <div className="mt-2 pt-2 border-t border-gray-100">
+                                  {loadingDocs[app._id] ? (
+                                    <div className="flex items-center gap-2 text-gray-500 text-xs">
+                                      <span className="loading loading-spinner loading-xs"></span> Loading...
+                                    </div>
+                                  ) : docInfo?.idDocuments?.length > 0 ? (
+                                    <div className="space-y-1">
+                                      <p className="text-xs font-semibold text-green-600 flex items-center gap-1">
+                                        <FaIdCard /> ID Documents ({docInfo.idDocuments.length})
+                                      </p>
+                                      {docInfo.idDocuments.map((doc, docIdx) => (
+                                        <div key={docIdx} className="flex items-center justify-between bg-gray-50 p-2 rounded text-xs">
+                                          <div className="flex-1 min-w-0">
+                                            <p className="font-medium text-gray-700 truncate">{doc.filename}</p>
+                                            <p className="text-gray-400">{doc.label || (docIdx === 0 ? 'Front' : 'Back')}</p>
+                                          </div>
+                                          <div className="flex gap-1">
+                                            <button
+                                              onClick={() => viewDocument(app._id, attendee._id, doc._id)}
+                                              className="btn btn-xs btn-ghost text-blue-600"
+                                              title="View"
+                                            >
+                                              <FaEye />
+                                            </button>
+                                            <button
+                                              onClick={() => downloadDocument(app._id, attendee._id, doc._id, doc.filename)}
+                                              className="btn btn-xs btn-ghost text-green-600"
+                                              title="Download"
+                                            >
+                                              <FaDownload />
+                                            </button>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-xs text-gray-400">No ID documents uploaded</p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

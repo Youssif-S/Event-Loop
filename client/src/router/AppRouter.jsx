@@ -49,6 +49,9 @@ import EventsOfficePendingWorkshops from '../pages/EventsOfficePendingWorkshops'
 import EventsOfficeLoyaltyApplications from '../pages/EventsOfficeLoyaltyApplications';
 import GymSessionsManage from '../pages/GymSessionsManage';
 import EventsAttendeeReport from '../pages/EventsAttendeeReport';
+import VendorPolls from '../pages/VendorPolls';
+import VendorPollCreate from '../pages/VendorPollCreate';
+import VendorPollsManage from '../pages/VendorPollsManage';
 import EventsRevenueReport from '../pages/EventsRevenueReport';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
 import NotificationsPage from '../pages/NotificationsPage';
@@ -112,6 +115,11 @@ export default function AppRouter() {
       <Route path="/events-office/pending-workshops" element={<EventsOfficePendingWorkshops />} />
       <Route path="/events-office/loyalty-applications" element={<EventsOfficeLoyaltyApplications />} />
       <Route path="/events-office/gym-sessions" element={<GymSessionsManage />} />
+      
+      {/* Vendor Polls Routes */}
+      <Route path="/vendor-polls" element={<VendorPolls />} />
+      <Route path="/events-office/vendor-polls" element={<VendorPollsManage />} />
+      <Route path="/events-office/vendor-polls/create" element={<VendorPollCreate />} />
       
       <Route 
         path="/admin/attendee-reports" 

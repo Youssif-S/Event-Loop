@@ -1,5 +1,13 @@
 import mongoose from 'mongoose';
 
+const IdDocumentSchema = new mongoose.Schema({
+  filename: { type: String, required: true },
+  contentType: { type: String, required: true },
+  data: { type: Buffer, required: true },
+  uploadedAt: { type: Date, default: Date.now },
+  label: { type: String, enum: ['front', 'back'], default: 'front' }
+}, { _id: true });
+
 const AttendeeSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, trim: true, lowercase: true },
@@ -19,6 +27,17 @@ const AttendeeSchema = new mongoose.Schema({
     trim: true,
     minlength: 8
   },
+  idDocuments: {
+    type: [IdDocumentSchema],
+    validate: {
+      validator: function(docs) {
+        // Allow 0-2 documents during creation; validation for minimum 1 is done on form submit
+        return docs.length <= 2;
+      },
+      message: 'Each attendee can have at most 2 ID documents'
+    },
+    default: []
+  },
   notes: { type: String, default: '', trim: true },
   qrToken: { type: String },
   qrCodePath: { type: String },
@@ -29,7 +48,7 @@ const AttendeeSchema = new mongoose.Schema({
   },
   qrGeneratedAt: { type: Date },
   qrEmailedAt: { type: Date }
-}, { _id: false });
+}, { _id: true });
 
 const BazaarApplicationSchema = new mongoose.Schema({
   bazaarId: { 

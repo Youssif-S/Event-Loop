@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FaCalendarAlt, FaListUl, FaWallet, FaHeart, FaDumbbell, 
-  FaBasketballBall, FaChalkboardTeacher, FaStore, FaGift
+  FaBasketballBall, FaChalkboardTeacher, FaStore, FaGift, FaPoll
 } from 'react-icons/fa';
 import DashboardHero from '../components/DashboardHero';
 import ActionCard from '../components/ActionCard';
@@ -65,21 +65,25 @@ export default function Dashboard() {
         { title: 'My Registrations', description: 'View your registered events', icon: FaListUl, color: 'indigo', path: '/my-events' },
         { title: 'Court Reservations', description: 'View and reserve courts', icon: FaBasketballBall, color: 'orange', path: '/courts' },
         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' },
-        { title: 'Loyalty Programs', description: 'GUC loyalty discounts', icon: FaGift, color: 'yellow', path: '/loyalty-programs' }
+        { title: 'Loyalty Programs', description: 'GUC loyalty discounts', icon: FaGift, color: 'yellow', path: '/loyalty-programs' },
+        { title: 'Vendor Polls', description: 'Vote for campus vendors', icon: FaPoll, color: 'violet', path: '/vendor-polls' }
       ],
       professor: [
         { title: 'My Registrations', description: 'View your registered events', icon: FaListUl, color: 'indigo', path: '/my-events' },
         { title: 'Create Workshop', description: 'Create a new workshop', icon: FaChalkboardTeacher, color: 'teal', path: '/events/workshop' },
         { title: 'My Workshops', description: 'Manage your workshops', icon: FaChalkboardTeacher, color: 'cyan', path: '/events/my-workshops' },
-        { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' }
+        { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' },
+        { title: 'Vendor Polls', description: 'Vote for campus vendors', icon: FaPoll, color: 'violet', path: '/vendor-polls' }
       ],
       ta: [
          { title: 'My Registrations', description: 'View your registered events', icon: FaListUl, color: 'indigo', path: '/my-events' },
-         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' }
+         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' },
+         { title: 'Vendor Polls', description: 'Vote for campus vendors', icon: FaPoll, color: 'violet', path: '/vendor-polls' }
       ],
       staff: [
          { title: 'My Registrations', description: 'View your registered events', icon: FaListUl, color: 'indigo', path: '/my-events' },
-         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' }
+         { title: 'Gym Schedule', description: 'View gym session times', icon: FaDumbbell, color: 'red', path: '/gym-schedule-viewer' },
+         { title: 'Vendor Polls', description: 'Vote for campus vendors', icon: FaPoll, color: 'violet', path: '/vendor-polls' }
       ]
     };
      return [...common, ...(specific[user?.role] || specific.student)];

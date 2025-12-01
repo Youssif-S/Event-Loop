@@ -7,6 +7,8 @@ import bazaarApplicationRoutes from './routes/bazaarApplications.js';
 import platformBoothRoutes from './routes/platformBooth.js';
 import courtsRoutes from './routes/courts.js';
 import loyaltyProgramRoutes from './routes/loyaltyProgram.js';
+import vendorPollRoutes from './routes/vendorPollRoutes.js';
+import documentRoutes from './routes/documentRoutes.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import gymSessionRouter from './routes/GymSessionRouter.js';
@@ -69,6 +71,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/registrations', registrationRoutes);
 app.use('/api/vendor/payment', vendorPaymentsRouter);
 app.use('/api/stripe', stripeRoutes);
+app.use('/api/vendor-polls', vendorPollRoutes);
+app.use('/api/documents', documentRoutes);
 
 // TEMP: Seed mock gym sessions for quick testing
 app.post('/api/sessions/seed', async (req, res) => {
