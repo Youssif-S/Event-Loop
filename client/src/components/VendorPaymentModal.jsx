@@ -204,20 +204,6 @@ function PaymentForm({ application, breakdown, onSuccess, onCancel, token }) {
         </p>
       </div>
 
-      {/* Test Card Info */}
-      <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-        <p className="text-sm text-blue-800 font-semibold mb-1">🧪 Test Mode</p>
-        <p className="text-xs text-blue-600">
-          Use test card: <code className="bg-blue-100 px-1 rounded">4242 4242 4242 4242</code>
-        </p>
-        <p className="text-xs text-blue-600">
-          Any future date, any 3-digit CVC
-        </p>
-        <p className="text-xs text-blue-600 mt-1">
-          To test decline: <code className="bg-blue-100 px-1 rounded">4000 0000 0000 0002</code>
-        </p>
-      </div>
-
       {error && (
         <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
           <p className="text-red-600 text-sm font-semibold flex items-center gap-2">

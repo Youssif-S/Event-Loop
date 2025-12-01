@@ -4,7 +4,9 @@ import {
   confirmTopUp, 
   getWalletInfo,
   createVendorPaymentIntent,
-  confirmVendorPayment
+  confirmVendorPayment,
+  createEventPaymentIntent,
+  confirmEventPayment
 } from '../controllers/stripeController.js';
 import { requireAuth } from '../middleware/auth.js';
 
@@ -24,5 +26,11 @@ router.post('/create-vendor-payment-intent', requireAuth, createVendorPaymentInt
 
 // Confirm vendor payment and update application
 router.post('/confirm-vendor-payment', requireAuth, confirmVendorPayment);
+
+// Create payment intent for event registration
+router.post('/create-event-payment-intent', requireAuth, createEventPaymentIntent);
+
+// Confirm event payment and complete registration
+router.post('/confirm-event-payment', requireAuth, confirmEventPayment);
 
 export default router;
