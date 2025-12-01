@@ -65,7 +65,7 @@ export default function Layout() {
           {user.role === 'student' && (
              <>
                <NavItem to="/wallet" icon={<FaWallet />} label="My Wallet" isCollapsed={isCollapsed} />
-               <NavItem to="/my-events" icon={<FaTicketAlt />} label="My Tickets" isCollapsed={isCollapsed} />
+               <NavItem to="/my-events" icon={<FaTicketAlt />} label="Registrations" isCollapsed={isCollapsed} />
                <NavItem to="/courts" icon={<FaBasketballBall />} label="Court Reservations" isCollapsed={isCollapsed} />
                <NavItem to="/gym-schedule-viewer" icon={<FaDumbbell />} label="Gym Schedule" isCollapsed={isCollapsed} />
                <NavItem to="/loyalty-programs" icon={<FaGift />} label="Loyalty Programs" isCollapsed={isCollapsed} />
@@ -89,7 +89,7 @@ export default function Layout() {
           {(user.role === 'ta' || user.role === 'staff') && (
              <>
                {!isCollapsed && <div className="text-xs font-bold text-gray-400 uppercase px-4 mb-2 mt-6">Campus Life</div>}
-               <NavItem to="/my-events" icon={<FaTicketAlt />} label="My Tickets" isCollapsed={isCollapsed} />
+               <NavItem to="/my-events" icon={<FaTicketAlt />} label="Registrations" isCollapsed={isCollapsed} />
                <NavItem to="/gym-schedule-viewer" icon={<FaDumbbell />} label="Gym Schedule" isCollapsed={isCollapsed} />
                <NavItem to="/vendor-polls" icon={<FaPoll />} label="Vendor Polls" isCollapsed={isCollapsed} />
              </>
