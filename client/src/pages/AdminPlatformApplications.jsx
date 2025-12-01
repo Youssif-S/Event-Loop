@@ -21,6 +21,9 @@ export default function AdminPlatformApplications() {
   const [attendeeDocs, setAttendeeDocs] = useState({}); // Cache for attendee documents metadata
   const [loadingDocs, setLoadingDocs] = useState({});
   const [expandedDocs, setExpandedDocs] = useState({}); // Track which attendee doc sections are expanded
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState('');
 
   const getUserRole = () => {
     const token = getToken();
@@ -107,20 +110,34 @@ export default function AdminPlatformApplications() {
     }
   };
 
-  const handleReject = async (applicationId) => {
-    setProcessingId(applicationId);
+  const handleReject = (application) => {
+    setSelectedApplication(application);
+    setShowRejectModal(true);
+    setRejectionReason('');
+  };
+
+  const submitRejection = async () => {
+    if (!selectedApplication) return;
+
+    setProcessingId(selectedApplication._id);
     try {
       const token = getToken();
-      const response = await fetch(`${API_BASE}/platform-booth/applications/${applicationId}`, {
+      const response = await fetch(`${API_BASE}/platform-booth/applications/${selectedApplication._id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ status: 'rejected' })
+        body: JSON.stringify({ 
+          status: 'rejected',
+          rejectionReason: rejectionReason || undefined
+        })
       });
 
       if (response.ok) {
+        setShowRejectModal(false);
+        setSelectedApplication(null);
+        setRejectionReason('');
         loadApplications(); // Refresh list
       } else {
         const data = await response.json();
@@ -133,33 +150,7 @@ export default function AdminPlatformApplications() {
     }
   };
 
-  const handleConfirmPayment = async (applicationId) => {
-    if (!window.confirm('Confirm that payment has been received for this application?')) return;
-
-    try {
-      setProcessingId(applicationId);
-      const token = getToken();
-      const res = await fetch(`${API_BASE}/platform-booth/applications/${applicationId}/confirm-payment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || 'Failed to confirm payment');
-      }
-
-      // refresh
-      loadApplications();
-    } catch (err) {
-      alert(err.message || 'Confirm payment failed');
-    } finally {
-      setProcessingId(null);
-    }
-  };
+  // Note: Payment confirmation is done by the vendor, not by Events Office
 
   const handleGenerateQrCodes = async (applicationId) => {
     if (!window.confirm('Generate and email QR codes to the vendor and listed attendees?')) {
@@ -634,7 +625,7 @@ export default function AdminPlatformApplications() {
                           {processingId === app._id ? <span className="loading loading-spinner"></span> : '✓ Approve'}
                         </button>
                         <button
-                          onClick={() => handleReject(app._id)}
+                          onClick={() => handleReject(app)}
                           disabled={processingId === app._id}
                           className="btn btn-error flex-1"
                         >
@@ -643,18 +634,60 @@ export default function AdminPlatformApplications() {
                       </>
                     )}
                     {app.status === 'approved' && app.paymentStatus !== 'paid' && (
-                      <button
-                        onClick={() => handleConfirmPayment(app._id)}
-                        disabled={processingId === app._id}
-                        className="btn btn-primary flex-1"
-                      >
-                        {processingId === app._id ? <span className="loading loading-spinner"></span> : 'Confirm Payment'}
-                      </button>
+                      <div className="alert alert-warning">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                        <span>Awaiting payment from vendor ({app.paymentAmount} EGP)</span>
+                      </div>
                     )}
                   </div>
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Rejection Modal */}
+        {showRejectModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg shadow-2xl p-8 max-w-md w-full mx-4">
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">Reject Application</h3>
+              <p className="text-gray-600 mb-4">
+                Are you sure you want to reject the application from <strong>{selectedApplication?.vendorId?.companyName || selectedApplication?.vendorId?.email}</strong>?
+              </p>
+              
+              <div className="form-control mb-6">
+                <label className="label">
+                  <span className="label-text font-semibold">Rejection Reason (Optional)</span>
+                </label>
+                <textarea
+                  className="textarea textarea-bordered h-24"
+                  placeholder="Provide a reason for rejection that will be shown to the vendor..."
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                />
+              </div>
+
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => {
+                    setShowRejectModal(false);
+                    setSelectedApplication(null);
+                    setRejectionReason('');
+                  }}
+                  className="btn btn-ghost"
+                  disabled={processingId !== null}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={submitRejection}
+                  className="btn btn-error"
+                  disabled={processingId !== null}
+                >
+                  {processingId ? <span className="loading loading-spinner loading-sm"></span> : 'Reject Application'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

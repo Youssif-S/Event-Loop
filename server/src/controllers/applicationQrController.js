@@ -158,6 +158,8 @@ export async function generateAttendeeQrCodes(req, res) {
         attendeesMissingEmail.push(attendee.name || `Attendee ${index + 1}`);
       }
 
+      console.log(`🔑 QR Code for attendee ${index}: ${attendee.name}, Path: ${absolutePath}`);
+
       emailPayload.push({
         name: attendee.name,
         email: attendee.email || null,

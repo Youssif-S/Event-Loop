@@ -38,7 +38,7 @@ router.delete(
 
 // Vendor simulates payment
 router.post(
-  '/applications/:applicationId/simulate-payment',
+  '/platform-booth/applications/:applicationId/simulate-payment',
   requireAuth,
   requireRoles('vendor'),
   simulatePlatformPayment

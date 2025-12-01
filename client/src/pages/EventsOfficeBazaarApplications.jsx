@@ -121,35 +121,7 @@ export default function EventsOfficeBazaarApplications() {
     }
   };
 
-  const handleConfirmPayment = async (applicationId) => {
-    if (!window.confirm('Confirm that payment has been received for this application?')) {
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      // Changed endpoint path
-      const res = await fetch(`${API_BASE}/bazaar-applications/${applicationId}/confirm-payment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        alert(data.message || 'Payment confirmed successfully!');
-        fetchApplications();
-      } else {
-        const data = await res.json();
-        alert(data.message || 'Failed to confirm payment');
-      }
-    } catch (error) {
-      console.error('Confirm payment error:', error);
-      alert('Error confirming payment: ' + error.message);
-    }
-  };
+  // Note: Payment confirmation is done by the vendor, not by Events Office
 
   const handleGenerateQrCodes = async (applicationId) => {
     if (!window.confirm('Generate and email QR codes to the vendor?')) {
@@ -319,12 +291,10 @@ export default function EventsOfficeBazaarApplications() {
                   )}
 
                   {app.status === 'approved' && app.paymentStatus !== 'paid' && (
-                    <button
-                      onClick={() => handleConfirmPayment(app._id)}
-                      className="btn btn-primary btn-sm"
-                    >
-                      💰 Confirm Payment
-                    </button>
+                    <div className="alert alert-warning py-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                      <span className="text-sm">Awaiting payment from vendor ({app.paymentAmount || 0} EGP)</span>
+                    </div>
                   )}
 
                   {app.status === 'approved' && app.paymentStatus === 'paid' && (

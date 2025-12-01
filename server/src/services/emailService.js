@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import fs from 'fs';
 import { google } from 'googleapis';
 import { 
   getPaymentReceiptTemplate,
@@ -829,13 +830,21 @@ export async function sendVendorVisitorQrEmail({ vendorEmail, vendorName, eventI
 
     const transporter = injectedTransporter || await createTransporter();
 
+    // Use unique base for this email to avoid CID conflicts
+    const emailUniqueId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    
     const attendeesWithCid = attendees.map((attendee, index) => {
-      const cid = `qr_${Date.now()}_${index}`;
+      const cid = `vendor_qr_${emailUniqueId}_${index}`;
       return { ...attendee, cid };
     });
 
     const attachments = attendeesWithCid.map(({ qrFilePath, cid, name }) => {
       const safeName = sanitizeFilename(name);
+      const fileExists = fs.existsSync(qrFilePath);
+      console.log(`📎 Vendor email attachment: ${name} -> CID: ${cid}, Path: ${qrFilePath}, Exists: ${fileExists}`);
+      if (!fileExists) {
+        console.error(`❌ QR file does not exist: ${qrFilePath}`);
+      }
       return {
         filename: `${safeName}_qr.png`,
         path: qrFilePath,
@@ -889,6 +898,14 @@ export async function sendVendorAndAttendeeQrEmails({ vendorEmail, vendorName, e
   for (const attendee of attendees) {
     const name = attendee?.name || 'Visitor';
     const email = typeof attendee?.email === 'string' ? attendee.email.trim() : '';
+    
+    console.log(`📧 Processing attendee email: ${name} (${email}), QR path: ${attendee.qrFilePath}`);
+    
+    // Check if QR file exists
+    if (!fs.existsSync(attendee.qrFilePath)) {
+      console.error(`❌ QR file does not exist for attendee ${name}: ${attendee.qrFilePath}`);
+    }
+    
     if (!email) {
       attendeeResults.push({
         name,
@@ -901,7 +918,9 @@ export async function sendVendorAndAttendeeQrEmails({ vendorEmail, vendorName, e
     }
 
     try {
-      const cid = `visitor_qr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      // Use a completely unique CID for each attendee email to avoid any caching issues
+      const uniqueId = `${Date.now()}_${Math.random().toString(36).slice(2, 12)}_${Math.random().toString(36).slice(2, 8)}`;
+      const cid = `attendee_qr_${uniqueId}`;
       const htmlContent = getIndividualVisitorQrTemplate(name, vendorName, eventInfo, cid);
       const mailOptions = {
         from: `"Event Loop" <${process.env.GMAIL_USER}>`,
