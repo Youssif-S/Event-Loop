@@ -7,6 +7,7 @@ import {
 } from 'react-icons/fa';
 import EventPaymentModal from '../components/EventPaymentModal';
 import AddToCalendarButton from '../components/AddToCalendarButton';
+import LinkedInCertificateButton from '../components/LinkedInCertificateButton';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -690,19 +691,29 @@ export default function EventDetail() {
                 ) : isRegistered ? (
                   <>
                     {canRequestCertificate && (
-                      <button 
-                        onClick={handleRequestCertificate}
-                        disabled={isRequestingCertificate}
-                        className="w-full py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center gap-2"
-                      >
-                        {isRequestingCertificate ? (
-                          <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        ) : (
-                          <>
-                            <FaCertificate /> Get Certificate
-                          </>
-                        )}
-                      </button>
+                      <>
+                        <button 
+                          onClick={handleRequestCertificate}
+                          disabled={isRequestingCertificate}
+                          className="w-full py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center gap-2"
+                        >
+                          {isRequestingCertificate ? (
+                            <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          ) : (
+                            <>
+                              <FaCertificate /> Get Certificate
+                            </>
+                          )}
+                        </button>
+                        <LinkedInCertificateButton
+                          eventTitle={event.title}
+                          eventDate={event.endAt || event.startAt}
+                          certificateId={event._id}
+                          variant="primary"
+                          size="md"
+                          className="w-full py-4 text-lg"
+                        />
+                      </>
                     )}
                     <button 
                       onClick={handleUnregister}

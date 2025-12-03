@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './MyRegistrations.css';
 import AddToCalendarButton from './AddToCalendarButton';
+import LinkedInCertificateButton from './LinkedInCertificateButton';
 
 const MyRegistrations = () => {
   const navigate = useNavigate();
@@ -311,16 +312,35 @@ const MyRegistrations = () => {
           <div className="events-grid">
             {registrations.past.map((registration) => {
               const eventId = registration.event?._id || registration.eventId || registration.id || registration._id;
+              const eventObj = registration.event || {
+                _id: eventId,
+                title: registration.title,
+                type: registration.type,
+                startAt: registration.startAt,
+                endAt: registration.endAt,
+                location: registration.location,
+                description: registration.description,
+              };
+              const isWorkshop = eventObj.type === 'workshop';
               return (
                 <div key={eventId}>
                   <EventCard registration={registration} />
-                  <div style={{ marginTop: '8px' }}>
+                  <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       className="submit-button"
                       onClick={() => navigate(`/events/${eventId}`)}
                     >
                       View Event
                     </button>
+                    {isWorkshop && (
+                      <LinkedInCertificateButton
+                        eventTitle={eventObj.title}
+                        eventDate={eventObj.endAt || eventObj.startAt}
+                        certificateId={eventId}
+                        variant="primary"
+                        size="sm"
+                      />
+                    )}
                   </div>
                 </div>
               );
