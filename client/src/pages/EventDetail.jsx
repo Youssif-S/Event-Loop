@@ -6,6 +6,7 @@ import {
   FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate, FaFileExcel
 } from 'react-icons/fa';
 import EventPaymentModal from '../components/EventPaymentModal';
+import AddToCalendarButton from '../components/AddToCalendarButton';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -756,6 +757,19 @@ export default function EventDetail() {
                     </>
                   )}
                 </button>
+              )}
+
+              {/* Add to Calendar Button */}
+              {!isPast && (
+                <div className="mt-4 pt-4 border-t border-gray-100">
+                  <p className="text-sm text-gray-500 mb-2 text-center">Save this event</p>
+                  <AddToCalendarButton 
+                    event={event} 
+                    variant="secondary"
+                    size="md"
+                    className="w-full"
+                  />
+                </div>
               )}
             </div>
           </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './MyRegistrations.css';
+import AddToCalendarButton from './AddToCalendarButton';
 
 const MyRegistrations = () => {
   const navigate = useNavigate();
@@ -263,16 +264,30 @@ const MyRegistrations = () => {
           <div className="events-grid">
             {registrations.upcoming.map((registration) => {
               const eventId = registration.event?._id || registration.eventId || registration.id || registration._id;
+              const eventObj = registration.event || {
+                _id: eventId,
+                title: registration.title,
+                type: registration.type,
+                startAt: registration.startAt,
+                endAt: registration.endAt,
+                location: registration.location,
+                description: registration.description,
+              };
               return (
                 <div key={eventId}>
                   <EventCard registration={registration} />
-                  <div style={{ marginTop: '8px' }}>
+                  <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       className="submit-button"
                       onClick={() => navigate(`/events/${eventId}`)}
                     >
                       View Event
                     </button>
+                    <AddToCalendarButton 
+                      event={eventObj} 
+                      variant="outline"
+                      size="sm"
+                    />
                   </div>
                 </div>
               );
