@@ -1,0 +1,508 @@
+import { Event } from '../models/Event.js';
+import { EventRegistration } from '../models/EventRegistration.js';
+import { User } from '../models/User.js';
+import Notification from '../models/Notification.js';
+import mongoose from 'mongoose';
+
+/**
+ * Join the waitlist for an event
+ * Only for free events that are at capacity
+ */
+export async function joinWaitlist(req, res) {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { eventId } = req.params;
+    const user = req.user;
+
+    if (!user) {
+      await session.abortTransaction();
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const event = await Event.findById(eventId).session(session);
+    if (!event) {
+      await session.abortTransaction();
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Only free events can have waitlists
+    if (event.price && event.price > 0) {
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Waitlist is not available for paid events' });
+    }
+
+    // Check if registration is still open
+    if (!event.registrationEnabled) {
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Registration is closed for this event' });
+    }
+
+    if (event.registrationDeadline && new Date() > new Date(event.registrationDeadline)) {
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Registration deadline has passed' });
+    }
+
+    // Check if event is actually full
+    if (event.capacity) {
+      const confirmedCount = await EventRegistration.countDocuments({
+        eventId,
+        status: 'confirmed'
+      }).session(session);
+
+      if (confirmedCount < event.capacity) {
+        await session.abortTransaction();
+        return res.status(400).json({ 
+          message: 'Event is not full yet. Please register normally.',
+          spotsAvailable: event.capacity - confirmedCount
+        });
+      }
+    }
+
+    const emailLower = user.email.toLowerCase();
+
+    // Check if already registered or on waitlist
+    const existingRegistration = await EventRegistration.findOne({
+      eventId,
+      email: emailLower,
+      status: { $in: ['confirmed', 'waitlisted'] }
+    }).session(session);
+
+    if (existingRegistration) {
+      await session.abortTransaction();
+      if (existingRegistration.status === 'confirmed') {
+        return res.status(400).json({ message: 'You are already registered for this event' });
+      } else {
+        return res.status(400).json({ message: 'You are already on the waitlist for this event' });
+      }
+    }
+
+    // Add to waitlist
+    const [waitlistEntry] = await EventRegistration.create([{
+      eventId,
+      name: `${user.firstName} ${user.lastName}`,
+      email: emailLower,
+      universityId: user.uniId || user.gucId || 'N/A',
+      role: user.role,
+      status: 'waitlisted',
+      waitlistedAt: new Date()
+    }], { session });
+
+    // Calculate position in waitlist
+    const position = await EventRegistration.countDocuments({
+      eventId,
+      status: 'waitlisted',
+      waitlistedAt: { $lte: waitlistEntry.waitlistedAt }
+    }).session(session);
+
+    await session.commitTransaction();
+
+    res.status(201).json({
+      message: 'Successfully joined the waitlist',
+      position,
+      waitlistEntry: {
+        _id: waitlistEntry._id,
+        eventId: waitlistEntry.eventId,
+        status: waitlistEntry.status,
+        waitlistedAt: waitlistEntry.waitlistedAt
+      }
+    });
+
+  } catch (error) {
+    await session.abortTransaction();
+    console.error('Join waitlist error:', error);
+    res.status(500).json({ message: 'An error occurred while joining the waitlist' });
+  } finally {
+    session.endSession();
+  }
+}
+
+/**
+ * Leave the waitlist for an event
+ */
+export async function leaveWaitlist(req, res) {
+  try {
+    const { eventId } = req.params;
+    const user = req.user;
+
+    if (!user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const emailLower = user.email.toLowerCase();
+
+    const waitlistEntry = await EventRegistration.findOne({
+      eventId,
+      email: emailLower,
+      status: 'waitlisted'
+    });
+
+    if (!waitlistEntry) {
+      return res.status(404).json({ message: 'You are not on the waitlist for this event' });
+    }
+
+    // Update status to cancelled
+    waitlistEntry.status = 'cancelled';
+    await waitlistEntry.save();
+
+    res.json({ message: 'Successfully left the waitlist' });
+
+  } catch (error) {
+    console.error('Leave waitlist error:', error);
+    res.status(500).json({ message: 'An error occurred while leaving the waitlist' });
+  }
+}
+
+/**
+ * Get user's position in the waitlist
+ */
+export async function getWaitlistPosition(req, res) {
+  try {
+    const { eventId } = req.params;
+    const user = req.user;
+
+    if (!user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const emailLower = user.email.toLowerCase();
+
+    const waitlistEntry = await EventRegistration.findOne({
+      eventId,
+      email: emailLower,
+      status: 'waitlisted'
+    });
+
+    if (!waitlistEntry) {
+      return res.status(404).json({ 
+        onWaitlist: false,
+        message: 'You are not on the waitlist for this event' 
+      });
+    }
+
+    // Calculate position (1-indexed)
+    const position = await EventRegistration.countDocuments({
+      eventId,
+      status: 'waitlisted',
+      waitlistedAt: { $lte: waitlistEntry.waitlistedAt }
+    });
+
+    // Get total waitlist size
+    const totalWaitlist = await EventRegistration.countDocuments({
+      eventId,
+      status: 'waitlisted'
+    });
+
+    res.json({
+      onWaitlist: true,
+      position,
+      totalWaitlist,
+      waitlistedAt: waitlistEntry.waitlistedAt
+    });
+
+  } catch (error) {
+    console.error('Get waitlist position error:', error);
+    res.status(500).json({ message: 'An error occurred while fetching waitlist position' });
+  }
+}
+
+/**
+ * Get full waitlist for an event (organizers/admin only)
+ */
+export async function getEventWaitlist(req, res) {
+  try {
+    const { eventId } = req.params;
+
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    const waitlist = await EventRegistration.find({
+      eventId,
+      status: 'waitlisted'
+    })
+    .sort({ waitlistedAt: 1 })
+    .select('name email universityId role waitlistedAt')
+    .lean();
+
+    // Add position to each entry
+    const waitlistWithPosition = waitlist.map((entry, index) => ({
+      ...entry,
+      position: index + 1
+    }));
+
+    res.json({
+      eventId,
+      eventTitle: event.title,
+      totalWaitlist: waitlist.length,
+      waitlist: waitlistWithPosition
+    });
+
+  } catch (error) {
+    console.error('Get event waitlist error:', error);
+    res.status(500).json({ message: 'An error occurred while fetching the waitlist' });
+  }
+}
+
+/**
+ * Promote the next person from the waitlist to confirmed status
+ * Called when someone cancels their registration
+ * @param {string} eventId - The event ID
+ * @param {Object} session - Mongoose session for transaction
+ * @returns {Object} - Result of promotion attempt
+ */
+export async function promoteFromWaitlist(eventId, session = null) {
+  try {
+    const event = await Event.findById(eventId).session(session);
+    if (!event) {
+      return { success: false, message: 'Event not found' };
+    }
+
+    // Only process free events
+    if (event.price && event.price > 0) {
+      return { success: false, message: 'Paid events do not have waitlists' };
+    }
+
+    // Check if registration is still open
+    if (!event.registrationEnabled) {
+      return { success: false, message: 'Registration is closed' };
+    }
+
+    if (event.registrationDeadline && new Date() > new Date(event.registrationDeadline)) {
+      return { success: false, message: 'Registration deadline has passed' };
+    }
+
+    // Check if there's actually space now
+    if (event.capacity) {
+      const confirmedCount = await EventRegistration.countDocuments({
+        eventId,
+        status: 'confirmed'
+      }).session(session);
+
+      if (confirmedCount >= event.capacity) {
+        return { success: false, message: 'Event is still at capacity' };
+      }
+    }
+
+    // Get the first person on the waitlist (FIFO)
+    const nextInLine = await EventRegistration.findOne({
+      eventId,
+      status: 'waitlisted'
+    })
+    .sort({ waitlistedAt: 1 })
+    .session(session);
+
+    if (!nextInLine) {
+      return { success: false, message: 'No one on the waitlist' };
+    }
+
+    // Promote to confirmed
+    nextInLine.status = 'confirmed';
+    nextInLine.promotedFromWaitlistAt = new Date();
+    nextInLine.registeredAt = new Date();
+    await nextInLine.save({ session });
+
+    // Add to event attendees array
+    const userRecord = await User.findOne({ email: nextInLine.email.toLowerCase() }).session(session);
+    if (userRecord) {
+      await Event.findByIdAndUpdate(eventId, {
+        $addToSet: { attendees: userRecord._id }
+      }).session(session);
+
+      // Create in-app notification
+      await Notification.create([{
+        userId: userRecord._id,
+        type: 'waitlist_promoted',
+        eventId: eventId,
+        message: `Great news! A spot opened up and you've been registered for "${event.title}"!`,
+        metadata: {
+          eventTitle: event.title,
+          eventDate: event.startAt,
+          promotedAt: new Date()
+        }
+      }], { session });
+    }
+
+    // Send email notification (async, don't wait)
+    sendWaitlistPromotionEmail(nextInLine.email, nextInLine.name, event).catch(err => {
+      console.error('Failed to send waitlist promotion email:', err);
+    });
+
+    return {
+      success: true,
+      message: 'Successfully promoted from waitlist',
+      promotedUser: {
+        name: nextInLine.name,
+        email: nextInLine.email
+      }
+    };
+
+  } catch (error) {
+    console.error('Promote from waitlist error:', error);
+    return { success: false, message: 'Error promoting from waitlist' };
+  }
+}
+
+/**
+ * Send email notification when user is promoted from waitlist
+ */
+async function sendWaitlistPromotionEmail(email, name, event) {
+  try {
+    // Dynamic import to avoid circular dependency
+    const nodemailer = await import('nodemailer');
+    const { google } = await import('googleapis');
+    
+    const OAuth2 = google.auth.OAuth2;
+    const oauth2Client = new OAuth2(
+      process.env.GMAIL_CLIENT_ID,
+      process.env.GMAIL_CLIENT_SECRET,
+      process.env.GMAIL_REDIRECT_URI || 'https://developers.google.com/oauthplayground'
+    );
+
+    oauth2Client.setCredentials({
+      refresh_token: process.env.GMAIL_REFRESH_TOKEN
+    });
+
+    const accessTokenResponse = await oauth2Client.getAccessToken();
+    const accessToken = accessTokenResponse?.token || accessTokenResponse?.access_token || accessTokenResponse;
+
+    const transporter = nodemailer.default.createTransport({
+      service: 'gmail',
+      auth: {
+        type: 'OAuth2',
+        user: process.env.GMAIL_USER,
+        clientId: process.env.GMAIL_CLIENT_ID,
+        clientSecret: process.env.GMAIL_CLIENT_SECRET,
+        refreshToken: process.env.GMAIL_REFRESH_TOKEN,
+        accessToken
+      }
+    });
+
+    const eventDate = new Date(event.startAt).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+
+    const mailOptions = {
+      from: `"GUC Event Loop" <${process.env.GMAIL_USER}>`,
+      to: email,
+      subject: `🎉 You're In! Spot Available for "${event.title}"`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f5f5f5;">
+          <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 16px 16px 0 0; padding: 30px; text-align: center;">
+              <h1 style="color: white; margin: 0; font-size: 28px;">🎉 Great News!</h1>
+              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">A spot just opened up!</p>
+            </div>
+            
+            <div style="background: white; padding: 30px; border-radius: 0 0 16px 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              <p style="font-size: 16px; color: #333; margin-bottom: 20px;">
+                Hi <strong>${name}</strong>,
+              </p>
+              
+              <p style="font-size: 16px; color: #333; margin-bottom: 20px;">
+                Someone cancelled their registration, and you were next on the waitlist! 
+                <strong>You are now officially registered</strong> for:
+              </p>
+              
+              <div style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 12px; padding: 20px; margin: 20px 0;">
+                <h2 style="color: #059669; margin: 0 0 10px 0; font-size: 20px;">${event.title}</h2>
+                <p style="color: #333; margin: 5px 0;">📅 <strong>Date:</strong> ${eventDate}</p>
+                ${event.location ? `<p style="color: #333; margin: 5px 0;">📍 <strong>Location:</strong> ${event.location}</p>` : ''}
+              </div>
+              
+              <p style="font-size: 14px; color: #666; margin-top: 20px;">
+                No action needed - you're all set! We'll see you there.
+              </p>
+              
+              <div style="text-align: center; margin-top: 30px;">
+                <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/events/${event._id}" 
+                   style="display: inline-block; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; text-decoration: none; padding: 14px 30px; border-radius: 8px; font-weight: bold; font-size: 16px;">
+                  View Event Details
+                </a>
+              </div>
+            </div>
+            
+            <p style="text-align: center; color: #888; font-size: 12px; margin-top: 20px;">
+              GUC Event Loop - Your Campus Event Platform
+            </p>
+          </div>
+        </body>
+        </html>
+      `
+    };
+
+    await transporter.sendMail(mailOptions);
+    console.log(`✅ Waitlist promotion email sent to ${email}`);
+
+  } catch (error) {
+    console.error('Error sending waitlist promotion email:', error);
+    throw error;
+  }
+}
+
+/**
+ * Clear expired waitlists (called by cron job)
+ * Removes waitlist entries for events past registration deadline
+ */
+export async function clearExpiredWaitlists() {
+  try {
+    const now = new Date();
+
+    // Find events with passed registration deadlines
+    const expiredEvents = await Event.find({
+      registrationDeadline: { $lt: now },
+      // Only check events that might have waitlists (free events)
+      $or: [{ price: null }, { price: 0 }, { price: { $exists: false } }]
+    }).select('_id title');
+
+    if (expiredEvents.length === 0) {
+      return { cleared: 0, events: [] };
+    }
+
+    const eventIds = expiredEvents.map(e => e._id);
+
+    // Cancel all waitlisted entries for these events
+    const result = await EventRegistration.updateMany(
+      {
+        eventId: { $in: eventIds },
+        status: 'waitlisted'
+      },
+      {
+        $set: { status: 'cancelled' }
+      }
+    );
+
+    console.log(`🧹 Cleared ${result.modifiedCount} expired waitlist entries from ${expiredEvents.length} events`);
+
+    return {
+      cleared: result.modifiedCount,
+      events: expiredEvents.map(e => e.title)
+    };
+
+  } catch (error) {
+    console.error('Clear expired waitlists error:', error);
+    throw error;
+  }
+}
+
+export default {
+  joinWaitlist,
+  leaveWaitlist,
+  getWaitlistPosition,
+  getEventWaitlist,
+  promoteFromWaitlist,
+  clearExpiredWaitlists
+};

@@ -2,6 +2,7 @@ import { Event } from '../models/Event.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { processWalletPayment, processWalletRefund, sendPaymentReceipt } from './paymentController.js';
 import { findConflictingEvents } from '../utils/scheduleConflict.js';
+import { promoteFromWaitlist } from './waitlistController.js';
 import mongoose from 'mongoose';
 import Joi from 'joi';
 
@@ -309,12 +310,23 @@ export async function cancelRegistration(req, res) {
     // 5. Commit
     await session.commitTransaction();
 
+    // 6. Try to promote someone from the waitlist (after transaction commits)
+    // Only for free events (paid events don't have waitlists)
+    let promotionResult = null;
+    if (!event.price || event.price === 0) {
+      promotionResult = await promoteFromWaitlist(event._id);
+      if (promotionResult.success) {
+        console.log(`✅ Promoted ${promotionResult.promotedUser?.name} from waitlist for event: ${event.title}`);
+      }
+    }
+
     res.json({
       message: refundAmount > 0 
         ? `Registration cancelled. ${refundAmount} EGP successfully refunded to wallet.`
         : 'Registration cancelled successfully',
       registration,
-      refundAmount
+      refundAmount,
+      waitlistPromotion: promotionResult
     });
 
   } catch (error) {
@@ -338,26 +350,39 @@ export async function getMyRegistrations(req, res) {
       return res.status(400).json({ message: 'Email is required' });
     }
 
+    const emailLower = email.toLowerCase();
+
     // Get all confirmed registrations for this email
     const registrations = await EventRegistration.find({ 
-      email: email.toLowerCase(),
+      email: emailLower,
       status: 'confirmed'
     }).lean();
 
+    // Get all waitlisted registrations for this email
+    const waitlistedRegistrations = await EventRegistration.find({
+      email: emailLower,
+      status: 'waitlisted'
+    }).sort({ waitlistedAt: 1 }).lean();
+
     console.log("BABABABABABA", registrations);
-    if (registrations.length === 0) {
+    
+    // Combine all event IDs
+    const allEventIds = [
+      ...registrations.map(reg => reg.eventId),
+      ...waitlistedRegistrations.map(reg => reg.eventId)
+    ];
+
+    if (allEventIds.length === 0) {
       return res.json({
         upcoming: [],
         past: [],
+        waitlisted: [],
         total: 0
       });
     }
 
-    // Get all event IDs
-    const eventIds = registrations.map(reg => reg.eventId);
-
     // Fetch all events
-    const events = await Event.find({ _id: { $in: eventIds } }).lean();
+    const events = await Event.find({ _id: { $in: allEventIds } }).lean();
 
     // Create a map for quick event lookup
     const eventMap = {};
@@ -400,10 +425,40 @@ export async function getMyRegistrations(req, res) {
     upcomingEvents.sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
     pastEvents.sort((a, b) => new Date(b.startAt) - new Date(a.startAt)); // Most recent first
 
+    // Process waitlisted registrations
+    const waitlistedEvents = [];
+    for (let i = 0; i < waitlistedRegistrations.length; i++) {
+      const registration = waitlistedRegistrations[i];
+      const event = eventMap[registration.eventId.toString()];
+      if (event) {
+        // Calculate position in waitlist
+        const position = await EventRegistration.countDocuments({
+          eventId: registration.eventId,
+          status: 'waitlisted',
+          waitlistedAt: { $lte: registration.waitlistedAt }
+        });
+
+        waitlistedEvents.push({
+          registrationId: registration._id,
+          eventId: event._id,
+          title: event.title,
+          description: event.description,
+          location: event.location,
+          type: event.type,
+          startAt: event.startAt,
+          endAt: event.endAt,
+          waitlistedAt: registration.waitlistedAt,
+          position: position,
+          registrationStatus: registration.status
+        });
+      }
+    }
+
     res.json({
       upcoming: upcomingEvents,
       past: pastEvents,
-      total: upcomingEvents.length + pastEvents.length
+      waitlisted: waitlistedEvents,
+      total: upcomingEvents.length + pastEvents.length + waitlistedEvents.length
     });
 
   } catch (error) {

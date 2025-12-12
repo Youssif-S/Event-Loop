@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
   FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers, FaArrowLeft, 
   FaCheckCircle, FaEdit, FaMoneyBillWave, FaInfoCircle, FaTimesCircle,
-  FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate, FaFileExcel
+  FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate, FaFileExcel,
+  FaHourglassHalf
 } from 'react-icons/fa';
 import EventPaymentModal from '../components/EventPaymentModal';
 import AddToCalendarButton from '../components/AddToCalendarButton';
@@ -46,6 +47,12 @@ export default function EventDetail() {
   const [showConflictModal, setShowConflictModal] = useState(false);
   const [conflictingEvents, setConflictingEvents] = useState([]);
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
+
+  // Waitlist State
+  const [isOnWaitlist, setIsOnWaitlist] = useState(false);
+  const [waitlistPosition, setWaitlistPosition] = useState(null);
+  const [totalWaitlist, setTotalWaitlist] = useState(0);
+  const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false);
 
   // User Helpers - memoized to prevent infinite effect loops
   const user = useMemo(() => {
@@ -106,6 +113,29 @@ export default function EventDetail() {
     }
   }, [id, user, token]);
 
+  // Check waitlist status
+  const checkWaitlistStatus = useCallback(async () => {
+    if (!user || !token) return;
+    try {
+      const res = await fetch(`${API_BASE}/waitlist/events/${id}/position`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        setIsOnWaitlist(data.onWaitlist);
+        setWaitlistPosition(data.position || null);
+        setTotalWaitlist(data.totalWaitlist || 0);
+      } else {
+        setIsOnWaitlist(false);
+        setWaitlistPosition(null);
+      }
+    } catch (err) {
+      console.error("Error checking waitlist status:", err);
+      setIsOnWaitlist(false);
+    }
+  }, [id, user, token]);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -130,6 +160,7 @@ export default function EventDetail() {
         await fetchComments();
         if (user && token) {
           await checkRegistrationStatus();
+          await checkWaitlistStatus();
         }
       } catch (err) {
         if (isMounted) setError(err.message);
@@ -141,7 +172,7 @@ export default function EventDetail() {
     fetchEventData();
 
     return () => { isMounted = false; };
-  }, [id, user, token, fetchComments, checkRegistrationStatus]);
+  }, [id, user, token, fetchComments, checkRegistrationStatus, checkWaitlistStatus]);
 
   // --- Handlers ---
 
@@ -277,6 +308,61 @@ export default function EventDetail() {
         if (eventRes.ok) setEvent(await eventRes.json());
       } else {
         alert(data.message || 'Cancellation failed');
+      }
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  // Waitlist handlers
+  const handleJoinWaitlist = async () => {
+    if (!user) return navigate('/login');
+    
+    setIsJoiningWaitlist(true);
+    try {
+      const res = await fetch(`${API_BASE}/waitlist/events/${id}/join`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert(`Successfully joined the waitlist! You are #${data.position} in line.`);
+        setIsOnWaitlist(true);
+        setWaitlistPosition(data.position);
+        await checkWaitlistStatus();
+      } else {
+        alert(data.message || 'Failed to join waitlist');
+      }
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsJoiningWaitlist(false);
+    }
+  };
+
+  const handleLeaveWaitlist = async () => {
+    if (!window.confirm('Are you sure you want to leave the waitlist?')) return;
+    
+    setProcessing(true);
+    try {
+      const res = await fetch(`${API_BASE}/waitlist/events/${id}/leave`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert('You have left the waitlist.');
+        setIsOnWaitlist(false);
+        setWaitlistPosition(null);
+      } else {
+        alert(data.message || 'Failed to leave waitlist');
       }
     } catch (err) {
       alert(err.message);
@@ -785,6 +871,57 @@ export default function EventDetail() {
                         event.price > 0 ? `Pay ${event.price} EGP & Join` : 'Register Now - Free'
                       )}
                    </button>
+                ) : !isPast && isFull && !isRegistrationClosed && isOnWaitlist ? (
+                  // User is on waitlist
+                  <div className="space-y-3">
+                    <div className="bg-amber-50 border-2 border-amber-200 rounded-xl p-4 text-center">
+                      <div className="flex items-center justify-center gap-2 text-amber-700 font-semibold mb-1">
+                        <FaHourglassHalf className="animate-pulse" />
+                        <span>You're on the Waitlist</span>
+                      </div>
+                      <p className="text-2xl font-bold text-amber-800">Position #{waitlistPosition}</p>
+                      <p className="text-sm text-amber-600 mt-1">
+                        {totalWaitlist > 1 ? `${totalWaitlist} people on waitlist` : 'You are the only one waiting'}
+                      </p>
+                      <p className="text-xs text-amber-500 mt-2">
+                        You'll be notified automatically when a spot opens up!
+                      </p>
+                    </div>
+                    <button 
+                      onClick={handleLeaveWaitlist}
+                      disabled={processing}
+                      className="w-full py-3 bg-gray-100 text-gray-600 rounded-xl font-semibold hover:bg-gray-200 transition-all disabled:opacity-50"
+                    >
+                      {processing ? 'Processing...' : 'Leave Waitlist'}
+                    </button>
+                  </div>
+                ) : !isPast && isFull && !isRegistrationClosed && (!event.price || event.price === 0) ? (
+                  // Event is full, show waitlist option (only for free events)
+                  <div className="space-y-3">
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                      <p className="text-gray-600 font-medium">This event is currently full</p>
+                      {totalWaitlist > 0 && (
+                        <p className="text-sm text-gray-500 mt-1">{totalWaitlist} people on waitlist</p>
+                      )}
+                    </div>
+                    <button 
+                      onClick={handleJoinWaitlist}
+                      disabled={isJoiningWaitlist}
+                      className="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                    >
+                      {isJoiningWaitlist ? (
+                        <span className="inline-flex items-center gap-2">
+                          <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          Joining...
+                        </span>
+                      ) : (
+                        <>
+                          <FaHourglassHalf className="inline mr-2" />
+                          Join Waitlist
+                        </>
+                      )}
+                    </button>
+                  </div>
                 ) : null}
               </div>
 

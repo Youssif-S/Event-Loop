@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { sendEventReminders } from '../controllers/notificationController.js';
+import { clearExpiredWaitlists } from '../controllers/waitlistController.js';
 
 export function startNotificationScheduler() {
   console.log('[Notification Scheduler] starting (every 10 minutes)');
@@ -18,6 +19,17 @@ export function startNotificationScheduler() {
       console.log(`[Notification Scheduler] completed - total reminders created: ${sent}`);
     } catch (err) {
       console.error('[Notification Scheduler] error', err);
+    }
+  }, { scheduled: true });
+
+  // Clear expired waitlists every hour
+  cron.schedule('0 * * * *', async () => {
+    console.log('[Waitlist Cleanup] running clearExpiredWaitlists...');
+    try {
+      const result = await clearExpiredWaitlists();
+      console.log(`[Waitlist Cleanup] completed - cleared ${result.cleared} entries`);
+    } catch (err) {
+      console.error('[Waitlist Cleanup] error', err);
     }
   }, { scheduled: true });
 }

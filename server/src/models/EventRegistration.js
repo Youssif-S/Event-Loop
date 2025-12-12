@@ -37,17 +37,28 @@ const EventRegistrationSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['confirmed', 'cancelled'],
+    enum: ['confirmed', 'cancelled', 'waitlisted'],
     default: 'confirmed'
+  },
+  // Waitlist fields
+  waitlistedAt: {
+    type: Date,
+    default: null
+  },
+  promotedFromWaitlistAt: {
+    type: Date,
+    default: null
   }
 });
 
+// Index for confirmed registrations (unique per event)
 EventRegistrationSchema.index(
   { eventId: 1, email: 1 },
   { 
     unique: true, 
     partialFilterExpression: { status: 'confirmed' },
-    name: 'unique_active_email_registration'  }
+    name: 'unique_active_email_registration'
+  }
 );
 
 EventRegistrationSchema.index(
@@ -57,6 +68,12 @@ EventRegistrationSchema.index(
     partialFilterExpression: { status: 'confirmed' },
     name: 'unique_active_uni_id_registration'
   }
+);
+
+// Index for waitlist ordering (FIFO - first in, first out)
+EventRegistrationSchema.index(
+  { eventId: 1, status: 1, waitlistedAt: 1 },
+  { name: 'waitlist_order' }
 );
 
 export const EventRegistration = mongoose.model('EventRegistration', EventRegistrationSchema);

@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { FaHourglassHalf } from 'react-icons/fa';
 import './MyRegistrations.css';
 import AddToCalendarButton from './AddToCalendarButton';
 import LinkedInCertificateButton from './LinkedInCertificateButton';
 
 const MyRegistrations = () => {
   const navigate = useNavigate();
-  const [registrations, setRegistrations] = useState({ upcoming: [], past: [] });
+  const [registrations, setRegistrations] = useState({ upcoming: [], past: [], waitlisted: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [email, setEmail] = useState('');
@@ -43,7 +44,11 @@ const MyRegistrations = () => {
         `http://localhost:4000/api/events/my-registrations`,
         { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
-      setRegistrations({ upcoming: response.data.upcoming, past: response.data.past });
+      setRegistrations({ 
+        upcoming: response.data.upcoming || [], 
+        past: response.data.past || [],
+        waitlisted: response.data.waitlisted || []
+      });
       if (userEmail) setEmail(userEmail);
       setEmailSubmitted(true);
     } catch (err) {
@@ -301,6 +306,82 @@ const MyRegistrations = () => {
         )}
       </section>
 
+      {/* Waitlisted Events Section */}
+      {waitlisted.length > 0 && (
+        <section className="events-section">
+          <h2 className="section-title">
+            <FaHourglassHalf style={{ marginRight: '8px', color: '#f59e0b' }} />
+            Waitlisted Events 
+            <span className="count-badge" style={{ backgroundColor: '#fef3c7', color: '#92400e' }}>{waitlisted.length}</span>
+          </h2>
+          
+          <div className="events-grid">
+            {waitlisted.map((registration) => {
+              const eventId = registration.event?._id || registration.eventId || registration.id || registration._id;
+              const eventObj = registration.event || {
+                _id: eventId,
+                title: registration.title,
+                type: registration.type,
+                startAt: registration.startAt,
+                endAt: registration.endAt,
+                location: registration.location,
+                description: registration.description,
+              };
+              return (
+                <div key={eventId} style={{ position: 'relative' }}>
+                  <div style={{
+                    position: 'absolute',
+                    top: '10px',
+                    right: '10px',
+                    backgroundColor: '#f59e0b',
+                    color: 'white',
+                    padding: '4px 10px',
+                    borderRadius: '12px',
+                    fontSize: '0.75rem',
+                    fontWeight: '600',
+                    zIndex: 10,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}>
+                    <FaClock size={12} />
+                    Position #{registration.position || registration.waitlistPosition || '?'}
+                  </div>
+                  <EventCard registration={registration} />
+                  <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      className="submit-button"
+                      onClick={() => navigate(`/events/${eventId}`)}
+                    >
+                      View Event
+                    </button>
+                    <button
+                      className="submit-button"
+                      style={{ backgroundColor: '#ef4444' }}
+                      onClick={async () => {
+                        if (!window.confirm('Are you sure you want to leave this waitlist?')) return;
+                        try {
+                          await axios.delete(`http://localhost:4000/api/waitlist/events/${eventId}/leave`);
+                          setWaitlisted(prev => prev.filter(w => {
+                            const wEventId = w.event?._id || w.eventId || w.id || w._id;
+                            return wEventId !== eventId;
+                          }));
+                        } catch (err) {
+                          console.error('Error leaving waitlist:', err);
+                          alert('Failed to leave waitlist. Please try again.');
+                        }
+                      }}
+                    >
+                      Leave Waitlist
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Past Events Section */}
       <section className="events-section">
         <h2 className="section-title">
@@ -353,7 +434,7 @@ const MyRegistrations = () => {
         )}
       </section>
 
-      {registrations.upcoming?.length === 0 && registrations.past?.length === 0 && (
+      {registrations.upcoming?.length === 0 && registrations.past?.length === 0 && waitlisted.length === 0 && (
         <div className="no-registrations">
           <h3>No Registrations Found</h3>
           <p>You haven't registered for any events yet.</p>
