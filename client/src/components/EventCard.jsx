@@ -70,6 +70,9 @@ export default function EventCard({ event, isFavorite, onToggleFavorite, onClick
             <FaCalendarAlt className="text-primary opacity-75" />
             <span className="font-medium text-gray-700">
               {formatDate(event.startAt)} • {formatTime(event.startAt)}
+              {event.endAt && event.endAt !== event.startAt && (
+                <> - {formatDate(event.endAt)} • {formatTime(event.endAt)}</>
+              )}
             </span>
           </div>
           

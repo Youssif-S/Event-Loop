@@ -103,6 +103,9 @@ const ConflictWarningModal = ({
                   <div className="flex items-center gap-2 text-sm text-blue-700 mt-1">
                     <FaClock className="text-blue-500" />
                     <span>{formatDateTime(targetEvent.startAt)}</span>
+                    {targetEvent.endAt && targetEvent.endAt !== targetEvent.startAt && (
+                      <span className="ml-1">- {formatDateTime(targetEvent.endAt)}</span>
+                    )}
                   </div>
                   {targetEvent.location && (
                     <div className="flex items-center gap-2 text-sm text-blue-700 mt-1">
@@ -129,6 +132,9 @@ const ConflictWarningModal = ({
                     <div className="flex items-center gap-2 text-sm text-red-700 mt-1">
                       <FaCalendarAlt className="text-red-500" />
                       <span>{formatDateTime(event.startAt)}</span>
+                      {event.endAt && event.endAt !== event.startAt && (
+                        <span className="ml-1">- {formatDateTime(event.endAt)}</span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 text-sm text-red-700 mt-1">
                       <FaClock className="text-red-500" />

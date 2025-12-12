@@ -811,6 +811,11 @@ export default function EventDetail() {
                   <p className="text-sm text-gray-500 font-medium">Date & Time</p>
                   <p className="text-gray-900 font-semibold">{formatDate(event.startAt)}</p>
                   <p className="text-gray-600 text-sm">{formatTime(event.startAt)}</p>
+                  {event.endAt && event.endAt !== event.startAt && (
+                    <p className="text-gray-600 text-sm mt-1">
+                      Ends: {formatDate(event.endAt)} • {formatTime(event.endAt)}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl">
