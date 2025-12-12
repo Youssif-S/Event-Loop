@@ -8,6 +8,7 @@ import {
 import EventPaymentModal from '../components/EventPaymentModal';
 import AddToCalendarButton from '../components/AddToCalendarButton';
 import LinkedInCertificateButton from '../components/LinkedInCertificateButton';
+import ConflictWarningModal from '../components/ConflictWarningModal';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -40,6 +41,11 @@ export default function EventDetail() {
 
   // Payment Modal State
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+
+  // Conflict Warning Modal State
+  const [showConflictModal, setShowConflictModal] = useState(false);
+  const [conflictingEvents, setConflictingEvents] = useState([]);
+  const [isCheckingConflict, setIsCheckingConflict] = useState(false);
 
   // User Helpers - memoized to prevent infinite effect loops
   const user = useMemo(() => {
@@ -139,11 +145,32 @@ export default function EventDetail() {
 
   // --- Handlers ---
 
-  const handleRegister = async () => {
-    if (!user) return navigate('/login');
+  // Check for schedule conflicts before registration
+  const checkForConflicts = async () => {
+    try {
+      setIsCheckingConflict(true);
+      const res = await fetch(`${API_BASE}/registrations/event/${id}/check-conflict`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        return data;
+      }
+      return { hasConflict: false, conflictingEvents: [] };
+    } catch (err) {
+      console.error('Error checking conflicts:', err);
+      return { hasConflict: false, conflictingEvents: [] };
+    } finally {
+      setIsCheckingConflict(false);
+    }
+  };
 
-    // For paid events, open the Stripe payment modal
+  // Proceed with actual registration (after conflict check or confirmation)
+  const proceedWithRegistration = async () => {
+    // For paid events, open the payment modal
     if (event.price > 0) {
+      setShowConflictModal(false);
       setShowPaymentModal(true);
       return;
     }
@@ -160,7 +187,6 @@ export default function EventDetail() {
         body: JSON.stringify({
            name: `${user.firstName} ${user.lastName}`,
            email: user.email,
-           // Use fallback for privileged roles without a university ID
            universityId: user.uniId || user.gucId || 'N/A',
            role: user.role
         })
@@ -168,9 +194,9 @@ export default function EventDetail() {
 
       const data = await res.json();
       if (res.ok) {
+        setShowConflictModal(false);
         alert('Successfully registered!');
-        checkRegistrationStatus(); // Re-check status to update UI
-        // Optionally re-fetch event to update attendee count
+        checkRegistrationStatus();
         const eventRes = await fetch(`${API_BASE}/events/${id}`);
         if (eventRes.ok) setEvent(await eventRes.json());
       } else {
@@ -181,6 +207,23 @@ export default function EventDetail() {
     } finally {
       setProcessing(false);
     }
+  };
+
+  const handleRegister = async () => {
+    if (!user) return navigate('/login');
+
+    // Check for schedule conflicts first
+    const conflictResult = await checkForConflicts();
+    
+    if (conflictResult.hasConflict && conflictResult.conflictingEvents.length > 0) {
+      // Show conflict warning modal
+      setConflictingEvents(conflictResult.conflictingEvents);
+      setShowConflictModal(true);
+      return;
+    }
+
+    // No conflicts, proceed with registration
+    await proceedWithRegistration();
   };
 
   const handlePaymentSuccess = async (data) => {
@@ -726,15 +769,18 @@ export default function EventDetail() {
                 ) : !isPast && !isFull && !isRegistrationClosed ? (
                    <button 
                      onClick={handleRegister}
-                     disabled={processing}
+                     disabled={processing || isCheckingConflict}
                      className={`w-full py-4 rounded-xl font-bold text-lg text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 ${
                         event.price > 0 
                         ? 'bg-gradient-to-r from-green-500 to-emerald-600' 
                         : 'bg-gradient-to-r from-blue-600 to-indigo-600'
                      }`}
                    >
-                      {processing ? (
-                        <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      {processing || isCheckingConflict ? (
+                        <span className="inline-flex items-center gap-2">
+                          <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          {isCheckingConflict ? 'Checking schedule...' : 'Processing...'}
+                        </span>
                       ) : (
                         event.price > 0 ? `Pay ${event.price} EGP & Join` : 'Register Now - Free'
                       )}
@@ -797,6 +843,16 @@ export default function EventDetail() {
           token={token}
         />
       )}
+
+      {/* Schedule Conflict Warning Modal */}
+      <ConflictWarningModal
+        isOpen={showConflictModal}
+        onClose={() => setShowConflictModal(false)}
+        onConfirm={proceedWithRegistration}
+        conflictingEvents={conflictingEvents}
+        targetEvent={event}
+        isLoading={processing}
+      />
     </div>
   );
 }

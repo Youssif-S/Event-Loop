@@ -3,11 +3,15 @@ import {
   registerForEvent, 
   cancelRegistration, 
   getEventRegistrations,
-  getMyRegistrations 
+  getMyRegistrations,
+  checkScheduleConflict
 } from '../controllers/registrationController.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// Check for schedule conflicts before registering
+router.get('/event/:eventId/check-conflict', requireAuth, checkScheduleConflict);
 
 // Register for a specific event
 router.post('/event/:eventId', requireAuth, registerForEvent);

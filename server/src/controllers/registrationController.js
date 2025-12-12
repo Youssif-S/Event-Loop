@@ -1,6 +1,7 @@
 import { Event } from '../models/Event.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { processWalletPayment, processWalletRefund, sendPaymentReceipt } from './paymentController.js';
+import { findConflictingEvents } from '../utils/scheduleConflict.js';
 import mongoose from 'mongoose';
 import Joi from 'joi';
 
@@ -409,6 +410,66 @@ export async function getMyRegistrations(req, res) {
     console.error('Get my registrations error:', error);
     res.status(500).json({ 
       message: 'An error occurred while fetching your registrations' 
+    });
+  }
+}
+
+/**
+ * Check for schedule conflicts before registering for an event
+ * Returns any events that overlap with the target event
+ */
+export async function checkScheduleConflict(req, res) {
+  try {
+    const { eventId } = req.params;
+    const user = req.user;
+
+    if (!user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    // Get the target event
+    const targetEvent = await Event.findById(eventId).lean();
+    if (!targetEvent) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    // Get user's confirmed registrations
+    const userRegistrations = await EventRegistration.find({
+      email: user.email.toLowerCase(),
+      status: 'confirmed'
+    }).lean();
+
+    if (userRegistrations.length === 0) {
+      return res.json({
+        hasConflict: false,
+        conflictingEvents: [],
+        message: 'No conflicts found'
+      });
+    }
+
+    // Get all registered event IDs
+    const registeredEventIds = userRegistrations.map(reg => reg.eventId);
+
+    // Fetch event details for all registered events
+    const registeredEvents = await Event.find({
+      _id: { $in: registeredEventIds }
+    }).lean();
+
+    // Check for conflicts
+    const conflictingEvents = findConflictingEvents(targetEvent, registeredEvents);
+
+    res.json({
+      hasConflict: conflictingEvents.length > 0,
+      conflictingEvents: conflictingEvents,
+      message: conflictingEvents.length > 0 
+        ? `Found ${conflictingEvents.length} schedule conflict(s)` 
+        : 'No conflicts found'
+    });
+
+  } catch (error) {
+    console.error('Check schedule conflict error:', error);
+    res.status(500).json({ 
+      message: 'An error occurred while checking for conflicts' 
     });
   }
 }
