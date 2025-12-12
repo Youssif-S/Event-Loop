@@ -129,7 +129,7 @@ JWT_SECRET=your_jwt_secret_key_here
 JWT_EXPIRES_IN=7d
 
 # Client
-CLIENT_ORIGIN=http://localhost:5173
+CLIENT_ORIGIN=http://localhost:5000
 
 # Email Service (Gmail OAuth2)
 GMAIL_USER=your-email@gmail.com
@@ -162,7 +162,7 @@ cd client
 npm run dev
 ```
 
-- **Client**: http://localhost:5173
+- **Client**: http://localhost:5000
 - **Server**: http://localhost:4000
 
 ## 📂 Project Structure
