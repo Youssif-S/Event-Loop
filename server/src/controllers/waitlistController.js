@@ -329,18 +329,27 @@ export async function getEventWaitlist(req, res) {
  * @returns {Object} - Result of promotion attempt
  */
 export async function promoteFromWaitlist(eventId, session = null) {
+  const shouldManageSession = !session;
+  if (shouldManageSession) {
+    session = await mongoose.startSession();
+    session.startTransaction();
+  }
+
   try {
     const event = await Event.findById(eventId).session(session);
     if (!event) {
+      if (shouldManageSession) await session.abortTransaction();
       return { success: false, message: 'Event not found' };
     }
 
     // Check if registration is still open
     if (!event.registrationEnabled) {
+      if (shouldManageSession) await session.abortTransaction();
       return { success: false, message: 'Registration is closed' };
     }
 
     if (event.registrationDeadline && new Date() > new Date(event.registrationDeadline)) {
+      if (shouldManageSession) await session.abortTransaction();
       return { success: false, message: 'Registration deadline has passed' };
     }
 
@@ -349,6 +358,7 @@ export async function promoteFromWaitlist(eventId, session = null) {
       const totalAttendees = await getTotalUniqueAttendees(eventId, event.attendees, session);
 
       if (totalAttendees >= event.capacity) {
+        if (shouldManageSession) await session.abortTransaction();
         return { success: false, message: 'Event is still at capacity' };
       }
     }
@@ -362,6 +372,7 @@ export async function promoteFromWaitlist(eventId, session = null) {
     .session(session);
 
     if (!nextInLine) {
+      if (shouldManageSession) await session.abortTransaction();
       return { success: false, message: 'No one on the waitlist' };
     }
 
@@ -374,8 +385,14 @@ export async function promoteFromWaitlist(eventId, session = null) {
         nextInLine.status = 'cancelled';
         await nextInLine.save({ session });
         
-        // Recursively try to promote the next person
-        return await promoteFromWaitlist(eventId, session);
+        // Commit this transaction before recursing
+        if (shouldManageSession) {
+          await session.commitTransaction();
+          session.endSession();
+        }
+        
+        // Recursively try to promote the next person (will create new transaction)
+        return await promoteFromWaitlist(eventId, null);
       }
 
       const userBalance = userRecord.wallet?.balance || 0;
@@ -387,8 +404,14 @@ export async function promoteFromWaitlist(eventId, session = null) {
         
         console.log(`❌ User ${nextInLine.email} permanently removed from waitlist - insufficient balance (has ${userBalance}, needs ${event.price})`);
         
-        // Try to promote the next person
-        return await promoteFromWaitlist(eventId, session);
+        // Commit this transaction before recursing
+        if (shouldManageSession) {
+          await session.commitTransaction();
+          session.endSession();
+        }
+        
+        // Try to promote the next person (will create new transaction)
+        return await promoteFromWaitlist(eventId, null);
       }
 
       // Deduct payment for paid event
@@ -451,6 +474,8 @@ export async function promoteFromWaitlist(eventId, session = null) {
       console.error('Failed to send waitlist promotion email:', err);
     });
 
+    if (shouldManageSession) await session.commitTransaction();
+
     return {
       success: true,
       message: 'Successfully promoted from waitlist',
@@ -463,7 +488,10 @@ export async function promoteFromWaitlist(eventId, session = null) {
 
   } catch (error) {
     console.error('Promote from waitlist error:', error);
+    if (shouldManageSession) await session.abortTransaction();
     return { success: false, message: 'Error promoting from waitlist' };
+  } finally {
+    if (shouldManageSession) session.endSession();
   }
 }
 
