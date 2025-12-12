@@ -331,6 +331,11 @@ export async function purchaseResaleTicket(req, res) {
       return res.status(404).json({ message: 'Seller user record not found' });
     }
 
+    // Initialize buyer wallet if not exists
+    if (!buyer.wallet) {
+      buyer.wallet = { balance: 0, transactions: [] };
+    }
+
     // Check buyer has enough balance
     const buyerBalance = buyer.wallet?.balance || 0;
     if (buyerBalance < listing.askingPrice) {
@@ -353,7 +358,7 @@ export async function purchaseResaleTicket(req, res) {
     });
     await buyer.save({ session });
 
-    // Credit to seller
+    // Initialize seller wallet if not exists and credit them
     if (!seller.wallet) {
       seller.wallet = { balance: 0, transactions: [] };
     }
@@ -376,11 +381,18 @@ export async function purchaseResaleTicket(req, res) {
     originalRegistration.transferredFrom = listing.sellerEmail;
     await originalRegistration.save({ session });
 
-    // Update event attendees: Remove seller, add buyer
-    await Event.findByIdAndUpdate(event._id, {
-      $pull: { attendees: seller._id },
-      $addToSet: { attendees: buyer._id }
-    }).session(session);
+    // Update event attendees: Remove seller, add buyer (do separately to avoid conflicts)
+    await Event.findByIdAndUpdate(
+      event._id,
+      { $pull: { attendees: seller._id } },
+      { session }
+    );
+    
+    await Event.findByIdAndUpdate(
+      event._id,
+      { $addToSet: { attendees: buyer._id } },
+      { session }
+    );
 
     // Update listing status
     listing.status = 'sold';
