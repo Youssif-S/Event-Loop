@@ -311,13 +311,10 @@ export async function cancelRegistration(req, res) {
     await session.commitTransaction();
 
     // 6. Try to promote someone from the waitlist (after transaction commits)
-    // Only for free events (paid events don't have waitlists)
     let promotionResult = null;
-    if (!event.price || event.price === 0) {
-      promotionResult = await promoteFromWaitlist(event._id);
-      if (promotionResult.success) {
-        console.log(`✅ Promoted ${promotionResult.promotedUser?.name} from waitlist for event: ${event.title}`);
-      }
+    promotionResult = await promoteFromWaitlist(event._id);
+    if (promotionResult.success) {
+      console.log(`✅ Promoted ${promotionResult.promotedUser?.name} from waitlist for event: ${event.title}`);
     }
 
     res.json({
