@@ -45,19 +45,25 @@ export async function joinWaitlist(req, res) {
     }
 
     // Check if event is actually full
-    if (event.capacity) {
-      const confirmedCount = await EventRegistration.countDocuments({
-        eventId,
-        status: 'confirmed'
-      }).session(session);
+    if (!event.capacity) {
+      // If there's no capacity limit, can't have a waitlist
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        message: 'This event has no capacity limit. Please register normally.'
+      });
+    }
 
-      if (confirmedCount < event.capacity) {
-        await session.abortTransaction();
-        return res.status(400).json({ 
-          message: 'Event is not full yet. Please register normally.',
-          spotsAvailable: event.capacity - confirmedCount
-        });
-      }
+    const confirmedCount = await EventRegistration.countDocuments({
+      eventId,
+      status: 'confirmed'
+    }).session(session);
+
+    if (confirmedCount < event.capacity) {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        message: 'Event is not yet full. Please register normally.',
+        spotsAvailable: event.capacity - confirmedCount
+      });
     }
 
     const emailLower = user.email.toLowerCase();
