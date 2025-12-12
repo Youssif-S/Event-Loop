@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import { sendEventReminders } from '../controllers/notificationController.js';
 import { clearExpiredWaitlists } from '../controllers/waitlistController.js';
+import { expireOldListings } from '../controllers/ticketTransferController.js';
 
 export function startNotificationScheduler() {
   console.log('[Notification Scheduler] starting (every 10 minutes)');
@@ -30,6 +31,19 @@ export function startNotificationScheduler() {
       console.log(`[Waitlist Cleanup] completed - cleared ${result.cleared} entries`);
     } catch (err) {
       console.error('[Waitlist Cleanup] error', err);
+    }
+  }, { scheduled: true });
+
+  // Expire ticket listings for events starting within 1 hour - run every 15 minutes
+  cron.schedule('*/15 * * * *', async () => {
+    console.log('[Ticket Listings] checking for expired listings...');
+    try {
+      const result = await expireOldListings();
+      if (result.expiredCount > 0) {
+        console.log(`[Ticket Listings] expired ${result.expiredCount} listings`);
+      }
+    } catch (err) {
+      console.error('[Ticket Listings] error', err);
     }
   }, { scheduled: true });
 }

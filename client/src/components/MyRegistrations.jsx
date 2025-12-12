@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { FaHourglassHalf } from 'react-icons/fa';
+import { FaHourglassHalf, FaClock, FaTicketAlt, FaTimes } from 'react-icons/fa';
 import './MyRegistrations.css';
 import AddToCalendarButton from './AddToCalendarButton';
 import LinkedInCertificateButton from './LinkedInCertificateButton';
 
 const MyRegistrations = () => {
   const navigate = useNavigate();
-  const [registrations, setRegistrations] = useState({ upcoming: [], past: [], waitlisted: [] });
+  const [registrations, setRegistrations] = useState({ upcoming: [], past: [] });
+  const [waitlisted, setWaitlisted] = useState([]); // Separate state for waitlisted events
+  const [listings, setListings] = useState([]); // User's ticket listings
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [email, setEmail] = useState('');
@@ -46,11 +48,24 @@ const MyRegistrations = () => {
       );
       setRegistrations({ 
         upcoming: response.data.upcoming || [], 
-        past: response.data.past || [],
-        waitlisted: response.data.waitlisted || []
+        past: response.data.past || []
       });
+      setWaitlisted(response.data.waitlisted || []);
       if (userEmail) setEmail(userEmail);
       setEmailSubmitted(true);
+      
+      // Also fetch user's ticket listings
+      if (token) {
+        try {
+          const listingsRes = await axios.get(
+            'http://localhost:4000/api/ticket-transfer/my-listings',
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          setListings(listingsRes.data.listings || []);
+        } catch (listingsErr) {
+          console.error('Failed to fetch listings:', listingsErr);
+        }
+      }
     } catch (err) {
       // If auth-based fetch fails (e.g., not logged in), fall back to email flow UI
       setError(err.response?.data?.message || 'Failed to load your registrations');
@@ -88,6 +103,22 @@ const MyRegistrations = () => {
       setLoading(false);
     }
   }, []);
+
+  const handleCancelListing = async (listingId) => {
+    if (!window.confirm('Are you sure you want to cancel this listing?')) return;
+    
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      await axios.delete(`http://localhost:4000/api/ticket-transfer/listings/${listingId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      // Remove from state
+      setListings(prev => prev.filter(l => l._id !== listingId));
+      alert('Listing cancelled successfully');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to cancel listing');
+    }
+  };
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -361,7 +392,10 @@ const MyRegistrations = () => {
                       onClick={async () => {
                         if (!window.confirm('Are you sure you want to leave this waitlist?')) return;
                         try {
-                          await axios.delete(`http://localhost:4000/api/waitlist/events/${eventId}/leave`);
+                          const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+                          await axios.delete(`http://localhost:4000/api/waitlist/events/${eventId}/leave`, {
+                            headers: { Authorization: `Bearer ${token}` }
+                          });
                           setWaitlisted(prev => prev.filter(w => {
                             const wEventId = w.event?._id || w.eventId || w.id || w._id;
                             return wEventId !== eventId;
@@ -378,6 +412,87 @@ const MyRegistrations = () => {
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {/* My Ticket Listings Section */}
+      {listings.filter(l => l.status === 'active').length > 0 && (
+        <section className="events-section">
+          <h2 className="section-title">
+            <FaTicketAlt style={{ marginRight: '8px', color: '#f59e0b' }} />
+            My Ticket Listings 
+            <span className="count-badge" style={{ backgroundColor: '#fef3c7', color: '#92400e' }}>
+              {listings.filter(l => l.status === 'active').length}
+            </span>
+          </h2>
+          
+          <div className="events-grid">
+            {listings.filter(l => l.status === 'active').map((listing) => (
+              <div key={listing._id} className="event-card" style={{ position: 'relative' }}>
+                <div style={{
+                  position: 'absolute',
+                  top: '10px',
+                  right: '10px',
+                  backgroundColor: '#10b981',
+                  color: 'white',
+                  padding: '4px 10px',
+                  borderRadius: '12px',
+                  fontSize: '0.75rem',
+                  fontWeight: '600',
+                  zIndex: 10
+                }}>
+                  For Sale
+                </div>
+                
+                <div className="event-header">
+                  <h3 className="event-title">{listing.event?.title || 'Unknown Event'}</h3>
+                </div>
+                
+                <div className="event-details">
+                  <div className="detail-item">
+                    <span className="detail-label">Date:</span>
+                    <span className="detail-value">{listing.event?.startAt ? formatDate(listing.event.startAt) : 'N/A'}</span>
+                  </div>
+                  {listing.event?.location && (
+                    <div className="detail-item">
+                      <span className="detail-label">Location:</span>
+                      <span className="detail-value">{listing.event.location}</span>
+                    </div>
+                  )}
+                  <div className="detail-item">
+                    <span className="detail-label">Original Price:</span>
+                    <span className="detail-value">{listing.originalPrice} EGP</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Your Asking Price:</span>
+                    <span className="detail-value" style={{ color: '#f59e0b', fontWeight: 'bold' }}>
+                      {listing.askingPrice} EGP
+                    </span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Listed:</span>
+                    <span className="detail-value">{formatDate(listing.listedAt)}</span>
+                  </div>
+                </div>
+                
+                <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    className="submit-button"
+                    onClick={() => navigate(`/events/${listing.event?._id}`)}
+                  >
+                    View Event
+                  </button>
+                  <button
+                    className="submit-button"
+                    style={{ backgroundColor: '#ef4444', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    onClick={() => handleCancelListing(listing._id)}
+                  >
+                    <FaTimes size={12} /> Cancel Listing
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}

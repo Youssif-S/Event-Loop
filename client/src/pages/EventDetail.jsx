@@ -4,12 +4,14 @@ import {
   FaCalendarAlt, FaMapMarkerAlt, FaClock, FaUsers, FaArrowLeft, 
   FaCheckCircle, FaEdit, FaMoneyBillWave, FaInfoCircle, FaTimesCircle,
   FaChalkboardTeacher, FaCommentAlt, FaTrash, FaCertificate, FaFileExcel,
-  FaHourglassHalf
+  FaHourglassHalf, FaTicketAlt, FaExchangeAlt
 } from 'react-icons/fa';
 import EventPaymentModal from '../components/EventPaymentModal';
 import AddToCalendarButton from '../components/AddToCalendarButton';
 import LinkedInCertificateButton from '../components/LinkedInCertificateButton';
 import ConflictWarningModal from '../components/ConflictWarningModal';
+import TicketListingModal from '../components/TicketListingModal';
+import ResaleTicketCard from '../components/ResaleTicketCard';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -53,6 +55,14 @@ export default function EventDetail() {
   const [waitlistPosition, setWaitlistPosition] = useState(null);
   const [totalWaitlist, setTotalWaitlist] = useState(0);
   const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false);
+
+  // Resale/Ticket Transfer State
+  const [showListingModal, setShowListingModal] = useState(false);
+  const [isListingTicket, setIsListingTicket] = useState(false);
+  const [myListing, setMyListing] = useState(null); // User's active listing for this event
+  const [resaleListings, setResaleListings] = useState([]); // Available resale tickets
+  const [isPurchasingResale, setIsPurchasingResale] = useState(false);
+  const [userWalletBalance, setUserWalletBalance] = useState(0);
 
   // User Helpers - memoized to prevent infinite effect loops
   const user = useMemo(() => {
@@ -136,6 +146,57 @@ export default function EventDetail() {
     }
   }, [id, user, token]);
 
+  // Fetch resale listings for this event
+  const fetchResaleListings = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/ticket-transfer/events/${id}/listings`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        setResaleListings(data.listings || []);
+      }
+    } catch (err) {
+      console.error("Error fetching resale listings:", err);
+    }
+  }, [id, token]);
+
+  // Check if user has an active listing for their registration
+  const checkMyListing = useCallback(async () => {
+    if (!userRegistrationId || !token) return;
+    try {
+      const res = await fetch(`${API_BASE}/ticket-transfer/registrations/${userRegistrationId}/listing-status`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        setMyListing(data.isListed ? data.listing : null);
+      }
+    } catch (err) {
+      console.error("Error checking listing status:", err);
+    }
+  }, [userRegistrationId, token]);
+
+  // Fetch user's wallet balance
+  const fetchWalletBalance = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/users/wallet`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        setUserWalletBalance(data.balance || 0);
+      }
+    } catch (err) {
+      console.error("Error fetching wallet balance:", err);
+    }
+  }, [token]);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -161,6 +222,8 @@ export default function EventDetail() {
         if (user && token) {
           await checkRegistrationStatus();
           await checkWaitlistStatus();
+          await fetchResaleListings();
+          await fetchWalletBalance();
         }
       } catch (err) {
         if (isMounted) setError(err.message);
@@ -172,7 +235,14 @@ export default function EventDetail() {
     fetchEventData();
 
     return () => { isMounted = false; };
-  }, [id, user, token, fetchComments, checkRegistrationStatus, checkWaitlistStatus]);
+  }, [id, user, token, fetchComments, checkRegistrationStatus, checkWaitlistStatus, fetchResaleListings, fetchWalletBalance]);
+
+  // Check listing status when registration ID is available
+  useEffect(() => {
+    if (userRegistrationId && token) {
+      checkMyListing();
+    }
+  }, [userRegistrationId, token, checkMyListing]);
 
   // --- Handlers ---
 
@@ -368,6 +438,100 @@ export default function EventDetail() {
       alert(err.message);
     } finally {
       setProcessing(false);
+    }
+  };
+
+  // --- Resale Handlers ---
+  
+  const handleListTicket = async (askingPrice) => {
+    if (!userRegistrationId) return;
+    
+    setIsListingTicket(true);
+    try {
+      const res = await fetch(`${API_BASE}/ticket-transfer/registrations/${userRegistrationId}/list`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ askingPrice })
+      });
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert('Ticket listed for sale successfully!');
+        setShowListingModal(false);
+        setMyListing(data.listing);
+        await fetchResaleListings();
+      } else {
+        alert(data.message || 'Failed to list ticket');
+      }
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsListingTicket(false);
+    }
+  };
+
+  const handleCancelListing = async () => {
+    if (!myListing?._id) return;
+    if (!window.confirm('Are you sure you want to cancel your listing?')) return;
+    
+    setProcessing(true);
+    try {
+      const res = await fetch(`${API_BASE}/ticket-transfer/listings/${myListing._id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert('Listing cancelled successfully');
+        setMyListing(null);
+        await fetchResaleListings();
+      } else {
+        alert(data.message || 'Failed to cancel listing');
+      }
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handlePurchaseResale = async (listingId) => {
+    if (!window.confirm('Are you sure you want to purchase this ticket?')) return;
+    
+    setIsPurchasingResale(true);
+    try {
+      const res = await fetch(`${API_BASE}/ticket-transfer/listings/${listingId}/purchase`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert('🎉 Ticket purchased successfully! You are now registered for this event.');
+        // Refresh the page data
+        setIsRegistered(true);
+        await checkRegistrationStatus();
+        await fetchResaleListings();
+        await fetchWalletBalance();
+        // Refresh event data to update attendee count
+        const eventRes = await fetch(`${API_BASE}/events/${id}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (eventRes.ok) setEvent(await eventRes.json());
+      } else {
+        alert(data.message || 'Failed to purchase ticket');
+      }
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsPurchasingResale(false);
     }
   };
 
@@ -571,6 +735,27 @@ export default function EventDetail() {
     && event.pendingApproval === 'Accepted' 
     && isRegistered 
     && hasEnded;
+
+  // Resale eligibility checks
+  const isPaidEvent = event.price && event.price > 0;
+  const oneHourInMs = 60 * 60 * 1000;
+  const twoWeeksInMs = 14 * 24 * 60 * 60 * 1000;
+  const timeUntilEvent = eventStart - now;
+  const isWithinOneHour = timeUntilEvent < oneHourInMs;
+  const isWithinRefundWindow = timeUntilEvent >= twoWeeksInMs; // Can still get refund
+  
+  // Can sell ticket if: registered, paid event, more than 1 hour until event, past refund window
+  const canSellTicket = isRegistered 
+    && isPaidEvent 
+    && !isWithinOneHour 
+    && !isPast
+    && !myListing; // Don't show if already listed
+
+  // Can buy resale if: not registered, event not past, more than 1 hour until event
+  const canBuyResale = !isRegistered 
+    && !isPast 
+    && !isWithinOneHour 
+    && resaleListings.length > 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-8 px-4">
@@ -844,6 +1029,42 @@ export default function EventDetail() {
                         />
                       </>
                     )}
+                    
+                    {/* Ticket Resale Options */}
+                    {myListing ? (
+                      // User has an active listing
+                      <div className="bg-amber-50 border-2 border-amber-200 rounded-xl p-4">
+                        <div className="flex items-center gap-2 text-amber-700 font-semibold mb-2">
+                          <FaTicketAlt />
+                          <span>Your ticket is listed for sale</span>
+                        </div>
+                        <p className="text-2xl font-bold text-amber-800 mb-1">{myListing.askingPrice} EGP</p>
+                        <p className="text-xs text-amber-600 mb-3">
+                          Listed on {new Date(myListing.listedAt).toLocaleDateString()}
+                        </p>
+                        <button
+                          onClick={handleCancelListing}
+                          disabled={processing}
+                          className="w-full py-2 bg-amber-100 text-amber-700 rounded-lg font-medium hover:bg-amber-200 transition-all text-sm"
+                        >
+                          {processing ? 'Cancelling...' : 'Cancel Listing'}
+                        </button>
+                      </div>
+                    ) : canSellTicket ? (
+                      // User can list their ticket
+                      <button
+                        onClick={() => setShowListingModal(true)}
+                        className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all"
+                      >
+                        <FaExchangeAlt /> Sell My Ticket
+                      </button>
+                    ) : isPaidEvent && isRegistered && !isPast && isWithinRefundWindow ? (
+                      // Within refund window - can cancel for refund instead
+                      <p className="text-xs text-center text-gray-500 mt-2">
+                        You can cancel for a full refund (more than 2 weeks until event)
+                      </p>
+                    ) : null}
+                    
                     <button 
                       onClick={handleUnregister}
                       disabled={processing || isPast}
@@ -922,6 +1143,42 @@ export default function EventDetail() {
                       )}
                     </button>
                   </div>
+                ) : !isPast && isFull && isPaidEvent && !isWithinOneHour ? (
+                  // Paid event is full - show resale marketplace
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                      <p className="text-gray-600 font-medium">This event is sold out</p>
+                      {resaleListings.length > 0 && (
+                        <p className="text-sm text-amber-600 mt-1 font-medium">
+                          🎫 {resaleListings.length} resale ticket{resaleListings.length > 1 ? 's' : ''} available!
+                        </p>
+                      )}
+                    </div>
+                    
+                    {resaleListings.length > 0 && (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-gray-700 font-semibold">
+                          <FaTicketAlt className="text-amber-500" />
+                          <span>Resale Marketplace</span>
+                        </div>
+                        <div className="space-y-2 max-h-64 overflow-y-auto">
+                          {resaleListings.map(listing => (
+                            <ResaleTicketCard
+                              key={listing._id}
+                              listing={listing}
+                              onPurchase={handlePurchaseResale}
+                              isPurchasing={isPurchasingResale}
+                              userBalance={userWalletBalance}
+                              isOwnListing={listing.sellerEmail === user?.email?.toLowerCase()}
+                            />
+                          ))}
+                        </div>
+                        <p className="text-xs text-gray-500 text-center">
+                          Your wallet balance: {userWalletBalance} EGP
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 ) : null}
               </div>
 
@@ -989,6 +1246,16 @@ export default function EventDetail() {
         conflictingEvents={conflictingEvents}
         targetEvent={event}
         isLoading={processing}
+      />
+
+      {/* Ticket Listing Modal for Resale */}
+      <TicketListingModal
+        isOpen={showListingModal}
+        onClose={() => setShowListingModal(false)}
+        onSubmit={handleListTicket}
+        eventTitle={event?.title}
+        originalPrice={event?.price || 0}
+        isLoading={isListingTicket}
       />
     </div>
   );

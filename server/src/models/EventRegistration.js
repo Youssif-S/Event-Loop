@@ -48,6 +48,15 @@ const EventRegistrationSchema = new mongoose.Schema({
   promotedFromWaitlistAt: {
     type: Date,
     default: null
+  },
+  // Transfer fields (for resale)
+  transferredAt: {
+    type: Date,
+    default: null
+  },
+  transferredFrom: {
+    type: String, // email of original owner
+    default: null
   }
 });
 

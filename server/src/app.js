@@ -19,6 +19,7 @@ import bazaarRoutes from './routes/bazaars.js';
 import userRoutes from './routes/userRoutes.js';
 import registrationRoutes from './routes/registrationRoutes.js';
 import waitlistRoutes from './routes/waitlistRoutes.js';
+import ticketTransferRoutes from './routes/ticketTransferRoutes.js';
 import vendorPaymentsRouter from './routes/vendorPayments.js';
 import stripeRoutes from './routes/stripeRoutes.js';
 
@@ -71,6 +72,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/registrations', registrationRoutes);
 app.use('/api/waitlist', waitlistRoutes);
+app.use('/api/ticket-transfer', ticketTransferRoutes);
 app.use('/api/vendor/payment', vendorPaymentsRouter);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/vendor-polls', vendorPollRoutes);
