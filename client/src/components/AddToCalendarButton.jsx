@@ -101,12 +101,6 @@ const AddToCalendarButton = ({
       handler: handleOutlookCalendar
     },
     {
-      id: 'apple',
-      label: 'Apple Calendar',
-      icon: <FaApple className="text-gray-800" />,
-      handler: handleAppleCalendar
-    },
-    {
       id: 'download',
       label: 'Download .ics',
       icon: <FaDownload className="text-green-600" />,
