@@ -137,11 +137,11 @@ export async function joinWaitlist(req, res) {
 
     const emailLower = user.email.toLowerCase();
 
-    // Check if already registered, on waitlist, or permanently removed for insufficient balance
+    // Check if already registered or on waitlist
     const existingRegistration = await EventRegistration.findOne({
       eventId,
       email: emailLower,
-      status: { $in: ['confirmed', 'waitlisted', 'removed_insufficient_balance'] }
+      status: { $in: ['confirmed', 'waitlisted'] }
     }).session(session);
 
     if (existingRegistration) {
@@ -150,12 +150,6 @@ export async function joinWaitlist(req, res) {
         return res.status(400).json({ message: 'You are already registered for this event' });
       } else if (existingRegistration.status === 'waitlisted') {
         return res.status(400).json({ message: 'You are already on the waitlist for this event' });
-      } else if (existingRegistration.status === 'removed_insufficient_balance') {
-        return res.status(403).json({ 
-          message: 'You were previously removed from the waitlist due to insufficient balance. Please top up your wallet and register when spots are available.',
-          requiredBalance: event.price || 0,
-          currentBalance: user.wallet?.balance || 0
-        });
       }
     }
 
