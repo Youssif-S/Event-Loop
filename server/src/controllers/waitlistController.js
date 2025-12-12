@@ -1,8 +1,55 @@
 import { Event } from '../models/Event.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { User } from '../models/User.js';
+import { BazaarApplication } from '../models/BazaarApplication.js';
+import { GymSession } from '../models/GymSession.js';
 import Notification from '../models/Notification.js';
 import mongoose from 'mongoose';
+
+/**
+ * Helper function to get total unique attendees from all sources
+ * Same logic as in eventController.js
+ */
+async function getTotalUniqueAttendees(eventId, legacyAttendees = [], session = null) {
+  const allEmails = new Set();
+  
+  // 1. EventRegistration (new system)
+  const registrations = await EventRegistration.find({
+    eventId: eventId,
+    status: 'confirmed'
+  }, 'email').session(session).lean();
+  registrations.forEach(r => allEmails.add(r.email.toLowerCase()));
+  
+  // 2. BazaarApplication attendees (for bazaar/booth events)
+  const bazaarApps = await BazaarApplication.find({
+    bazaarId: eventId,
+    status: 'approved'
+  }, 'attendees').session(session).lean();
+  bazaarApps.forEach(app => {
+    if (app.attendees) {
+      app.attendees.forEach(att => allEmails.add(att.email.toLowerCase()));
+    }
+  });
+  
+  // 3. GymSession bookings
+  const gymSession = await GymSession.findById(eventId).populate('bookings', 'email').session(session).lean();
+  if (gymSession && gymSession.bookings) {
+    gymSession.bookings.forEach(user => {
+      if (user && user.email) allEmails.add(user.email.toLowerCase());
+    });
+  }
+  
+  // 4. Legacy attendees from event.attendees array
+  if (legacyAttendees && legacyAttendees.length > 0) {
+    const legacyUsers = await User.find(
+      { _id: { $in: legacyAttendees } },
+      'email'
+    ).session(session).lean();
+    legacyUsers.forEach(u => allEmails.add(u.email.toLowerCase()));
+  }
+  
+  return allEmails.size;
+}
 
 /**
  * Join the waitlist for an event
@@ -53,16 +100,24 @@ export async function joinWaitlist(req, res) {
       });
     }
 
-    const confirmedCount = await EventRegistration.countDocuments({
-      eventId,
-      status: 'confirmed'
-    }).session(session);
+    // Get total unique attendees from all sources (same as getEvent endpoint)
+    const totalAttendees = await getTotalUniqueAttendees(eventId, event.attendees, session);
 
-    if (confirmedCount < event.capacity) {
+    console.log('🔍 Waitlist Join Check:', {
+      eventId,
+      eventTitle: event.title,
+      capacity: event.capacity,
+      totalAttendees,
+      isFull: totalAttendees >= event.capacity
+    });
+
+    if (totalAttendees < event.capacity) {
       await session.abortTransaction();
       return res.status(400).json({ 
         message: 'Event is not yet full. Please register normally.',
-        spotsAvailable: event.capacity - confirmedCount
+        spotsAvailable: event.capacity - totalAttendees,
+        capacity: event.capacity,
+        currentAttendees: totalAttendees
       });
     }
 
@@ -280,14 +335,11 @@ export async function promoteFromWaitlist(eventId, session = null) {
       return { success: false, message: 'Registration deadline has passed' };
     }
 
-    // Check if there's actually space now
+    // Check if there's actually space now (using same logic as getEvent endpoint)
     if (event.capacity) {
-      const confirmedCount = await EventRegistration.countDocuments({
-        eventId,
-        status: 'confirmed'
-      }).session(session);
+      const totalAttendees = await getTotalUniqueAttendees(eventId, event.attendees, session);
 
-      if (confirmedCount >= event.capacity) {
+      if (totalAttendees >= event.capacity) {
         return { success: false, message: 'Event is still at capacity' };
       }
     }
