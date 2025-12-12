@@ -377,8 +377,9 @@ export async function promoteFromWaitlist(eventId, session = null) {
     }
 
     // For paid events, check if the next person still has sufficient balance
+    let userRecord = null; // Declare outside so it's accessible later
     if (event.price && event.price > 0) {
-      const userRecord = await User.findOne({ email: nextInLine.email.toLowerCase() }).session(session);
+      userRecord = await User.findOne({ email: nextInLine.email.toLowerCase() }).session(session);
       
       if (!userRecord) {
         // User not found - remove from waitlist and try next person
