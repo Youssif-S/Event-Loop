@@ -1116,35 +1116,119 @@ export default function EventDetail() {
                       {processing ? 'Processing...' : 'Leave Waitlist'}
                     </button>
                   </div>
-                ) : !isPast && isFull && !isRegistrationClosed && (!event.price || event.price === 0) ? (
-                  // Event is full, show waitlist option (only for free events)
+                ) : !isPast && isFull && !isRegistrationClosed ? (
+                  // Event is full - show waitlist option (free) OR resale + waitlist (paid)
                   <div className="space-y-3">
-                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
-                      <p className="text-gray-600 font-medium">This event is currently full</p>
-                      {totalWaitlist > 0 && (
-                        <p className="text-sm text-gray-500 mt-1">{totalWaitlist} people on waitlist</p>
-                      )}
-                    </div>
-                    <button 
-                      onClick={handleJoinWaitlist}
-                      disabled={isJoiningWaitlist}
-                      className="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-                    >
-                      {isJoiningWaitlist ? (
-                        <span className="inline-flex items-center gap-2">
-                          <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          Joining...
-                        </span>
-                      ) : (
-                        <>
-                          <FaHourglassHalf className="inline mr-2" />
-                          Join Waitlist
-                        </>
-                      )}
-                    </button>
+                    {isPaidEvent ? (
+                      // Paid event - show resale and waitlist
+                      <>
+                        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                          <p className="text-gray-600 font-medium">This event is sold out</p>
+                          {resaleListings.length > 0 && (
+                            <p className="text-sm text-amber-600 mt-1 font-medium">
+                              🎫 {resaleListings.length} resale ticket{resaleListings.length > 1 ? 's' : ''} available!
+                            </p>
+                          )}
+                        </div>
+                        
+                        {resaleListings.length > 0 && !isWithinOneHour && (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2 text-gray-700 font-semibold">
+                              <FaTicketAlt className="text-amber-500" />
+                              <span>Resale Marketplace</span>
+                            </div>
+                            <div className="space-y-2 max-h-64 overflow-y-auto">
+                              {resaleListings.map(listing => (
+                                <ResaleTicketCard
+                                  key={listing._id}
+                                  listing={listing}
+                                  onPurchase={handlePurchaseResale}
+                                  isPurchasing={isPurchasingResale}
+                                  userBalance={userWalletBalance}
+                                  isOwnListing={listing.sellerEmail === user?.email?.toLowerCase()}
+                                />
+                              ))}
+                            </div>
+                            <p className="text-xs text-gray-500 text-center">
+                              Your wallet balance: {userWalletBalance} EGP
+                            </p>
+                          </div>
+                        )}
+                        
+                        {!isWithinOneHour && (
+                          <>
+                            <div className="divider text-sm text-gray-500">OR</div>
+                            
+                            <div className="space-y-3">
+                              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                                <p className="text-sm text-gray-700 text-center">
+                                  <strong>Join the waitlist</strong> and get automatically registered if a spot opens up!
+                                  {userWalletBalance >= event.price ? (
+                                    <span className="block mt-2 text-green-600 font-medium">
+                                      ✓ You have sufficient balance ({userWalletBalance} EGP)
+                                    </span>
+                                  ) : (
+                                    <span className="block mt-2 text-red-600 font-medium">
+                                      ⚠️ You need {event.price - userWalletBalance} EGP more
+                                    </span>
+                                  )}
+                                </p>
+                              </div>
+                              {totalWaitlist > 0 && (
+                                <p className="text-sm text-gray-500 text-center">{totalWaitlist} people on waitlist</p>
+                              )}
+                              <button 
+                                onClick={handleJoinWaitlist}
+                                disabled={isJoiningWaitlist}
+                                className="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                              >
+                                {isJoiningWaitlist ? (
+                                  <span className="inline-flex items-center gap-2">
+                                    <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    Joining...
+                                  </span>
+                                ) : (
+                                  <>
+                                    <FaHourglassHalf className="inline mr-2" />
+                                    Join Waitlist
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      // Free event - show only waitlist
+                      <>
+                        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                          <p className="text-gray-600 font-medium">This event is currently full</p>
+                          {totalWaitlist > 0 && (
+                            <p className="text-sm text-gray-500 mt-1">{totalWaitlist} people on waitlist</p>
+                          )}
+                        </div>
+                        <button 
+                          onClick={handleJoinWaitlist}
+                          disabled={isJoiningWaitlist}
+                          className="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                        >
+                          {isJoiningWaitlist ? (
+                            <span className="inline-flex items-center gap-2">
+                              <span className="inline-block w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                              Joining...
+                            </span>
+                          ) : (
+                            <>
+                              <FaHourglassHalf className="inline mr-2" />
+                              Join Waitlist
+                            </>
+                          )}
+                        </button>
+                      </>
+                    )}
                   </div>
                 ) : !isPast && isFull && isPaidEvent && !isWithinOneHour ? (
-                  // Paid event is full - show resale marketplace
+                  // Legacy fallback (shouldn't reach here anymore)
                   <div className="space-y-4">
                     <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
                       <p className="text-gray-600 font-medium">This event is sold out</p>

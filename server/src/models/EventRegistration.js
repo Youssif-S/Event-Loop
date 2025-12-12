@@ -37,7 +37,7 @@ const EventRegistrationSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['confirmed', 'cancelled', 'waitlisted'],
+    enum: ['confirmed', 'cancelled', 'waitlisted', 'removed_insufficient_balance'],
     default: 'confirmed'
   },
   // Waitlist fields

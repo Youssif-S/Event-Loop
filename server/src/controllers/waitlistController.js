@@ -74,10 +74,24 @@ export async function joinWaitlist(req, res) {
       return res.status(404).json({ message: 'Event not found' });
     }
 
-    // Only free events can have waitlists
+    // For paid events, check if user has sufficient balance
     if (event.price && event.price > 0) {
-      await session.abortTransaction();
-      return res.status(400).json({ message: 'Waitlist is not available for paid events' });
+      const userRecord = await User.findById(user.id).session(session);
+      if (!userRecord) {
+        await session.abortTransaction();
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      const userBalance = userRecord.wallet?.balance || 0;
+      if (userBalance < event.price) {
+        await session.abortTransaction();
+        return res.status(400).json({ 
+          message: `Insufficient balance to join waitlist. You need ${event.price} EGP but have ${userBalance} EGP`,
+          required: event.price,
+          available: userBalance
+        });
+      }
+      // Balance is sufficient - allow joining waitlist without deducting yet
     }
 
     // Check if registration is still open
@@ -321,11 +335,6 @@ export async function promoteFromWaitlist(eventId, session = null) {
       return { success: false, message: 'Event not found' };
     }
 
-    // Only process free events
-    if (event.price && event.price > 0) {
-      return { success: false, message: 'Paid events do not have waitlists' };
-    }
-
     // Check if registration is still open
     if (!event.registrationEnabled) {
       return { success: false, message: 'Registration is closed' };
@@ -345,7 +354,7 @@ export async function promoteFromWaitlist(eventId, session = null) {
     }
 
     // Get the first person on the waitlist (FIFO)
-    const nextInLine = await EventRegistration.findOne({
+    let nextInLine = await EventRegistration.findOne({
       eventId,
       status: 'waitlisted'
     })
@@ -356,35 +365,89 @@ export async function promoteFromWaitlist(eventId, session = null) {
       return { success: false, message: 'No one on the waitlist' };
     }
 
+    // For paid events, check if the next person still has sufficient balance
+    if (event.price && event.price > 0) {
+      const userRecord = await User.findOne({ email: nextInLine.email.toLowerCase() }).session(session);
+      
+      if (!userRecord) {
+        // User not found - remove from waitlist and try next person
+        nextInLine.status = 'cancelled';
+        await nextInLine.save({ session });
+        
+        // Recursively try to promote the next person
+        return await promoteFromWaitlist(eventId, session);
+      }
+
+      const userBalance = userRecord.wallet?.balance || 0;
+      
+      if (userBalance < event.price) {
+        // Insufficient balance - permanently remove from waitlist
+        nextInLine.status = 'removed_insufficient_balance';
+        await nextInLine.save({ session });
+        
+        console.log(`❌ User ${nextInLine.email} permanently removed from waitlist - insufficient balance (has ${userBalance}, needs ${event.price})`);
+        
+        // Try to promote the next person
+        return await promoteFromWaitlist(eventId, session);
+      }
+
+      // Deduct payment for paid event
+      if (!userRecord.wallet) {
+        userRecord.wallet = { balance: 0, transactions: [] };
+      }
+      
+      userRecord.wallet.balance -= event.price;
+      userRecord.wallet.transactions.push({
+        type: 'deduction',
+        amount: event.price,
+        description: `Payment for: ${event.title} (promoted from waitlist)`,
+        eventId: event._id,
+        createdAt: new Date()
+      });
+      await userRecord.save({ session });
+      
+      console.log(`💰 Charged ${event.price} EGP to ${nextInLine.email} for waitlist promotion`);
+    }
+
     // Promote to confirmed
     nextInLine.status = 'confirmed';
     nextInLine.promotedFromWaitlistAt = new Date();
     nextInLine.registeredAt = new Date();
     await nextInLine.save({ session });
 
-    // Add to event attendees array
-    const userRecord = await User.findOne({ email: nextInLine.email.toLowerCase() }).session(session);
-    if (userRecord) {
+    // Add to event attendees array - reuse userRecord if it exists from paid event check
+    let finalUserRecord = userRecord; // May already be loaded for paid events
+    if (!finalUserRecord) {
+      finalUserRecord = await User.findOne({ email: nextInLine.email.toLowerCase() }).session(session);
+    }
+    
+    if (finalUserRecord) {
       await Event.findByIdAndUpdate(eventId, {
-        $addToSet: { attendees: userRecord._id }
+        $addToSet: { attendees: finalUserRecord._id }
       }).session(session);
 
       // Create in-app notification
       await Notification.create([{
-        userId: userRecord._id,
+        userId: finalUserRecord._id,
         type: 'waitlist_promoted',
         eventId: eventId,
         message: `Great news! A spot opened up and you've been registered for "${event.title}"!`,
         metadata: {
           eventTitle: event.title,
           eventDate: event.startAt,
-          promotedAt: new Date()
+          promotedAt: new Date(),
+          amountCharged: event.price && event.price > 0 ? event.price : 0
         }
       }], { session });
     }
 
     // Send email notification (async, don't wait)
-    sendWaitlistPromotionEmail(nextInLine.email, nextInLine.name, event).catch(err => {
+    sendWaitlistPromotionEmail(
+      nextInLine.email, 
+      nextInLine.name, 
+      event,
+      event.price && event.price > 0 ? event.price : null
+    ).catch(err => {
       console.error('Failed to send waitlist promotion email:', err);
     });
 
@@ -394,7 +457,8 @@ export async function promoteFromWaitlist(eventId, session = null) {
       promotedUser: {
         name: nextInLine.name,
         email: nextInLine.email
-      }
+      },
+      amountCharged: event.price && event.price > 0 ? event.price : 0
     };
 
   } catch (error) {
@@ -406,7 +470,7 @@ export async function promoteFromWaitlist(eventId, session = null) {
 /**
  * Send email notification when user is promoted from waitlist
  */
-async function sendWaitlistPromotionEmail(email, name, event) {
+async function sendWaitlistPromotionEmail(email, name, event, amountCharged = null) {
   try {
     // Dynamic import to avoid circular dependency
     const nodemailer = await import('nodemailer');
@@ -479,7 +543,16 @@ async function sendWaitlistPromotionEmail(email, name, event) {
                 <h2 style="color: #059669; margin: 0 0 10px 0; font-size: 20px;">${event.title}</h2>
                 <p style="color: #333; margin: 5px 0;">📅 <strong>Date:</strong> ${eventDate}</p>
                 ${event.location ? `<p style="color: #333; margin: 5px 0;">📍 <strong>Location:</strong> ${event.location}</p>` : ''}
+                ${amountCharged ? `<p style="color: #333; margin: 10px 0 5px 0;">💰 <strong>Amount Charged:</strong> ${amountCharged} EGP</p>` : ''}
               </div>
+              
+              ${amountCharged ? `
+              <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px;">
+                <p style="margin: 0; color: #92400e; font-size: 14px;">
+                  <strong>Payment Processed:</strong> ${amountCharged} EGP has been deducted from your wallet balance.
+                </p>
+              </div>
+              ` : ''}
               
               <p style="font-size: 14px; color: #666; margin-top: 20px;">
                 No action needed - you're all set! We'll see you there.
